@@ -34,7 +34,7 @@ The built-in storybook characters, themes, and 9 interactive spreads are polishe
 2. **Swap in personal elements consistently**: Replace copy, photos, character cutouts (supporting 4 interactive poses on the wish page), calendar date or custom phone screenshot, stickers, and tunes within your chosen style.
 3. **Add or remove interactions freely**: Turn off optional props you don't need (e.g., set `pages.intro.phone` to `null` to omit the foldable phone), or extend actions cleanly via `docs/可替换清单.md`.
 
-Using an AI coding assistant? Point it to [AGENTS.md](AGENTS.md) first—it will ask about your preferred art style and elements before customizing and packing your book.
+Using an AI coding assistant? Point it to [AGENTS.md](AGENTS.md) first—it will ask about your preferred art style and elements before customizing and packing your book. For diverse style keywords (gouache, pixel art, ink sketch, film Polaroid, papercraft, neon, minimal washi, pop comic), color palettes, and curated design/font/asset websites, see [docs/风格与配色参考.md](docs/风格与配色参考.md).
 
 ## What Can Be Customized
 
