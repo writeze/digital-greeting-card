@@ -3,305 +3,680 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>实时预览工坊 · Digital Greeting Card Studio</title>
+<title>定制工坊 · Digital Greeting Card Studio</title>
 <style>
-:root { --paper: #fbf6ec; --card: #fffdf8; --ink: #2b2622; --mute: #6f655b; --line: #e4dac9; --red: #c8323a; --soft: #f3ead9; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Segoe UI", sans-serif; }
-.app { display: grid; grid-template-columns: 370px 1fr; height: 100vh; overflow: hidden; }
-.side { background: var(--paper); border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
-.side-hd { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); }
-.side-hd h1 { margin: 0; font: 700 18px/1.2 "Songti SC", Georgia, serif; }
-.side-hd a { font-size: 12px; color: var(--mute); text-decoration: none; }
-.side-hd a:hover { color: var(--red); }
-.langs { display: inline-flex; gap: 3px; background: var(--soft); border-radius: 999px; padding: 2px; }
-.langs button { border: 0; background: none; font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; color: var(--mute); cursor: pointer; }
-.langs button.on { background: var(--ink); color: #fff; }
-.scroll { flex: 1; overflow-y: auto; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
-.sec { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-.sec h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
-.sec h2 small { font-weight: 400; color: var(--mute); font-size: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s; }
-.chip:hover { border-color: var(--ink); }
-.chip.on { background: var(--ink); color: #fffdf8; border-color: var(--ink); }
-.chip .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.field { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-.field:first-child { margin-top: 0; }
-.field label { font-size: 12px; color: var(--mute); }
-.field input[type="text"], .field select { width: 100%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 8px; padding: 6px 9px; font: inherit; font-size: 13px; }
-.field input[type="text"]:focus, .field select:focus { outline: none; border-color: var(--red); }
-.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 8px; cursor: pointer; }
-.stk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
-.stk-item { position: relative; aspect-ratio: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; padding: 6px; }
-.stk-item img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.stk-item .del { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--red); color: #fff; font-size: 11px; line-height: 18px; cursor: pointer; padding: 0; }
-.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 12px; padding: 6px 11px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-.btn:hover { border-color: var(--ink); }
-.btn.pri { background: var(--red); color: #fff; border-color: var(--red); }
-.btn.pri:hover { filter: brightness(.94); }
-.btn.sm { padding: 4px 9px; font-size: 12px; }
-.url-row { display: flex; gap: 6px; margin-top: 8px; }
-.url-row input { flex: 1; border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 12px; }
-.sites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.sites a { font-size: 12px; color: var(--ink); text-decoration: none; background: var(--soft); padding: 3px 9px; border-radius: 6px; }
-.sites a:hover { background: var(--red); color: #fff; }
-.up-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.up-row label { display: inline-flex; align-items: center; gap: 5px; border: 1px dashed #c8bba6; background: var(--paper); padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
-.up-row label:hover { border-color: var(--red); color: var(--red); }
-.up-row input[type="file"] { display: none; }
-.side-ft { padding: 10px 14px; border-top: 1px solid var(--line); background: var(--card); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.stage { display: flex; flex-direction: column; height: 100%; background: #d6c3a5; position: relative; }
-.bar { padding: 8px 14px; background: rgba(251,246,236,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; z-index: 2; }
-.jumps { display: flex; flex-wrap: wrap; gap: 4px; }
-.jumps button { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; cursor: pointer; }
-.jumps button:hover, .jumps button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-.acts { display: flex; gap: 6px; flex-wrap: wrap; }
-.stage iframe { flex: 1; width: 100%; border: 0; display: block; }
-.toast { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fffdf8; padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: .22s; pointer-events: none; z-index: 99; }
-.toast.show { opacity: 1; transform: none; }
-@media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 52vh 48vh; }
-  .stage { order: -1; border-bottom: 1px solid var(--line); }
-  .side { border-right: 0; }
+:root {
+  --bg: #d9cbb8;
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-strong: rgba(255, 255, 255, 0.90);
+  --well: rgba(118, 118, 128, 0.11);
+  --well-hover: rgba(118, 118, 128, 0.18);
+  --line: rgba(60, 60, 67, 0.11);
+  --rim: rgba(255, 255, 255, 0.72);
+  --ink: #1d1d1f;
+  --mute: #6e6e73;
+  --accent: #0071e3;
+  --danger: #ff3b30;
+  --shadow-color: 220deg 10% 18%;
+  --elev-1:
+    0.3px 0.5px 1px hsl(var(--shadow-color) / 0.12),
+    0.6px 2px 4px hsl(var(--shadow-color) / 0.10);
+  --elev-2:
+    0.3px 0.5px 1px hsl(var(--shadow-color) / 0.14),
+    0.6px 2px 4px hsl(var(--shadow-color) / 0.12),
+    1.2px 4px 8px hsl(var(--shadow-color) / 0.12);
+  --elev-3:
+    0.3px 0.5px 1px hsl(var(--shadow-color) / 0.14),
+    0.8px 2.5px 5px hsl(var(--shadow-color) / 0.14),
+    1.5px 5px 10px hsl(var(--shadow-color) / 0.14),
+    3px 10px 20px hsl(var(--shadow-color) / 0.14);
+  --elev-4:
+    0.3px 0.5px 1px hsl(var(--shadow-color) / 0.14),
+    1.8px 6px 12px hsl(var(--shadow-color) / 0.12),
+    3.6px 12px 24px hsl(var(--shadow-color) / 0.12),
+    7.2px 24px 48px hsl(var(--shadow-color) / 0.12);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font: 13px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.stage { position: fixed; inset: 0; }
+.stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+body.dragging iframe { pointer-events: none; }
+
+/* 顶部右侧极简悬浮胶囊 */
+.top-right {
+  position: fixed; top: 16px; right: 16px; z-index: 30;
+  display: flex; align-items: center; gap: 8px;
+}
+.pill {
+  height: 36px; padding: 0 13px; border-radius: 999px;
+  border: 0.5px solid var(--rim);
+  background: var(--glass);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  color: var(--ink); font: 500 13px/1 inherit;
+  display: inline-flex; align-items: center; gap: 6px;
+  cursor: pointer; box-shadow: var(--elev-3);
+  transition: transform .15s ease, background .15s ease;
+}
+.pill:hover { background: var(--glass-strong); }
+.pill:active { transform: scale(0.97); }
+.pill.pri { background: var(--accent); color: #fff; border-color: rgba(255,255,255,0.22); }
+.pill.pri:hover { background: #0077ed; }
+.pill svg { width: 13px; height: 13px; opacity: 0.72; flex: none; }
+.pill.pri svg { opacity: 0.9; }
+
+/* 弹出菜单（页码 & 导出） */
+.menu-wrap { position: relative; }
+.menu {
+  position: absolute; top: 44px; right: 0; min-width: 196px; padding: 6px;
+  border-radius: 14px; border: 0.5px solid var(--rim);
+  background: var(--glass-strong);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow: var(--elev-4);
+  display: none; flex-direction: column; gap: 2px; z-index: 40;
+}
+.menu.open { display: flex; }
+.menu button, .menu label {
+  border: 0; background: transparent; color: var(--ink); font: 400 13px/1.35 inherit;
+  padding: 7px 10px; border-radius: 9px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  text-align: left; width: 100%;
+}
+.menu button:hover, .menu label:hover { background: var(--well); }
+.menu button.on { background: rgba(0, 113, 227, 0.12); color: var(--accent); font-weight: 500; }
+.menu .sep { height: 0.5px; background: var(--line); margin: 4px 6px; }
+.menu .sub { font-size: 11px; color: var(--mute); }
+
+/* 悬浮可拖动、可折叠的定制面板 */
+.panel {
+  position: fixed; top: 16px; left: 16px; width: 308px; max-height: calc(100vh - 32px);
+  z-index: 25; border-radius: 20px; border: 0.5px solid var(--rim);
+  background: var(--glass);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow: var(--elev-4);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: width .22s cubic-bezier(.2,.85,.3,1), border-radius .22s ease;
+}
+.panel.collapsed { width: auto; max-height: none; border-radius: 999px; }
+.panel.collapsed .panel-tabs, .panel.collapsed .panel-body { display: none; }
+
+.panel-hd {
+  padding: 11px 12px 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  cursor: grab; user-select: none; border-bottom: 0.5px solid var(--line);
+}
+.panel.collapsed .panel-hd { border-bottom: 0; padding: 6px 8px 6px 12px; }
+.panel-hd:active { cursor: grabbing; }
+.hd-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.grip { display: grid; grid-template-columns: repeat(2, 3px); gap: 2.5px; opacity: 0.34; padding: 2px 1px; }
+.grip i { width: 3px; height: 3px; border-radius: 50%; background: var(--ink); display: block; }
+.panel-hd h1 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.hd-acts { display: flex; align-items: center; gap: 4px; }
+.icon-btn {
+  width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent;
+  color: var(--mute); display: grid; place-items: center; cursor: pointer; text-decoration: none;
+  font-size: 14px; line-height: 1; transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: var(--well); color: var(--ink); }
+
+/* Apple 分段控件 */
+.panel-tabs { padding: 10px 12px 2px; }
+.seg {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  background: var(--well); border-radius: 10px; padding: 2.5px; gap: 2px;
+}
+.seg button {
+  border: 0; background: transparent; color: var(--mute); font: 500 12.5px/1 inherit;
+  padding: 7px 6px; border-radius: 8px; cursor: pointer; transition: .18s ease;
+}
+.seg button.on { background: #fff; color: var(--ink); box-shadow: var(--elev-1); }
+
+.panel-body { flex: 1; overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+.panel-body::-webkit-scrollbar { width: 5px; }
+.panel-body::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.14); border-radius: 99px; }
+
+.pane { display: none; flex-direction: column; gap: 14px; }
+.pane.on { display: flex; }
+
+.blk { display: flex; flex-direction: column; gap: 8px; }
+.blk-hd { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--mute); }
+.blk-hd .val { font-weight: 500; color: var(--ink); }
+
+/* 圆形色板（像 Keynote / Pages Inspector） */
+.swatches { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 2px 0; }
+.sw {
+  width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,0.10);
+  cursor: pointer; position: relative; padding: 0; transition: transform .15s ease;
+}
+.sw:hover { transform: scale(1.1); }
+.sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.8px var(--accent); }
+
+/* 极简喜好输入 */
+.ask-box {
+  display: flex; gap: 6px; align-items: center;
+  background: rgba(255,255,255,0.68); border: 0.5px solid var(--line);
+  border-radius: 11px; padding: 4px 4px 4px 10px;
+}
+.ask-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,113,227,0.12); background: #fff; }
+.ask-box input {
+  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: 12.5px; outline: none;
+}
+.ask-box button {
+  border: 0; background: var(--ink); color: #fff; font: 500 12px/1 inherit;
+  padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.ask-box button:hover { opacity: 0.88; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag {
+  border: 0; background: var(--well); color: var(--ink); font: inherit; font-size: 11.5px;
+  padding: 4px 9px; border-radius: 999px; cursor: pointer; transition: background .15s;
+}
+.tag:hover { background: var(--well-hover); }
+
+/* iOS 风格分组设置列表 + Toggle 开关 */
+.group {
+  background: rgba(255,255,255,0.58); border: 0.5px solid var(--line);
+  border-radius: 13px; overflow: hidden;
+}
+.item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 12px; border-bottom: 0.5px solid var(--line); min-height: 40px;
+}
+.item:last-child { border-bottom: 0; }
+.item .lbl { font-size: 13px; color: var(--ink); }
+.item .hint { font-size: 11px; color: var(--mute); display: block; margin-top: 1px; }
+
+.switch { position: relative; width: 38px; height: 22px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.slider {
+  position: absolute; inset: 0; border-radius: 999px; background: rgba(120,120,128,0.28);
+  cursor: pointer; transition: background .2s ease;
+}
+.slider::before {
+  content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+  transition: transform .2s cubic-bezier(.2,.85,.3,1);
+}
+.switch input:checked + .slider { background: #34c759; }
+.switch input:checked + .slider::before { transform: translateX(16px); }
+
+/* 表单字段 */
+.inp, .sel {
+  width: 100%; border: 0.5px solid var(--line); background: rgba(255,255,255,0.72);
+  color: var(--ink); border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 12.5px; outline: none;
+}
+.inp:focus, .sel:focus { border-color: var(--accent); background: #fff; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fld { display: flex; flex-direction: column; gap: 4px; }
+.fld label { font-size: 11.5px; color: var(--mute); }
+
+/* 贴纸托盘：点选放到当前页 */
+.stk-packs { display: flex; flex-wrap: wrap; gap: 5px; }
+.stk-packs button {
+  border: 0; background: var(--well); color: var(--ink); font: 500 11.5px/1 inherit;
+  padding: 5px 9px; border-radius: 999px; cursor: pointer;
+}
+.stk-packs button.on { background: var(--ink); color: #fff; }
+
+.stk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.stk-btn {
+  position: relative; aspect-ratio: 1; border-radius: 12px;
+  border: 0.5px solid var(--line); background: rgba(255,255,255,0.68);
+  padding: 6px; display: grid; place-items: center; cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, background .15s;
+}
+.stk-btn:hover { transform: translateY(-1px); border-color: var(--accent); background: #fff; }
+.stk-btn:active { transform: scale(0.95); }
+.stk-btn img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+.stk-btn .rm {
+  position: absolute; top: -5px; right: -5px; width: 17px; height: 17px; border-radius: 50%;
+  border: 0; background: var(--danger); color: #fff; font-size: 11px; line-height: 17px; padding: 0; cursor: pointer;
+}
+
+.placed-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.placed-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px;
+  border-radius: 999px; background: rgba(255,255,255,0.78); border: 0.5px solid var(--line); font-size: 11.5px;
+}
+.placed-chip img { width: 18px; height: 18px; object-fit: contain; }
+.placed-chip button { border: 0; background: none; color: var(--mute); cursor: pointer; padding: 0 2px; font-size: 13px; line-height: 1; }
+.placed-chip button:hover { color: var(--danger); }
+
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.soft-btn {
+  border: 0.5px solid var(--line); background: rgba(255,255,255,0.72); color: var(--ink);
+  font: 500 12px/1 inherit; padding: 7px 11px; border-radius: 9px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.soft-btn:hover { background: #fff; border-color: rgba(0,0,0,0.2); }
+.soft-btn input[type="file"] { display: none; }
+.link-btn { border: 0; background: none; color: var(--accent); font: 500 12px/1 inherit; cursor: pointer; padding: 2px 0; }
+.link-btn:hover { text-decoration: underline; }
+
+/* 折叠区（低频项收纳，默认干净） */
+details.fold {
+  border-top: 0.5px solid var(--line); padding-top: 10px;
+}
+details.fold summary {
+  list-style: none; cursor: pointer; font-size: 12px; font-weight: 500; color: var(--mute);
+  display: flex; align-items: center; justify-content: space-between; user-select: none;
+}
+details.fold summary::-webkit-details-marker { display: none; }
+details.fold summary::after { content: "＋"; font-size: 13px; opacity: 0.6; }
+details.fold[open] summary::after { content: "－"; }
+details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+.sites { display: flex; flex-wrap: wrap; gap: 6px; }
+.sites a { font-size: 11.5px; color: var(--accent); text-decoration: none; background: rgba(0,113,227,0.08); padding: 4px 9px; border-radius: 999px; }
+.sites a:hover { background: var(--accent); color: #fff; }
+
+.note { font-size: 11.5px; color: var(--mute); line-height: 1.5; }
+.dot-ok { width: 6px; height: 6px; border-radius: 50%; background: #34c759; display: inline-block; }
+
+.toast {
+  position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px);
+  background: rgba(29, 29, 31, 0.88); color: #fff; padding: 8px 16px; border-radius: 999px;
+  font-size: 12.5px; backdrop-filter: blur(16px); opacity: 0; pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease; z-index: 60;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 760px) {
+  .panel {
+    top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; max-height: 54vh;
+    border-radius: 22px;
+  }
+  .panel.collapsed { left: 12px; right: auto; bottom: 12px; }
+  .top-right { top: 10px; right: 10px; }
 }
 </style>
 </head>
 <body>
-<div class="app">
-  <aside class="side">
-    <div class="side-hd">
-      <div>
-        <h1 id="u-title">实时预览工坊</h1>
-        <a href="start.html" id="u-back">← 返回总览页</a>
-      </div>
-      <div class="langs">
-        <button type="button" data-lang="zh">中</button>
-        <button type="button" data-lang="en">EN</button>
-        <button type="button" data-lang="ja">日</button>
-        <button type="button" data-lang="ko">한</button>
-      </div>
-    </div>
-
-    <div class="scroll">
-      <div class="sec">
-        <h2><span id="u-s0">0. 先说说喜欢什么</span><small id="u-s0s">提取喜好自动配方案</small></h2>
-        <div class="chips" id="likeChips"></div>
-        <div class="field">
-          <input type="text" id="likeInput" placeholder="例如：喜欢圣诞热可可和猫，12-25 纪念日，想写明年一起看雪，保留吹蜡烛">
-        </div>
-        <div class="url-row">
-          <button type="button" class="btn pri sm" id="matchLikeBtn" style="flex:1">提取喜好并实时预览</button>
-          <button type="button" class="btn sm" id="copyBriefBtn">复制 AI 定制说明</button>
-        </div>
-      </div>
-
-      <div class="sec">
-        <h2 id="u-s1">1. 底板与主题</h2>
-        <div class="chips" id="bookChips"></div>
-        <div class="chips" id="themeChips" style="margin-top:8px"></div>
-        <div class="row">
-          <div class="field"><label id="u-deskL">桌面材质</label><select id="deskSel"></select></div>
-          <div class="field"><label id="u-fallL">飘落物</label><select id="fallSel"></select></div>
-        </div>
-        <div class="field"><label id="u-winL">封面圆窗</label><select id="winSel"></select></div>
-      </div>
-
-      <div class="sec">
-        <h2><span id="u-s2">2. 节日贴纸包 & 上传贴纸</span><small id="u-s2s">书里可揭下拖动</small></h2>
-        <div class="chips" id="packChips"></div>
-        <div class="stk-grid" id="stkGrid"></div>
-        <div class="up-row">
-          <label><span id="u-upStk">+ 上传贴纸图 (PNG/WebP/SVG)</span><input type="file" id="stkFile" accept="image/*" multiple></label>
-          <button type="button" class="btn sm" id="clearStkBtn">清空自传</button>
-        </div>
-        <div class="url-row">
-          <input type="text" id="stkUrl" placeholder="粘贴透明贴纸图片 URL（支持免费素材站）">
-          <button type="button" class="btn sm" id="addUrlBtn">贴入</button>
-        </div>
-        <div class="sites">
-          <a href="https://openmoji.org/library/" target="_blank" rel="noopener">OpenMoji 贴纸</a>
-          <a href="https://kenney.nl/assets" target="_blank" rel="noopener">Kenney CC0</a>
-          <a href="https://lucide.dev/icons/" target="_blank" rel="noopener">Lucide 图标</a>
-          <a href="https://coolors.co/" target="_blank" rel="noopener">Coolors 配色</a>
-          <a href="https://nipponcolors.com/" target="_blank" rel="noopener">日本传统色</a>
-          <a href="https://www.zhongguose.com/" target="_blank" rel="noopener">中国色</a>
-        </div>
-      </div>
-
-      <div class="sec">
-        <h2 id="u-s3">3. 照片与折叠屏</h2>
-        <div class="up-row">
-          <label><span id="u-upPhoto">+ 换合照 (3:4)</span><input type="file" id="photoFile" accept="image/*"></label>
-          <label><span id="u-upPhone">+ 换折叠屏截图</span><input type="file" id="phoneFile" accept="image/*"></label>
-          <label><span id="u-upPres">+ 换主讲人</span><input type="file" id="presFile" accept="image/*"></label>
-          <label><span id="u-upWish">+ 换许愿人物</span><input type="file" id="wishFile" accept="image/*"></label>
-        </div>
-        <label class="chk"><input type="checkbox" id="phoneOn" checked><span id="u-phoneOn">显示目录页折叠屏手机</span></label>
-        <div class="row">
-          <div class="field"><label id="u-pDate">重要日期 (MM-DD)</label><input type="text" id="phoneDate" placeholder="12-24"></div>
-          <div class="field"><label id="u-pMark">日历标签</label><input type="text" id="phoneMark" placeholder="纪念日"></div>
-        </div>
-      </div>
-
-      <div class="sec">
-        <h2 id="u-s4">4. 文字快速修改</h2>
-        <div class="row">
-          <div class="field"><label id="u-cScript">封面英文</label><input type="text" id="coverScript"></div>
-          <div class="field"><label id="u-cName">封面名字</label><input type="text" id="coverName"></div>
-        </div>
-        <div class="field"><label id="u-cVol">封面卷号</label><input type="text" id="coverVol"></div>
-        <div class="field"><label id="u-fBig">结尾祝福</label><input type="text" id="finaleBig"></div>
-        <div class="field"><label id="u-fTune">结尾八音盒</label><select id="tuneSel"></select></div>
-        <label class="chk"><input type="checkbox" id="slotsOn"><span id="u-slotsOn">开启 ?slots 标出每段字字段名</span></label>
-      </div>
-    </div>
-
-    <div class="side-ft">
-      <button type="button" class="btn pri" id="applyBtn">刷新右侧预览</button>
-      <button type="button" class="btn" id="expJsBtn">导出 my-book.js</button>
-      <button type="button" class="btn" id="expJsonBtn">导出方案 JSON</button>
-      <label class="btn" style="margin:0"><span id="u-impJson">导入方案 JSON</span><input type="file" id="impJsonFile" accept=".json" style="display:none"></label>
-    </div>
-  </aside>
-
-  <section class="stage">
-    <div class="bar">
-      <div class="jumps" id="jumpBar"></div>
-      <div class="acts">
-        <button type="button" class="btn sm" id="shakeBtn">摇一摇贴纸</button>
-        <button type="button" class="btn sm" id="shotBtn">保存当前页 PNG</button>
-        <button type="button" class="btn sm" id="shareBtn">复制搭配链接</button>
-      </div>
-    </div>
-    <iframe id="frame" title="3D Pop-up Book Preview"></iframe>
-  </section>
+<div class="stage">
+  <iframe id="frame" title="3D Pop-up Book Preview"></iframe>
 </div>
+
+<!-- 右上角极简操作胶囊：页码 + 语言 + 导出 -->
+<div class="top-right">
+  <div class="menu-wrap">
+    <button type="button" class="pill" id="pageBtn">
+      <span id="pageLabel">目录 · 1/8</span>
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+    </button>
+    <div class="menu" id="pageMenu"></div>
+  </div>
+
+  <div class="menu-wrap">
+    <button type="button" class="pill" id="langBtn" aria-label="Language">中</button>
+    <div class="menu" id="langMenu" style="min-width:110px">
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="ja">日本語</button>
+      <button type="button" data-lang="ko">한국어</button>
+    </div>
+  </div>
+
+  <div class="menu-wrap">
+    <button type="button" class="pill pri" id="expBtn">
+      <span id="u-exp">导出</span>
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+    </button>
+    <div class="menu" id="expMenu">
+      <button type="button" id="shotBtn"><span id="u-shot">保存当前页 PNG</span></button>
+      <button type="button" id="expJsBtn"><span id="u-expJs">导出 my-book.js</span></button>
+      <button type="button" id="shareBtn"><span id="u-share">复制预览链接</span></button>
+      <button type="button" id="copyBriefBtn"><span id="u-brief">复制 AI 定制说明</span></button>
+      <div class="sep"></div>
+      <button type="button" id="expJsonBtn"><span id="u-expJson">导出方案 JSON</span></button>
+      <label><span id="u-impJson">导入方案 JSON</span><input type="file" id="impJsonFile" accept=".json" style="display:none"></label>
+    </div>
+  </div>
+</div>
+
+<!-- 左上角可拖动、可收起的磨砂定制面板 -->
+<aside class="panel" id="panel">
+  <div class="panel-hd" id="dragHandle">
+    <div class="hd-left">
+      <span class="grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <h1 id="u-title">定制工坊</h1>
+    </div>
+    <div class="hd-acts">
+      <a class="icon-btn" id="u-back" href="start.html" title="返回总览">⌂</a>
+      <button type="button" class="icon-btn" id="collapseBtn" title="收起 / 展开">−</button>
+    </div>
+  </div>
+
+  <div class="panel-tabs">
+    <div class="seg" id="tabBar">
+      <button type="button" class="on" data-tab="mood" id="u-tMood">氛围</button>
+      <button type="button" data-tab="decor" id="u-tDecor">装扮</button>
+      <button type="button" data-tab="content" id="u-tContent">内容</button>
+    </div>
+  </div>
+
+  <div class="panel-body">
+    <!-- Tab 1: 氛围 -->
+    <div class="pane on" data-pane="mood">
+      <div class="blk">
+        <div class="blk-hd"><span id="u-densityL">画面风格</span></div>
+        <div class="seg" id="densitySeg">
+          <button type="button" data-den="minimal" id="u-denMin">极简</button>
+          <button type="button" data-den="craft" id="u-denCraft">手账</button>
+          <button type="button" data-den="festive" class="on" id="u-denFest">节日</button>
+        </div>
+      </div>
+
+      <div class="blk">
+        <div class="blk-hd"><span id="u-bookL">故事底板</span></div>
+        <div class="seg" id="bookSeg"></div>
+      </div>
+
+      <div class="blk">
+        <div class="blk-hd"><span id="u-themeL">配色</span><span class="val" id="themeVal"></span></div>
+        <div class="swatches" id="themeSwatches"></div>
+      </div>
+
+      <div class="blk">
+        <div class="blk-hd"><span id="u-likeL">按喜好自动搭配</span></div>
+        <div class="ask-box">
+          <input type="text" id="likeInput" placeholder="例如：极简冬日、新年灯笼 01-29">
+          <button type="button" id="matchLikeBtn">搭配</button>
+        </div>
+        <div class="tags" id="likeTags"></div>
+      </div>
+
+      <details class="fold">
+        <summary id="u-moreLook">桌面、飘落与封面圆窗</summary>
+        <div class="fold-in">
+          <div class="grid2">
+            <div class="fld"><label id="u-deskL">桌面材质</label><select class="sel" id="deskSel"></select></div>
+            <div class="fld"><label id="u-fallL">飘落物</label><select class="sel" id="fallSel"></select></div>
+          </div>
+          <div class="fld"><label id="u-winL">封面圆窗</label><select class="sel" id="winSel"></select></div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Tab 2: 装扮（有选择性开关 + 点选放到当前页 + 书页里拖动定位置） -->
+    <div class="pane" data-pane="decor">
+      <div class="blk">
+        <div class="blk-hd"><span id="u-aroundL">周边装扮开关</span></div>
+        <div class="group">
+          <div class="item">
+            <div><span class="lbl" id="u-swProps">周边胶带与小摆件</span></div>
+            <label class="switch"><input type="checkbox" id="swProps" checked><span class="slider"></span></label>
+          </div>
+          <div class="item">
+            <div><span class="lbl" id="u-swFlags">顶部彩旗</span></div>
+            <label class="switch"><input type="checkbox" id="swFlags" checked><span class="slider"></span></label>
+          </div>
+          <div class="item">
+            <div><span class="lbl" id="u-swMascot">桌宠小助手</span></div>
+            <label class="switch"><input type="checkbox" id="swMascot" checked><span class="slider"></span></label>
+          </div>
+          <div class="item">
+            <div><span class="lbl" id="u-swPageStk">书页默认贴纸</span></div>
+            <label class="switch"><input type="checkbox" id="swPageStk" checked><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="blk">
+        <div class="blk-hd">
+          <span id="u-placeL">放贴纸到当前页</span>
+          <button type="button" class="link-btn" id="shakeBtn">松开玩重力</button>
+        </div>
+        <div class="stk-packs" id="packChips"></div>
+        <div class="stk-grid" id="stkGrid"></div>
+        <div class="note" id="u-dragTip">点一下贴纸会放到当前翻开的这一页，在书页里按住拖动就能固定位置。</div>
+        <div class="placed-list" id="placedList"></div>
+        <div class="btn-row">
+          <label class="soft-btn"><span id="u-upStk">+ 上传贴纸图</span><input type="file" id="stkFile" accept="image/*" multiple></label>
+        </div>
+      </div>
+
+      <details class="fold">
+        <summary id="u-moreStk">外部贴纸链接与免费素材站</summary>
+        <div class="fold-in">
+          <div class="ask-box">
+            <input type="text" id="stkUrl" placeholder="粘贴透明贴纸图片 URL">
+            <button type="button" id="addUrlBtn">添加</button>
+          </div>
+          <div class="sites">
+            <a href="https://openmoji.org/library/" target="_blank" rel="noopener">OpenMoji</a>
+            <a href="https://kenney.nl/assets" target="_blank" rel="noopener">Kenney CC0</a>
+            <a href="https://lucide.dev/icons/" target="_blank" rel="noopener">Lucide</a>
+            <a href="https://nipponcolors.com/" target="_blank" rel="noopener">日本传统色</a>
+            <a href="https://coolors.co/" target="_blank" rel="noopener">Coolors</a>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Tab 3: 内容 -->
+    <div class="pane" data-pane="content">
+      <div class="blk">
+        <div class="group">
+          <div class="item">
+            <div><span class="lbl" id="u-phoneOn">目录页折叠屏日历</span></div>
+            <label class="switch"><input type="checkbox" id="phoneOn" checked><span class="slider"></span></label>
+          </div>
+        </div>
+        <div class="grid2" id="phoneFields">
+          <div class="fld"><label id="u-pDate">重要日期 (MM-DD)</label><input class="inp" type="text" id="phoneDate" placeholder="12-24"></div>
+          <div class="fld"><label id="u-pMark">日历标签</label><input class="inp" type="text" id="phoneMark" placeholder="纪念日"></div>
+        </div>
+      </div>
+
+      <div class="blk">
+        <div class="blk-hd"><span id="u-textL">封面与结尾</span></div>
+        <div class="grid2">
+          <div class="fld"><label id="u-cScript">封面英文</label><input class="inp" type="text" id="coverScript" placeholder="Happy Anniversary"></div>
+          <div class="fld"><label id="u-cName">封面名字</label><input class="inp" type="text" id="coverName" placeholder="给小满"></div>
+        </div>
+        <div class="fld"><label id="u-fBig">结尾祝福</label><input class="inp" type="text" id="finaleBig" placeholder="一周年快乐"></div>
+        <div class="fld"><label id="u-fTune">结尾八音盒</label><select class="sel" id="tuneSel"></select></div>
+      </div>
+
+      <div class="blk">
+        <div class="blk-hd"><span id="u-photoL">照片</span></div>
+        <div class="btn-row">
+          <label class="soft-btn"><span id="u-upPhoto">换合照 (3:4)</span><input type="file" id="photoFile" accept="image/*"></label>
+          <label class="soft-btn"><span id="u-upPhone">换折叠屏截图</span><input type="file" id="phoneFile" accept="image/*"></label>
+        </div>
+      </div>
+
+      <details class="fold">
+        <summary id="u-moreContent">替换角色立绘与字位框</summary>
+        <div class="fold-in">
+          <div class="fld"><label id="u-cVol">封面卷号</label><input class="inp" type="text" id="coverVol" placeholder="VOL. 1 · 365 DAYS"></div>
+          <div class="btn-row">
+            <label class="soft-btn"><span id="u-upPres">换主讲人立绘</span><input type="file" id="presFile" accept="image/*"></label>
+            <label class="soft-btn"><span id="u-upWish">换许愿人物</span><input type="file" id="wishFile" accept="image/*"></label>
+          </div>
+          <div class="group">
+            <div class="item">
+              <div><span class="lbl" id="u-slotsOn">显示字位字段名 (?slots)</span></div>
+              <label class="switch"><input type="checkbox" id="slotsOn"><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</aside>
+
 <div class="toast" id="toast"></div>
 
 <script>
 const PACKS = {
-  theme: { zh: '跟随主题', en: 'Theme Default', ja: 'テーマ連動', ko: '테마 기본', imgs: [] },
-  christmas: { zh: '圣诞限定', en: 'Christmas', ja: 'クリスマス', ko: '크리스마스', imgs: ['assets/stickers/christmas/tree.webp', 'assets/stickers/christmas/cocoa.webp', 'assets/stickers/christmas/bell.webp'] },
-  newyear: { zh: '新年限定', en: 'New Year', ja: '新年', ko: '새해', imgs: ['assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp', 'assets/stickers/newyear/tangerine.webp'] },
-  birthday: { zh: '生日派对', en: 'Birthday', ja: 'バースデー', ko: '생일 파티', imgs: ['assets/stickers/birthday/hat.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/gift.webp'] },
-  cute: { zh: '日常可爱', en: 'Cozy Cute', ja: 'かわいい', ko: '일상 귀여움', imgs: ['assets/stickers/cute/camera.webp', 'assets/stickers/cute/bear.webp', 'assets/stickers/cute/letter.webp'] },
-  mix: { zh: '节日混搭', en: 'All Mix', ja: 'ミックス', ko: '모두 섞기', imgs: ['assets/stickers/christmas/tree.webp', 'assets/stickers/newyear/lantern.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/cute/bear.webp'] },
+  christmas: { zh: '圣诞', en: 'Christmas', ja: 'クリスマス', ko: '크리스마스', imgs: ['assets/stickers/christmas/tree.webp', 'assets/stickers/christmas/cocoa.webp', 'assets/stickers/christmas/bell.webp'] },
+  newyear: { zh: '新年', en: 'New Year', ja: '新年', ko: '새해', imgs: ['assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp', 'assets/stickers/newyear/tangerine.webp'] },
+  birthday: { zh: '生日', en: 'Birthday', ja: '誕生日', ko: '생일', imgs: ['assets/stickers/birthday/hat.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/gift.webp'] },
+  cute: { zh: '日常', en: 'Cozy', ja: '日常', ko: '일상', imgs: ['assets/stickers/cute/camera.webp', 'assets/stickers/cute/bear.webp', 'assets/stickers/cute/letter.webp'] },
 };
 
 const THEMES_META = [
-  ['christmas', '#b3262e', { zh: '圣诞', en: 'Christmas', ja: 'クリスマス', ko: '크리스마스' }],
-  ['newyear', '#c42b2b', { zh: '新年', en: 'New Year', ja: '新年', ko: '새해' }],
-  ['winter', '#f0a5b3', { zh: '冬日', en: 'Winter', ja: '冬', ko: '겨울' }],
-  ['spring', '#9cc39a', { zh: '春', en: 'Spring', ja: '春', ko: '봄' }],
-  ['summer', '#3f9cc2', { zh: '夏', en: 'Summer', ja: '夏', ko: '여름' }],
-  ['autumn', '#c2672f', { zh: '秋', en: 'Autumn', ja: '秋', ko: '가을' }],
-  ['travel', '#2f5d7c', { zh: '旅行', en: 'Travel', ja: 'トラベル', ko: '여행' }],
+  ['christmas', '#b3262e', { zh: '圣诞红绿', en: 'Christmas', ja: 'クリスマス', ko: '크리스마스' }],
+  ['newyear', '#c82b2b', { zh: '新年红金', en: 'Lunar New Year', ja: '新年紅金', ko: '새해 레드골드' }],
+  ['winter', '#f0a5b3', { zh: '冬日柔粉', en: 'Winter', ja: '冬の絵本', ko: '겨울 파스텔' }],
+  ['spring', '#9cc39a', { zh: '春日樱绿', en: 'Spring', ja: '春・桜', ko: '봄 벚꽃' }],
+  ['summer', '#3f9cc2', { zh: '海盐汽水', en: 'Summer', ja: '夏・海', ko: '여름 소다' }],
+  ['autumn', '#c2672f', { zh: '秋日红枫', en: 'Autumn', ja: '秋・紅葉', ko: '가을 단풍' }],
+  ['travel', '#2f5d7c', { zh: '航海蓝', en: 'Travel', ja: 'トラベル', ko: '트래블 블루' }],
 ];
 
 const UI = {
   zh: {
-    title: '实时预览工坊', back: '← 返回总览页', s0: '0. 先说说喜欢什么', s0s: '提取喜好自动配方案',
-    likePh: '例如：喜欢圣诞热可可和猫，12-25 纪念日，想写明年一起看雪，保留吹蜡烛',
-    matchLike: '提取喜好并实时预览', copyBrief: '复制 AI 定制说明', tMatched: '已按喜好配好主题与贴纸，正在刷新 3D 预览', tBrief: '已复制给 AI 的完整定制说明',
-    likes: [['圣诞热可可', '圣诞'], ['新年红灯笼', '新年'], ['小熊/宠物', '宠物'], ['海边旅行', '旅行'], ['樱花春天', '春'], ['生日派对', '生日'], ['极简温柔', '冬日']],
-    s1: '1. 底板与主题', s2: '2. 节日贴纸包 & 上传贴纸', s2s: '书里可揭下拖动',
-    s3: '3. 照片与折叠屏', s4: '4. 文字快速修改', deskL: '桌面材质', fallL: '飘落物', winL: '封面圆窗',
-    upStk: '+ 上传贴纸图 (PNG/WebP/SVG)', clearStk: '清空自传', addUrl: '贴入', urlPh: '粘贴透明贴纸图片 URL（支持免费素材站）',
-    upPhoto: '+ 换合照 (3:4)', upPhone: '+ 换折叠屏截图', upPres: '+ 换主讲人', upWish: '+ 换许愿人物',
-    phoneOn: '显示目录页折叠屏手机', pDate: '重要日期 (MM-DD)', pMark: '日历标签',
-    cScript: '封面英文', cName: '封面名字', cVol: '封面卷号', fBig: '结尾祝福', fTune: '结尾八音盒',
-    slotsOn: '开启 ?slots 标出每段字字段名', apply: '刷新右侧预览', expJs: '导出 my-book.js', expJson: '导出方案 JSON', impJson: '导入方案 JSON',
-    shake: '摇一摇贴纸', shot: '保存当前页 PNG', share: '复制搭配链接',
-    books: [['anniversary', '纪念日底板'], ['birthday', '生日快乐底板']],
+    title: '定制工坊', back: '返回总览', exp: '导出', langShort: '中',
+    tMood: '氛围', tDecor: '装扮', tContent: '内容',
+    densityL: '画面风格', denMin: '极简', denCraft: '手账', denFest: '节日',
+    bookL: '故事底板', themeL: '配色', likeL: '按喜好自动搭配',
+    likePh: '例如：极简冬日、新年灯笼 01-29、圣诞热可可', matchBtn: '搭配',
+    likes: ['极简纯粹', '圣诞热可可', '新年红灯笼', '海边旅行', '生日派对'],
+    moreLook: '桌面、飘落与封面圆窗', deskL: '桌面材质', fallL: '飘落物', winL: '封面圆窗',
+    aroundL: '周边装扮开关', swProps: '周边胶带与小摆件', swFlags: '顶部彩旗', swMascot: '桌宠小助手', swPageStk: '书页默认贴纸',
+    placeL: '放贴纸到当前页', shake: '松开玩重力',
+    dragTip: '点一下贴纸会放到当前翻开的这一页，在书页里按住拖动就能固定位置。',
+    upStk: '+ 上传贴纸图', moreStk: '外部贴纸链接与免费素材站', urlPh: '粘贴透明贴纸图片 URL', addUrl: '添加',
+    phoneOn: '目录页折叠屏日历', pDate: '重要日期 (MM-DD)', pMark: '日历标签',
+    textL: '封面与结尾', cScript: '封面英文', cName: '封面名字', cVol: '封面卷号', fBig: '结尾祝福', fTune: '结尾八音盒',
+    photoL: '照片', upPhoto: '换合照 (3:4)', upPhone: '换折叠屏截图', moreContent: '替换角色立绘与字位框',
+    upPres: '换主讲人立绘', upWish: '换许愿人物', slotsOn: '显示字位字段名 (?slots)',
+    shot: '保存当前页 PNG', expJs: '导出 my-book.js', share: '复制预览链接', brief: '复制 AI 定制说明',
+    expJson: '导出方案 JSON', impJson: '导入方案 JSON',
+    books: [['anniversary', '纪念日'], ['birthday', '生日快乐']],
     jumps: ['封面', '目录', '屏幕', '笑点', '合照', '发布会', '许愿', '礼物', '封底'],
     desks: [['', '跟随主题'], ['oak', '浅木桌'], ['walnut', '深木桌'], ['linen', '绿格布'], ['aqua', '蓝格布'], ['map', '航图垫'], ['snow', '浅蓝格'], ['butter', '黄格布'], ['pine', '绿切割垫']],
-    falls: [['', '跟随主题'], ['snow', '雪花'], ['petal', '樱花瓣'], ['leaf', '落叶'], ['bubble', '泡泡'], ['star', '小星星'], ['none', '不飘']],
+    falls: [['', '跟随主题'], ['none', '不飘'], ['snow', '雪花'], ['petal', '樱花瓣'], ['leaf', '落叶'], ['bubble', '泡泡'], ['star', '小星星']],
     wins: [['', '默认'], ['both', '双人立绘'], ['wisher', '单人立绘'], ['photo', '显示合照']],
     tunes: [['', '跟随底板'], ['anniversary', '纪念日原创曲'], ['birthday', '生日快乐歌'], ['none', '不放小曲']],
-    tApplied: '已刷新 3D 预览', tCopied: '已复制搭配预览链接', tJs: '已导出 my-book.js（放进 content/ 即可打包）',
-    tJson: '已导出方案 JSON', tImp: '已导入方案并刷新预览', tShot: '已保存当前页 PNG', tStk: '已加入贴纸，刷新预览即可在书页里拖动',
+    tPlaced: '已放到当前页，在书页里直接拖动即可定位置', tNeedOpen: '请先翻开内页再放贴纸',
+    tMatched: '已按喜好配好画面', tCopied: '已复制预览链接', tBrief: '已复制给 AI 的定制说明',
+    tJs: '已导出 my-book.js', tJson: '已导出方案 JSON', tImp: '已导入方案', tShot: '已保存当前页 PNG',
+    tMinimal: '已切到极简模式：隐藏胶带、彩旗、桌宠与飘落',
+    placedLabel: '本页贴纸',
   },
   en: {
-    title: 'Live Customizer Studio', back: '← Back to Overview', s0: '0. What Do They Like?', s0s: 'Auto-match theme & stickers',
-    likePh: 'e.g. Christmas cocoa & cozy bear, 12-25 anniversary, keep candles, wish: travel together',
-    matchLike: 'Match Style & Preview', copyBrief: 'Copy AI Brief', tMatched: 'Matched theme & stickers from your preferences', tBrief: 'Copied structured brief for AI assistant',
-    likes: [['Christmas & Cocoa', 'christmas'], ['Lunar New Year', 'newyear'], ['Pets & Cozy Bear', 'cute'], ['Travel & Sea', 'travel'], ['Spring Sakura', 'spring'], ['Birthday Party', 'birthday'], ['Soft Winter', 'winter']],
-    s1: '1. Template & Theme', s2: '2. Sticker Packs & Upload', s2s: 'Peelable in 3D book',
-    s3: '3. Photos & Foldable Phone', s4: '4. Quick Text Edits', deskL: 'Desk Surface', fallL: 'Falling Particles', winL: 'Cover Window',
-    upStk: '+ Upload Stickers (PNG/WebP/SVG)', clearStk: 'Clear Uploads', addUrl: 'Add', urlPh: 'Paste transparent sticker image URL',
-    upPhoto: '+ Swap Photo', upPhone: '+ Phone Screenshot', upPres: '+ Presenter', upWish: '+ Wisher',
-    phoneOn: 'Show foldable phone on TOC', pDate: 'Date (MM-DD)', pMark: 'Calendar Label',
-    cScript: 'Cover Script', cName: 'Cover Name', cVol: 'Cover Volume', fBig: 'Finale Greeting', fTune: 'Music Box Tune',
-    slotsOn: 'Show editable field keys (?slots)', apply: 'Refresh 3D Preview', expJs: 'Export my-book.js', expJson: 'Export JSON', impJson: 'Import JSON',
-    shake: 'Shake Stickers', shot: 'Save Page PNG', share: 'Copy Share Link',
+    title: 'Studio', back: 'Overview', exp: 'Export', langShort: 'EN',
+    tMood: 'Mood', tDecor: 'Decor', tContent: 'Content',
+    densityL: 'Presentation', denMin: 'Minimal', denCraft: 'Scrapbook', denFest: 'Festive',
+    bookL: 'Template', themeL: 'Theme', likeL: 'Match from Preferences',
+    likePh: 'e.g. minimal winter, lunar new year 01-29, cozy cocoa', matchBtn: 'Match',
+    likes: ['Minimal', 'Christmas', 'New Year', 'Travel', 'Birthday'],
+    moreLook: 'Desk, Falling & Cover Window', deskL: 'Desk Surface', fallL: 'Particles', winL: 'Cover Window',
+    aroundL: 'Desk & Book Accessories', swProps: 'Tape Rolls & Desk Props', swFlags: 'Top Bunting Flags', swMascot: 'Desk Mascot', swPageStk: 'Default Page Stickers',
+    placeL: 'Place Sticker on Current Page', shake: 'Shake Loose',
+    dragTip: 'Tap a sticker to place it on the open spread. Drag it directly on the page to pin its spot.',
+    upStk: '+ Upload Sticker', moreStk: 'Image URL & Free Asset Libraries', urlPh: 'Paste transparent PNG/WebP URL', addUrl: 'Add',
+    phoneOn: 'Foldable Phone Calendar', pDate: 'Date (MM-DD)', pMark: 'Label',
+    textL: 'Cover & Finale', cScript: 'Cover Script', cName: 'Recipient', cVol: 'Volume Line', fBig: 'Finale Wish', fTune: 'Music Box',
+    photoL: 'Photos', upPhoto: 'Swap Photo', upPhone: 'Phone Screenshot', moreContent: 'Characters & Field Guides',
+    upPres: 'Presenter Cutout', upWish: 'Wisher Cutout', slotsOn: 'Show ?slots field keys',
+    shot: 'Save Page PNG', expJs: 'Export my-book.js', share: 'Copy Preview Link', brief: 'Copy AI Brief',
+    expJson: 'Export Preset JSON', impJson: 'Import Preset JSON',
     books: [['anniversary', 'Anniversary'], ['birthday', 'Birthday']],
     jumps: ['Cover', 'TOC', 'Screen', 'Laugh', 'Photo', 'Keynote', 'Wish', 'Gift', 'Back'],
     desks: [['', 'Theme Default'], ['oak', 'Light Oak'], ['walnut', 'Dark Walnut'], ['linen', 'Green Check'], ['aqua', 'Blue Check'], ['map', 'Cutting Mat'], ['snow', 'Ice Check'], ['butter', 'Butter Check'], ['pine', 'Pine Mat']],
-    falls: [['', 'Theme Default'], ['snow', 'Snow'], ['petal', 'Petals'], ['leaf', 'Leaves'], ['bubble', 'Bubbles'], ['star', 'Stars'], ['none', 'None']],
+    falls: [['', 'Theme Default'], ['none', 'None'], ['snow', 'Snow'], ['petal', 'Petals'], ['leaf', 'Leaves'], ['bubble', 'Bubbles'], ['star', 'Stars']],
     wins: [['', 'Default'], ['both', 'Two Characters'], ['wisher', 'One Character'], ['photo', 'Photo']],
-    tunes: [['', 'Template Default'], ['anniversary', 'Original Anniversary'], ['birthday', 'Happy Birthday'], ['none', 'Silent']],
-    tApplied: '3D preview refreshed', tCopied: 'Share link copied', tJs: 'Downloaded my-book.js (drop into content/)',
-    tJson: 'Preset JSON downloaded', tImp: 'Preset imported & preview refreshed', tShot: 'Saved current page PNG', tStk: 'Sticker added — refresh to peel & drag',
+    tunes: [['', 'Template Default'], ['anniversary', 'Anniversary'], ['birthday', 'Happy Birthday'], ['none', 'Silent']],
+    tPlaced: 'Placed on this page — drag directly in the book to pin', tNeedOpen: 'Open an inside page first to place stickers',
+    tMatched: 'Style matched', tCopied: 'Preview link copied', tBrief: 'AI brief copied',
+    tJs: 'Exported my-book.js', tJson: 'Exported JSON', tImp: 'Preset imported', tShot: 'Saved page PNG',
+    tMinimal: 'Minimal mode: desk props, flags, mascot & particles hidden',
+    placedLabel: 'On this page',
   },
   ja: {
-    title: 'ライブプレビュー工房', back: '← トップへ戻る', s0: '0. 好きなものを入力', s0s: '好みから自動提案',
-    likePh: '例：クリスマスとココア、猫が好き、12-25 記念日、ろうそく演出を残したい',
-    matchLike: '好みに合わせてプレビュー', copyBrief: 'AI 用メモをコピー', tMatched: '好みに合わせてテーマとステッカーを設定しました', tBrief: 'AI 用の制作メモをコピーしました',
-    likes: [['クリスマス', 'christmas'], ['お正月・新年', 'newyear'], ['くま・ペット', 'cute'], ['海・旅行', 'travel'], ['春・桜', 'spring'], ['誕生日', 'birthday'], ['冬の絵本', 'winter']],
-    s1: '1. ベースとテーマ', s2: '2. 季節ステッカー＆アップロード', s2s: '本の中で剥がせます',
-    s3: '3. 写真と折りたたみスマホ', s4: '4. テキスト編集', deskL: '机の質感', fallL: '落下エフェクト', winL: '表紙の丸窓',
-    upStk: '+ ステッカー画像を追加', clearStk: '自作をクリア', addUrl: '追加', urlPh: '透過ステッカー画像 URL を貼り付け',
-    upPhoto: '+ 写真を変更', upPhone: '+ スマホ画面', upPres: '+ 発表者', upWish: '+ 願い事キャラ',
-    phoneOn: '目次に折りたたみスマホを表示', pDate: '記念日 (MM-DD)', pMark: 'カレンダー表記',
-    cScript: '表紙英語タイトル', cName: '表紙の名前', cVol: '巻号', fBig: '最後のメッセージ', fTune: 'オルゴール曲',
-    slotsOn: '?slots 編集キーを表示', apply: '3D プレビュー更新', expJs: 'my-book.js 出力', expJson: 'JSON 保存', impJson: 'JSON 読込',
-    shake: 'ステッカーを揺らす', shot: '現在ページを PNG 保存', share: '共有リンクをコピー',
-    books: [['anniversary', '記念日ベース'], ['birthday', '誕生日ベース']],
+    title: '工房', back: 'トップ', exp: '書き出し', langShort: '日',
+    tMood: '雰囲気', tDecor: '装飾', tContent: '内容',
+    densityL: 'スタイル', denMin: 'ミニマル', denCraft: '手帳', denFest: '季節',
+    bookL: 'ベース', themeL: 'カラー', likeL: '好みから自動設定',
+    likePh: '例：ミニマル冬、新年 01-29、クリスマス', matchBtn: '適用',
+    likes: ['ミニマル', 'クリスマス', '新年', '海・旅行', '誕生日'],
+    moreLook: '机・落下エフェクト・表紙窓', deskL: '机', fallL: '落下物', winL: '表紙の丸窓',
+    aroundL: '周囲の装飾スイッチ', swProps: 'マステ・机小物', swFlags: '上部ガーランド', swMascot: 'マスコット', swPageStk: '初期ステッカー',
+    placeL: '今のページに貼る', shake: '揺らして遊ぶ',
+    dragTip: 'クリックで開いているページに追加。本の上でドラッグすると位置を固定できます。',
+    upStk: '+ 画像を追加', moreStk: '外部 URL・フリー素材サイト', urlPh: '透過画像 URL を貼り付け', addUrl: '追加',
+    phoneOn: '折りたたみスマホのカレンダー', pDate: '日付 (MM-DD)', pMark: 'ラベル',
+    textL: '表紙とエンディング', cScript: '表紙タイトル', cName: '名前', cVol: '巻号', fBig: '最後の言葉', fTune: 'オルゴール',
+    photoL: '写真', upPhoto: '写真を変更', upPhone: 'スマホ画面', moreContent: '立ち絵と ?slots',
+    upPres: '発表者', upWish: '願い事キャラ', slotsOn: '?slots を表示',
+    shot: '現在ページ PNG 保存', expJs: 'my-book.js 出力', share: 'リンクをコピー', brief: 'AI 用メモをコピー',
+    expJson: 'JSON 保存', impJson: 'JSON 読込',
+    books: [['anniversary', '記念日'], ['birthday', '誕生日']],
     jumps: ['表紙', '目次', '画面', '笑い', '写真', '発表', '願い', 'ギフト', '裏表紙'],
     desks: [['', 'テーマ連動'], ['oak', '明るい木'], ['walnut', '濃い木'], ['linen', '緑チェック'], ['aqua', '青チェック'], ['map', 'カッターマット'], ['snow', '薄青チェック'], ['butter', '黄チェック'], ['pine', '緑マット']],
-    falls: [['', 'テーマ連動'], ['snow', '雪'], ['petal', '花びら'], ['leaf', '落ち葉'], ['bubble', 'シャボン玉'], ['star', '星'], ['none', 'なし']],
+    falls: [['', 'テーマ連動'], ['none', 'なし'], ['snow', '雪'], ['petal', '花びら'], ['leaf', '落ち葉'], ['bubble', 'シャボン玉'], ['star', '星']],
     wins: [['', 'デフォルト'], ['both', '2 人'], ['wisher', '1 人'], ['photo', '写真']],
-    tunes: [['', 'ベース連動'], ['anniversary', '記念日オリジナル'], ['birthday', 'ハッピーバースデー'], ['none', 'なし']],
-    tApplied: '3D プレビューを更新しました', tCopied: '共有リンクをコピーしました', tJs: 'my-book.js を保存しました',
-    tJson: 'JSON を保存しました', tImp: 'JSON を読み込みました', tShot: 'PNG を保存しました', tStk: 'ステッカーを追加しました',
+    tunes: [['', 'ベース連動'], ['anniversary', '記念日曲'], ['birthday', '誕生日曲'], ['none', 'なし']],
+    tPlaced: 'このページに配置しました（ドラッグで位置調整）', tNeedOpen: '中のページを開いてから貼ってください',
+    tMatched: '好みに合わせて更新しました', tCopied: 'リンクをコピーしました', tBrief: 'AI 用メモをコピーしました',
+    tJs: 'my-book.js を保存しました', tJson: 'JSON を保存しました', tImp: '読み込みました', tShot: 'PNG を保存しました',
+    tMinimal: 'ミニマル表示に切り替えました',
+    placedLabel: '配置済み',
   },
   ko: {
-    title: '실시간 미리보기 공방', back: '← 개요로 돌아가기', s0: '0. 좋아하는 것 적기', s0s: '취향 추출 자동 조합',
-    likePh: '예: 크리스마스 코코아, 고양이 좋아함, 12-25 기념일, 촛불 불기 유지',
-    matchLike: '취향 맞춤 미리보기', copyBrief: 'AI 요청서 복사', tMatched: '취향에 맞춰 테마와 스티커를 적용했습니다', tBrief: 'AI 맞춤 제작 요청서를 복사했습니다',
-    likes: [['크리스마스', 'christmas'], ['새해·설날', 'newyear'], ['곰돌이·반려동물', 'cute'], ['여행·바다', 'travel'], ['봄·벚꽃', 'spring'], ['생일 파티', 'birthday'], ['포근한 겨울', 'winter']],
-    s1: '1. 템플릿 및 테마', s2: '2. 시즌 스티커팩 & 업로드', s2s: '책 안에서 떼고 드래그 가능',
-    s3: '3. 사진 및 폴더블 폰', s4: '4. 빠른 텍스트 수정', deskL: '책상 재질', fallL: '낙하 효과', winL: '표지 원형 창',
-    upStk: '+ 스티커 업로드 (PNG/WebP/SVG)', clearStk: '업로드 비우기', addUrl: '추가', urlPh: '투명 스티커 이미지 URL 붙여넣기',
-    upPhoto: '+ 사진 바꾸기', upPhone: '+ 폰 스크린샷', upPres: '+ 발표자', upWish: '+ 소원 캐릭터',
-    phoneOn: '목차에 폴더블 폰 표시', pDate: '기념일 (MM-DD)', pMark: '달력 라벨',
-    cScript: '표지 영문', cName: '표지 이름', cVol: '권호', fBig: '마지막 인사', fTune: '오르골 곡',
-    slotsOn: '?slots 필드명 표시', apply: '3D 미리보기 새로고침', expJs: 'my-book.js 내보내기', expJson: 'JSON 저장', impJson: 'JSON 불러오기',
-    shake: '스티커 흔들기', shot: '현재 페이지 PNG 저장', share: '공유 링크 복사',
-    books: [['anniversary', '기념일 기본'], ['birthday', '생일 기본']],
+    title: '공방', back: '개요', exp: '내보내기', langShort: '한',
+    tMood: '분위기', tDecor: '꾸미기', tContent: '내용',
+    densityL: '구성 밀도', denMin: '미니멀', denCraft: '다이어리', denFest: '시즌',
+    bookL: '템플릿', themeL: '색상', likeL: '취향 맞춤 조합',
+    likePh: '예: 미니멀 겨울, 새해 01-29, 크리스마스', matchBtn: '적용',
+    likes: ['미니멀', '크리스마스', '새해', '여행', '생일'],
+    moreLook: '책상, 낙하 효과 및 표지 창', deskL: '책상', fallL: '낙하 효과', winL: '표지 창',
+    aroundL: '주변 장식 스위치', swProps: '마스킹 테이프·소품', swFlags: '상단 가랜드', swMascot: '책상 마스코트', swPageStk: '기본 페이지 스티커',
+    placeL: '현재 페이지에 스티커 놓기', shake: '흔들기',
+    dragTip: '스티커를 누르면 현재 페이지에 놓입니다. 책 위에서 드래그해 원하는 위치에 고정하세요.',
+    upStk: '+ 스티커 업로드', moreStk: '이미지 URL 및 무료 소재 사이트', urlPh: '투명 스티커 URL 붙여넣기', addUrl: '추가',
+    phoneOn: '폴더블 폰 달력', pDate: '날짜 (MM-DD)', pMark: '라벨',
+    textL: '표지 및 엔딩', cScript: '표지 영문', cName: '받는 사람', cVol: '권호', fBig: '마지막 인사', fTune: '오르골',
+    photoL: '사진', upPhoto: '사진 바꾸기', upPhone: '폰 스크린샷', moreContent: '캐릭터 및 ?slots',
+    upPres: '발표자', upWish: '소원 캐릭터', slotsOn: '?slots 필드 표시',
+    shot: '현재 페이지 PNG 저장', expJs: 'my-book.js 내보내기', share: '링크 복사', brief: 'AI 요청서 복사',
+    expJson: 'JSON 저장', impJson: 'JSON 불러오기',
+    books: [['anniversary', '기념일'], ['birthday', '생일']],
     jumps: ['표지', '목차', '화면', '웃음', '사진', '발표', '소원', '선물', '뒷표지'],
     desks: [['', '테마 기본'], ['oak', '밝은 원목'], ['walnut', '진한 원목'], ['linen', '초록 체크'], ['aqua', '파랑 체크'], ['map', '커팅 매트'], ['snow', '연파랑 체크'], ['butter', '노랑 체크'], ['pine', '초록 매트']],
-    falls: [['', '테마 기본'], ['snow', '눈송이'], ['petal', '꽃잎'], ['leaf', '단풍잎'], ['bubble', '비눗방울'], ['star', '별'], ['none', '없음']],
+    falls: [['', '테마 기본'], ['none', '없음'], ['snow', '눈송이'], ['petal', '꽃잎'], ['leaf', '단풍잎'], ['bubble', '비눗방울'], ['star', '별']],
     wins: [['', '기본'], ['both', '두 사람'], ['wisher', '한 사람'], ['photo', '사진']],
-    tunes: [['', '템플릿 기본'], ['anniversary', '기념일 오리지널'], ['birthday', '생일 축하 노래'], ['none', '무음']],
-    tApplied: '3D 미리보기를 갱신했습니다', tCopied: '공유 링크를 복사했습니다', tJs: 'my-book.js를 저장했습니다',
-    tJson: 'JSON을 저장했습니다', tImp: '설정을 불러왔습니다', tShot: '현재 페이지 PNG를 저장했습니다', tStk: '스티커가 추가되었습니다',
+    tunes: [['', '템플릿 기본'], ['anniversary', '기념일 곡'], ['birthday', '생일 축하 곡'], ['none', '무음']],
+    tPlaced: '현재 페이지에 배치했습니다 (드래그해서 위치 고정)', tNeedOpen: '안쪽 페이지를 펼친 뒤 놓아주세요',
+    tMatched: '취향에 맞춰 적용했습니다', tCopied: '링크를 복사했습니다', tBrief: 'AI 요청서를 복사했습니다',
+    tJs: 'my-book.js 저장 완료', tJson: 'JSON 저장 완료', tImp: '설정을 불러왔습니다', tShot: 'PNG 저장 완료',
+    tMinimal: '미니멀 모드로 전환했습니다',
+    placedLabel: '이 페이지에 배치됨',
   },
 };
 
 const qs = new URLSearchParams(location.search);
 let lang = UI[qs.get('lang')] ? qs.get('lang') : ((navigator.language || 'zh').toLowerCase().startsWith('ja') ? 'ja' : (navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'zh');
-let curSpread = 1; // 默认打开目录页方便直接看到贴纸和折叠屏
+let curSpread = qs.has('n') ? Math.max(0, Math.min(8, +qs.get('n') || 0)) : 1;
+let activeTab = 'mood';
+let stkSeq = 1;
 
+const initMinimal = qs.has('minimal');
 const state = {
+  density: initMinimal ? 'minimal' : 'festive',
   book: qs.get('book') === 'birthday' ? 'birthday' : 'anniversary',
   theme: qs.get('theme') || 'christmas',
   deskOverride: qs.get('desk') || '',
-  fallOverride: qs.get('fall') || '',
-  stickerPack: qs.get('stickers') || 'christmas',
+  fallOverride: qs.get('fall') || (initMinimal ? 'none' : ''),
+  stickerPack: initMinimal ? 'christmas' : (qs.get('stickers') || 'christmas'),
+  decor: {
+    flags: !initMinimal,
+    props: !initMinimal,
+    mascot: !initMinimal,
+    pageStickers: !initMinimal && qs.get('stickers') !== 'none',
+  },
   customStickers: [],
+  placedStickers: [], // { id, spread, x, z, src, scale }
   coverWindow: '',
   coverScript: '',
   coverName: '',
@@ -322,8 +697,57 @@ const $ = (id) => document.getElementById(id);
 let toastTimer;
 function toast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
 }
+
+function closeMenus() {
+  document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open'));
+}
+function bindMenu(btnId, menuId) {
+  $(btnId).onclick = (e) => {
+    e.stopPropagation();
+    const m = $(menuId), was = m.classList.contains('open');
+    closeMenus();
+    if (!was) m.classList.add('open');
+  };
+}
+bindMenu('pageBtn', 'pageMenu');
+bindMenu('langBtn', 'langMenu');
+bindMenu('expBtn', 'expMenu');
+document.addEventListener('click', closeMenus);
+
+// 面板可拖动 + 可收起
+{
+  const panel = $('panel'), handle = $('dragHandle');
+  let drag = null;
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, a') || innerWidth <= 760) return;
+    const r = panel.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    document.body.classList.add('dragging');
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const x = Math.max(8, Math.min(innerWidth - panel.offsetWidth - 8, e.clientX - drag.dx));
+    const y = Math.max(8, Math.min(innerHeight - 60, e.clientY - drag.dy));
+    panel.style.left = x + 'px'; panel.style.top = y + 'px';
+  });
+  const endDrag = () => { drag = null; document.body.classList.remove('dragging'); };
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+  $('collapseBtn').onclick = () => {
+    const c = panel.classList.toggle('collapsed');
+    $('collapseBtn').textContent = c ? '+' : '−';
+  };
+}
+
+// Tab 切换
+$('tabBar').querySelectorAll('button').forEach((b) => b.onclick = () => {
+  activeTab = b.dataset.tab;
+  $('tabBar').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.tab === activeTab));
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.dataset.pane === activeTab));
+});
 
 function readImageResized(file, maxSide = 640, asPng = false) {
   return new Promise((res, rej) => {
@@ -345,18 +769,70 @@ function readImageResized(file, maxSide = 640, asPng = false) {
   });
 }
 
+function sendFrame(msg) {
+  $('frame').contentWindow?.postMessage(msg, '*');
+}
+
+function persistSession() {
+  try { sessionStorage.setItem('dgc_studio_cfg', JSON.stringify(collectPayload())); } catch (e) {}
+}
+
+function syncDecorLive() {
+  persistSession();
+  sendFrame({ type: 'decor', ...state.decor });
+}
+
+// 在当前跨页找一个相对不挡字的空白角落放置贴纸，放完后用户在书页内直接拖动定位
+const SAFE_SPOTS = [[14.6, 2.2], [-14.2, 9.2], [14.5, 9.6], [-14.4, -2.0], [3.6, 9.6], [-3.8, 9.4]];
+function placeStickerOnCurrentPage(src) {
+  if (curSpread <= 0 || curSpread >= 8) {
+    toast(UI[lang].tNeedOpen);
+    curSpread = 1;
+    sendFrame({ type: 'jump', n: 1 });
+    updatePageLabel();
+  }
+  const onPage = state.placedStickers.filter((s) => s.spread === curSpread);
+  const [bx, bz] = SAFE_SPOTS[onPage.length % SAFE_SPOTS.length];
+  const jitter = ((onPage.length * 1.3) % 2 - 1) * 0.9;
+  const item = { id: 'stk_' + (stkSeq++) + '_' + Date.now().toString(36), spread: curSpread, x: +(bx + jitter).toFixed(2), z: +(bz + jitter * 0.6).toFixed(2), src, scale: 1 };
+  state.placedStickers.push(item);
+  persistSession();
+  sendFrame({ type: 'placeSticker', item });
+  renderPlacedList();
+  toast(UI[lang].tPlaced);
+}
+
+function renderPlacedList() {
+  const el = $('placedList');
+  const list = state.placedStickers.filter((s) => s.spread === curSpread);
+  if (!list.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<span class="note" style="margin-right:2px">${UI[lang].placedLabel} (${list.length})</span>` +
+    list.map((s) => `<span class="placed-chip"><img src="${s.src}" alt=""><button type="button" data-rm="${s.id}" title="remove">×</button></span>`).join('');
+  el.querySelectorAll('button[data-rm]').forEach((b) => b.onclick = () => {
+    const id = b.dataset.rm;
+    state.placedStickers = state.placedStickers.filter((x) => x.id !== id);
+    persistSession();
+    sendFrame({ type: 'removeSticker', id });
+    renderPlacedList();
+  });
+}
+
 function renderStickerGrid() {
   const grid = $('stkGrid'); grid.innerHTML = '';
   state.customStickers.forEach((src, i) => {
-    const d = document.createElement('div'); d.className = 'stk-item';
-    d.innerHTML = `<img src="${src}" alt=""><button class="del" title="remove">×</button>`;
-    d.querySelector('.del').onclick = () => { state.customStickers.splice(i, 1); renderStickerGrid(); applyPreview(); };
-    grid.appendChild(d);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'stk-btn';
+    b.innerHTML = `<img src="${src}" alt=""><span class="rm" title="remove">×</span>`;
+    b.onclick = (e) => {
+      if (e.target.classList.contains('rm')) { state.customStickers.splice(i, 1); renderStickerGrid(); persistSession(); return; }
+      placeStickerOnCurrentPage(src);
+    };
+    grid.appendChild(b);
   });
   (PACKS[state.stickerPack]?.imgs || []).forEach((src) => {
-    const d = document.createElement('div'); d.className = 'stk-item';
-    d.innerHTML = `<img src="${src}" alt="">`;
-    grid.appendChild(d);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'stk-btn';
+    b.innerHTML = `<img src="${src}" alt="">`;
+    b.onclick = () => placeStickerOnCurrentPage(src);
+    grid.appendChild(b);
   });
 }
 
@@ -365,67 +841,100 @@ function fillSelect(el, opts, val) {
   el.value = val;
 }
 
+function updatePageLabel() {
+  const u = UI[lang];
+  $('pageLabel').textContent = `${u.jumps[curSpread]} · ${curSpread}/8`;
+  $('pageMenu').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.n === curSpread));
+}
+
 function renderUI() {
   const u = UI[lang];
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
-  document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
-  $('u-title').textContent = u.title;
-  $('u-back').textContent = u.back; $('u-back').href = 'start.html?lang=' + lang;
-  for (const k of ['s0','s0s','s1','s2','s2s','s3','s4','deskL','fallL','winL','upStk','phoneOn','pDate','pMark','cScript','cName','cVol','fBig','fTune','slotsOn','upPhoto','upPhone','upPres','upWish','impJson']) {
+  $('langBtn').textContent = u.langShort;
+  $('langMenu').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+  $('u-back').title = u.back; $('u-back').href = 'start.html?lang=' + lang;
+  for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','textL','cScript','cName','cVol','fBig','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','brief','expJson','impJson']) {
     const el = $('u-' + k); if (el) el.textContent = u[k];
   }
-  $('likeInput').placeholder = u.likePh; $('matchLikeBtn').textContent = u.matchLike; $('copyBriefBtn').textContent = u.copyBrief;
-  $('likeChips').innerHTML = u.likes.map(([label, tag]) => `<button type="button" class="chip" data-tag="${tag}">${label}</button>`).join('');
-  $('likeChips').querySelectorAll('button').forEach((b) => b.onclick = () => {
-    const inp = $('likeInput'), cur = inp.value.trim();
-    if (!cur.includes(b.textContent)) inp.value = cur ? cur + '，' + b.textContent : b.textContent;
-    matchPreferences();
+  $('likeInput').placeholder = u.likePh; $('matchLikeBtn').textContent = u.matchBtn;
+  $('stkUrl').placeholder = u.urlPh; $('addUrlBtn').textContent = u.addUrl;
+  $('shakeBtn').textContent = u.shake;
+
+  $('densitySeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.den === state.density));
+
+  $('bookSeg').innerHTML = u.books.map(([k, l]) => `<button type="button" class="${state.book === k ? 'on' : ''}" data-book="${k}">${l}</button>`).join('');
+  $('bookSeg').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    state.book = b.dataset.book;
+    if (state.book === 'birthday' && state.theme === 'christmas') state.theme = 'travel';
+    renderUI(); applyPreview();
   });
-  $('clearStkBtn').textContent = u.clearStk; $('addUrlBtn').textContent = u.addUrl; $('stkUrl').placeholder = u.urlPh;
-  $('applyBtn').textContent = u.apply; $('expJsBtn').textContent = u.expJs; $('expJsonBtn').textContent = u.expJson;
-  $('shakeBtn').textContent = u.shake; $('shotBtn').textContent = u.shot; $('shareBtn').textContent = u.share;
 
-  $('bookChips').innerHTML = u.books.map(([k, l]) => `<button type="button" class="chip${state.book === k ? ' on' : ''}" data-book="${k}">${l}</button>`).join('');
-  $('bookChips').querySelectorAll('button').forEach((b) => b.onclick = () => { state.book = b.dataset.book; if (state.book === 'birthday' && state.theme === 'christmas') state.theme = 'travel'; renderUI(); applyPreview(); });
-
-  $('themeChips').innerHTML = THEMES_META.map(([k, col, labels]) => `<button type="button" class="chip${state.theme === k ? ' on' : ''}" data-th="${k}"><span class="dot" style="background:${col}"></span>${labels[lang]}</button>`).join('');
-  $('themeChips').querySelectorAll('button').forEach((b) => b.onclick = () => {
+  const curMeta = THEMES_META.find(([k]) => k === state.theme) || THEMES_META[0];
+  $('themeVal').textContent = curMeta[2][lang];
+  $('themeSwatches').innerHTML = THEMES_META.map(([k, col, labels]) =>
+    `<button type="button" class="sw${state.theme === k ? ' on' : ''}" data-th="${k}" title="${labels[lang]}" style="background:${col}"></button>`
+  ).join('');
+  $('themeSwatches').querySelectorAll('button').forEach((b) => b.onclick = () => {
     state.theme = b.dataset.th;
     if (state.theme === 'newyear') state.stickerPack = 'newyear';
     else if (state.theme === 'christmas') state.stickerPack = 'christmas';
     renderUI(); applyPreview();
   });
 
-  $('packChips').innerHTML = Object.entries(PACKS).map(([k, p]) => `<button type="button" class="chip${state.stickerPack === k ? ' on' : ''}" data-pk="${k}">${p[lang]}</button>`).join('');
-  $('packChips').querySelectorAll('button').forEach((b) => b.onclick = () => { state.stickerPack = b.dataset.pk; renderUI(); applyPreview(); });
+  $('likeTags').innerHTML = u.likes.map((label) => `<button type="button" class="tag">${label}</button>`).join('');
+  $('likeTags').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    $('likeInput').value = b.textContent;
+    matchPreferences();
+  });
+
+  $('packChips').innerHTML = Object.entries(PACKS).map(([k, p]) => `<button type="button" class="${state.stickerPack === k ? 'on' : ''}" data-pk="${k}">${p[lang]}</button>`).join('');
+  $('packChips').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    state.stickerPack = b.dataset.pk;
+    renderUI();
+    if (state.decor.pageStickers) applyPreview();
+  });
+
+  $('swProps').checked = state.decor.props;
+  $('swFlags').checked = state.decor.flags;
+  $('swMascot').checked = state.decor.mascot;
+  $('swPageStk').checked = state.decor.pageStickers;
+  $('phoneOn').checked = state.phoneEnabled;
+  $('phoneFields').style.display = state.phoneEnabled ? '' : 'none';
+  $('slotsOn').checked = state.slots;
 
   fillSelect($('deskSel'), u.desks, state.deskOverride);
   fillSelect($('fallSel'), u.falls, state.fallOverride);
   fillSelect($('winSel'), u.wins, state.coverWindow);
   fillSelect($('tuneSel'), u.tunes, state.finaleTune);
 
-  $('jumpBar').innerHTML = u.jumps.map((label, i) => `<button type="button" class="${curSpread === i ? 'on' : ''}" data-n="${i}">${label}</button>`).join('');
-  $('jumpBar').querySelectorAll('button').forEach((b) => b.onclick = () => {
+  $('pageMenu').innerHTML = u.jumps.map((label, i) => `<button type="button" class="${curSpread === i ? 'on' : ''}" data-n="${i}"><span>${label}</span><span class="sub">${i}/8</span></button>`).join('');
+  $('pageMenu').querySelectorAll('button').forEach((b) => b.onclick = () => {
     curSpread = +b.dataset.n;
-    $('jumpBar').querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.n === curSpread));
-    $('frame').contentWindow?.postMessage({ type: 'jump', n: curSpread }, '*');
+    closeMenus();
+    updatePageLabel();
+    renderPlacedList();
+    sendFrame({ type: 'jump', n: curSpread });
   });
+  updatePageLabel();
   renderStickerGrid();
+  renderPlacedList();
 }
 
 function collectPayload() {
   const winMap = { both: ['wisher', 'presenter'], wisher: ['wisher'], photo: 'photo' };
-  const p = {
+  return {
     theme: state.theme,
     deskOverride: state.deskOverride || undefined,
     fallOverride: state.fallOverride || undefined,
-    stickerPack: state.stickerPack,
+    stickerPack: state.decor.pageStickers ? state.stickerPack : 'none',
+    decor: { ...state.decor },
     customStickers: state.customStickers,
+    placedStickers: state.placedStickers,
     coverWindow: winMap[state.coverWindow] || undefined,
     coverScript: $('coverScript').value.trim() || undefined,
     coverName: $('coverName').value.trim() || undefined,
     coverVol: $('coverVol').value.trim() || undefined,
-    phoneEnabled: $('phoneOn').checked,
+    phoneEnabled: state.phoneEnabled,
     phoneDate: $('phoneDate').value.trim() || undefined,
     phoneMark: $('phoneMark').value.trim() || undefined,
     finaleBig: $('finaleBig').value.trim() ? $('finaleBig').value.trim().replace(/\\n/g, '\n') : undefined,
@@ -435,12 +944,10 @@ function collectPayload() {
     presenterDataUrl: state.presenterDataUrl || undefined,
     wisherDataUrl: state.wisherDataUrl || undefined,
   };
-  return p;
 }
 
-function applyPreview(showMsg = false) {
-  const payload = collectPayload();
-  try { sessionStorage.setItem('dgc_studio_cfg', JSON.stringify(payload)); } catch (e) {}
+function applyPreview() {
+  persistSession();
   const params = new URLSearchParams();
   params.set('studio', '1');
   params.set('book', state.book);
@@ -448,150 +955,231 @@ function applyPreview(showMsg = false) {
   params.set('n', String(curSpread));
   if (state.deskOverride) params.set('desk', state.deskOverride);
   if (state.fallOverride) params.set('fall', state.fallOverride);
-  if (state.stickerPack) params.set('stickers', state.stickerPack);
-  if ($('slotsOn').checked) params.set('slots', '1');
+  params.set('stickers', state.decor.pageStickers ? state.stickerPack : 'none');
+  if (state.slots) params.set('slots', '1');
   params.set('_t', String(Date.now()));
   $('frame').src = 'index.html?' + params.toString();
-  if (showMsg) toast(UI[lang].tApplied);
 }
+
+function setDensity(mode) {
+  state.density = mode;
+  if (mode === 'minimal') {
+    state.decor = { flags: false, props: false, mascot: false, pageStickers: false };
+    state.fallOverride = 'none';
+    renderUI(); applyPreview(); toast(UI[lang].tMinimal);
+  } else if (mode === 'craft') {
+    state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
+    state.fallOverride = '';
+    if (state.theme === 'christmas' || state.theme === 'newyear') state.theme = 'winter';
+    state.stickerPack = 'cute';
+    renderUI(); applyPreview();
+  } else {
+    state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
+    state.fallOverride = '';
+    if (state.theme !== 'newyear') { state.theme = 'christmas'; state.stickerPack = 'christmas'; }
+    renderUI(); applyPreview();
+  }
+}
+$('densitySeg').querySelectorAll('button').forEach((b) => b.onclick = () => setDensity(b.dataset.den));
 
 function matchPreferences() {
   const txt = ($('likeInput').value || '').toLowerCase();
   if (!txt) return;
-  if (/新年|春节|过年|灯笼|红包|new year|lunar|正月|설날|새해/.test(txt)) { state.theme = 'newyear'; state.stickerPack = 'newyear'; state.fallOverride = 'star'; state.deskOverride = 'walnut'; }
-  else if (/圣诞|平安夜|可可|christmas|xmas|クリスマス|크리스마스/.test(txt)) { state.theme = 'christmas'; state.stickerPack = 'christmas'; state.fallOverride = 'snow'; state.deskOverride = 'walnut'; }
-  else if (/生日|派对|蛋糕|birthday|誕生|생일/.test(txt)) { state.book = 'birthday'; state.theme = 'summer'; state.stickerPack = 'birthday'; state.fallOverride = 'bubble'; }
-  else if (/猫|狗|熊|宠物|可爱|pet|cat|dog|bear|cute|猫|くま|고양이|반려/.test(txt)) { state.theme = 'winter'; state.stickerPack = 'cute'; state.deskOverride = 'oak'; }
-  else if (/旅行|海|出差|飞机|travel|sea|beach|旅|海|여행|바다/.test(txt)) { state.theme = 'travel'; state.stickerPack = 'cute'; state.deskOverride = 'map'; state.fallOverride = 'star'; }
-  else if (/春|樱花|毕业|spring|sakura|桜|봄|벚꽃/.test(txt)) { state.theme = 'spring'; state.stickerPack = 'theme'; state.fallOverride = 'petal'; state.deskOverride = 'linen'; }
-  else if (/秋|枫|落叶|autumn|fall|秋|가을/.test(txt)) { state.theme = 'autumn'; state.stickerPack = 'cute'; state.fallOverride = 'leaf'; state.deskOverride = 'walnut'; }
-  // 自动提取日期 MM-DD
+  if (/极简|干净|纯粹|简约|素雅|minimal|clean|ミニマル|미니멀/.test(txt)) {
+    state.density = 'minimal';
+    state.decor = { flags: false, props: false, mascot: false, pageStickers: false };
+    state.fallOverride = 'none';
+    state.deskOverride = 'oak';
+  } else if (/新年|春节|过年|灯笼|红包|new year|lunar|正月|설날|새해/.test(txt)) {
+    state.density = 'festive'; state.theme = 'newyear'; state.stickerPack = 'newyear'; state.fallOverride = 'star'; state.deskOverride = 'walnut';
+    state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
+  } else if (/圣诞|平安夜|可可|christmas|xmas|クリスマス|크리스마스/.test(txt)) {
+    state.density = 'festive'; state.theme = 'christmas'; state.stickerPack = 'christmas'; state.fallOverride = 'snow'; state.deskOverride = 'walnut';
+    state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
+  } else if (/生日|派对|蛋糕|birthday|誕生|생일/.test(txt)) {
+    state.density = 'craft'; state.book = 'birthday'; state.theme = 'summer'; state.stickerPack = 'birthday'; state.fallOverride = 'bubble';
+    state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
+  } else if (/旅行|海|飞机|travel|sea|beach|旅|여행|바다/.test(txt)) {
+    state.density = 'craft'; state.theme = 'travel'; state.stickerPack = 'cute'; state.deskOverride = 'map'; state.fallOverride = 'star';
+    state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
+  } else if (/春|樱花|毕业|spring|sakura|桜|봄/.test(txt)) {
+    state.density = 'craft'; state.theme = 'spring'; state.stickerPack = 'cute'; state.fallOverride = 'petal'; state.deskOverride = 'linen';
+    state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
+  } else if (/秋|枫|落叶|autumn|秋|가을/.test(txt)) {
+    state.density = 'craft'; state.theme = 'autumn'; state.stickerPack = 'cute'; state.fallOverride = 'leaf'; state.deskOverride = 'walnut';
+    state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
+  }
   const dm = txt.match(/(\d{1,2})\s*[-/月.]\s*(\d{1,2})/);
   if (dm) $('phoneDate').value = String(+dm[1]).padStart(2, '0') + '-' + String(+dm[2]).padStart(2, '0');
   renderUI(); applyPreview(); toast(UI[lang].tMatched);
 }
 
 $('matchLikeBtn').onclick = matchPreferences;
-$('copyBriefBtn').onclick = async () => {
-  const p = collectPayload();
-  const brief = [
-    '请先阅读仓库里的 AGENTS.md 和 docs/风格与配色参考.md，按下面提取的喜好帮我定制一本数字贺卡：',
-    `- 对方喜欢的元素与想说的话：${$('likeInput').value.trim() || '（待补充）'}`,
-    `- 底板：${state.book} | 主题：${p.theme} | 桌面：${p.deskOverride || '默认'} | 飘落物：${p.fallOverride || '默认'}`,
-    `- 贴纸包：${p.stickerPack}${p.customStickers.length ? ` + 已选 ${p.customStickers.length} 张自定义贴纸` : ''}`,
-    `- 折叠屏日历：${p.phoneEnabled ? `开启（日期 ${p.phoneDate || '默认'}，标签 ${p.phoneMark || '默认'}）` : '关闭'}`,
-    `- 封面：${p.coverScript || '默认'} / ${p.coverName || '默认'} | 结尾祝福：${p.finaleBig || '默认'}`,
-    '- 互动需求：请根据上面的内容，帮我保留或增减合适页面的互动机关，改完后检查桌面与手机显示并打包成单个离线 HTML。',
-  ].join('\n');
-  try { await navigator.clipboard.writeText(brief); toast(UI[lang].tBrief); } catch (e) { prompt('Brief:', brief); }
-};
+$('likeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') matchPreferences(); });
 
-// 控件绑定
-document.querySelectorAll('.langs button').forEach((b) => b.onclick = () => { lang = b.dataset.lang; renderUI(); });
+// 语言切换
+$('langMenu').querySelectorAll('button').forEach((b) => b.onclick = () => {
+  lang = b.dataset.lang; closeMenus(); renderUI();
+});
+
+// 周边装扮实时开关（零刷新！）
+$('swProps').onchange = () => { state.decor.props = $('swProps').checked; syncDecorLive(); };
+$('swFlags').onchange = () => { state.decor.flags = $('swFlags').checked; syncDecorLive(); };
+$('swMascot').onchange = () => { state.decor.mascot = $('swMascot').checked; syncDecorLive(); };
+$('swPageStk').onchange = () => { state.decor.pageStickers = $('swPageStk').checked; syncDecorLive(); };
+
+// 画面细节与内容自动刷新
 $('deskSel').onchange = (e) => { state.deskOverride = e.target.value; applyPreview(); };
 $('fallSel').onchange = (e) => { state.fallOverride = e.target.value; applyPreview(); };
 $('winSel').onchange = (e) => { state.coverWindow = e.target.value; applyPreview(); };
 $('tuneSel').onchange = (e) => { state.finaleTune = e.target.value; applyPreview(); };
-$('phoneOn').onchange = () => { state.phoneEnabled = $('phoneOn').checked; applyPreview(); };
+$('phoneOn').onchange = () => { state.phoneEnabled = $('phoneOn').checked; $('phoneFields').style.display = state.phoneEnabled ? '' : 'none'; applyPreview(); };
 $('slotsOn').onchange = () => { state.slots = $('slotsOn').checked; applyPreview(); };
-$('applyBtn').onclick = () => applyPreview(true);
 
+let txtTimer;
+for (const id of ['phoneDate', 'phoneMark', 'coverScript', 'coverName', 'coverVol', 'finaleBig']) {
+  $(id).addEventListener('change', () => { clearTimeout(txtTimer); applyPreview(); });
+  $(id).addEventListener('input', () => { clearTimeout(txtTimer); txtTimer = setTimeout(applyPreview, 650); });
+}
+
+// 上传与外部 URL 贴纸
 $('stkFile').onchange = async (e) => {
   for (const f of [...e.target.files]) {
     const url = await readImageResized(f, 256, false);
     state.customStickers.push(url);
+    placeStickerOnCurrentPage(url);
   }
   e.target.value = '';
-  renderStickerGrid(); applyPreview(); toast(UI[lang].tStk);
+  renderStickerGrid();
 };
-$('clearStkBtn').onclick = () => { state.customStickers = []; renderStickerGrid(); applyPreview(); };
 $('addUrlBtn').onclick = () => {
   const u = $('stkUrl').value.trim(); if (!u) return;
   state.customStickers.push(u); $('stkUrl').value = '';
-  renderStickerGrid(); applyPreview(); toast(UI[lang].tStk);
+  renderStickerGrid();
+  placeStickerOnCurrentPage(u);
 };
-$('photoFile').onchange = async (e) => { if (!e.target.files[0]) return; state.photoDataUrl = await readImageResized(e.target.files[0], 1000, false); applyPreview(true); };
-$('phoneFile').onchange = async (e) => { if (!e.target.files[0]) return; state.phoneDataUrl = await readImageResized(e.target.files[0], 1000, false); applyPreview(true); };
-$('presFile').onchange = async (e) => { if (!e.target.files[0]) return; state.presenterDataUrl = await readImageResized(e.target.files[0], 900, true); applyPreview(true); };
-$('wishFile').onchange = async (e) => { if (!e.target.files[0]) return; state.wisherDataUrl = await readImageResized(e.target.files[0], 900, true); applyPreview(true); };
 
-$('shakeBtn').onclick = () => $('frame').contentWindow?.postMessage({ type: 'shake' }, '*');
-$('shotBtn').onclick = () => $('frame').contentWindow?.postMessage({ type: 'shot' }, '*');
+$('photoFile').onchange = async (e) => { if (!e.target.files[0]) return; state.photoDataUrl = await readImageResized(e.target.files[0], 1000, false); applyPreview(); };
+$('phoneFile').onchange = async (e) => { if (!e.target.files[0]) return; state.phoneDataUrl = await readImageResized(e.target.files[0], 1000, false); applyPreview(); };
+$('presFile').onchange = async (e) => { if (!e.target.files[0]) return; state.presenterDataUrl = await readImageResized(e.target.files[0], 900, true); applyPreview(); };
+$('wishFile').onchange = async (e) => { if (!e.target.files[0]) return; state.wisherDataUrl = await readImageResized(e.target.files[0], 900, true); applyPreview(); };
+
+// 3D 书页双向通讯
+$('shakeBtn').onclick = () => sendFrame({ type: 'shake' });
+$('shotBtn').onclick = () => { closeMenus(); sendFrame({ type: 'shot' }); };
 addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'shot' && e.data.dataUrl) {
-    const a = document.createElement('a'); a.href = e.data.dataUrl; a.download = `greeting-card-page-${e.data.spread ?? curSpread}.png`; a.click();
+  const d = e.data; if (!d || typeof d !== 'object') return;
+  if (d.type === 'spread' && typeof d.n === 'number' && d.n !== curSpread) {
+    curSpread = d.n; updatePageLabel(); renderPlacedList();
+  }
+  if (d.type === 'stickerMoved' && d.id) {
+    const item = state.placedStickers.find((s) => s.id === d.id);
+    if (item) { item.x = d.x; item.z = d.z; item.spread = d.spread; persistSession(); }
+  }
+  if (d.type === 'shot' && d.dataUrl) {
+    const a = document.createElement('a'); a.href = d.dataUrl;
+    a.download = `greeting-card-${state.theme}-p${d.spread}.png`; a.click();
     toast(UI[lang].tShot);
   }
 });
 
+// 导出菜单动作
 $('shareBtn').onclick = async () => {
-  const u = new URL('index.html', location.href);
-  u.searchParams.set('book', state.book);
-  u.searchParams.set('theme', state.theme);
-  if (state.deskOverride) u.searchParams.set('desk', state.deskOverride);
-  if (state.fallOverride) u.searchParams.set('fall', state.fallOverride);
-  if (state.stickerPack) u.searchParams.set('stickers', state.stickerPack);
-  try { await navigator.clipboard.writeText(u.href); toast(UI[lang].tCopied); } catch (e) { prompt('Link:', u.href); }
+  closeMenus();
+  const base = location.href.replace(/studio\.html.*$/, 'index.html');
+  const p = new URLSearchParams({ book: state.book, theme: state.theme });
+  if (state.deskOverride) p.set('desk', state.deskOverride);
+  if (state.fallOverride) p.set('fall', state.fallOverride);
+  if (!state.decor.flags && !state.decor.props && !state.decor.mascot && !state.decor.pageStickers) p.set('minimal', '1');
+  else if (state.decor.pageStickers) p.set('stickers', state.stickerPack);
+  else p.set('stickers', 'none');
+  const url = base + '?' + p.toString();
+  try { await navigator.clipboard.writeText(url); toast(UI[lang].tCopied); } catch (e) { prompt('URL:', url); }
 };
 
-function downloadText(filename, text, type = 'application/octet-stream') {
-  const blob = new Blob([text], { type }), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+$('copyBriefBtn').onclick = async () => {
+  closeMenus();
+  const p = collectPayload();
+  const brief = [
+    '请先阅读仓库里的 AGENTS.md 和 docs/风格与配色参考.md，按下面提取的喜好帮我定制一本数字贺卡：',
+    `- 对方喜欢的元素与想说的话：${$('likeInput').value.trim() || '（待补充）'}`,
+    `- 画面密度：${state.density} | 周边装扮：胶带小摆件=${p.decor.props ? '开' : '关'}、彩旗=${p.decor.flags ? '开' : '关'}、桌宠=${p.decor.mascot ? '开' : '关'}、书页贴纸=${p.decor.pageStickers ? p.stickerPack : '关'}`,
+    `- 底板：${state.book} | 主题：${p.theme} | 桌面：${p.deskOverride || '默认'} | 飘落物：${p.fallOverride || '默认'}`,
+    `- 折叠屏日历：${p.phoneEnabled ? `开启（日期 ${p.phoneDate || '默认'}，标签 ${p.phoneMark || '默认'}）` : '关闭'}`,
+    `- 封面：${p.coverScript || '默认'} / ${p.coverName || '默认'} | 结尾祝福：${p.finaleBig || '默认'}`,
+    '- 原则：克制、宁缺毋滥，只保留贴合这段关系的互动机关，改完后检查桌面与手机显示并打包成单个离线 HTML。',
+  ].join('\n');
+  try { await navigator.clipboard.writeText(brief); toast(UI[lang].tBrief); } catch (e) { prompt('Brief:', brief); }
+};
+
+function downloadFile(name, text, type = 'text/plain;charset=utf-8') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
 $('expJsBtn').onclick = () => {
+  closeMenus();
   const p = collectPayload();
-  const baseName = state.book === 'birthday' ? './birthday.js' : './anniversary.js';
-  const js = `// 由 studio.html 导出：放进 content/my-book.js，并在 content/book.js 里把 DEFAULT 改成 'my-book' 即可烘焙打包\n` +
-    `import base from '${baseName}';\n\n` +
-    `const book = structuredClone ? structuredClone(base) : JSON.parse(JSON.stringify(base));\n` +
-    `book.theme = ${JSON.stringify(p.theme)};\n` +
-    (p.deskOverride ? `book.deskOverride = ${JSON.stringify(p.deskOverride)};\n` : '') +
-    (p.fallOverride ? `book.fallOverride = ${JSON.stringify(p.fallOverride)};\n` : '') +
-    (p.stickerPack ? `book.stickerPack = ${JSON.stringify(p.stickerPack)};\n` : '') +
-    (p.customStickers.length ? `book.customStickers = ${JSON.stringify(p.customStickers, null, 2)};\n` : '') +
-    (p.coverScript ? `book.cover.script = ${JSON.stringify(p.coverScript)};\n` : '') +
-    (p.coverName ? `book.cover.name = ${JSON.stringify(p.coverName)};\n` : '') +
-    (p.coverVol ? `book.cover.vol = ${JSON.stringify(p.coverVol)};\n` : '') +
-    (p.coverWindow ? `book.cover.window = ${JSON.stringify(p.coverWindow)};\n` : '') +
-    (!p.phoneEnabled ? `book.pages.intro.phone = null;\n` : (p.phoneDate ? `book.pages.intro.phone.date = ${JSON.stringify(p.phoneDate)};\n` : '') + (p.phoneMark ? `book.pages.intro.phone.mark = ${JSON.stringify(p.phoneMark)};\n` : '')) +
-    (p.finaleBig ? `book.pages.finale.big = ${JSON.stringify(p.finaleBig)};\n` : '') +
-    (p.finaleTune !== undefined ? `book.pages.finale.tune = ${JSON.stringify(p.finaleTune)};\n` : '') +
-    `\nexport default book;\n`;
-  downloadText('my-book.js', js, 'text/javascript;charset=utf-8');
+  const src = `// 由 studio.html 导出：放进 content/my-book.js，并在 content/book.js 里把 DEFAULT 改为 'my-book'\n` +
+`import base from './${state.book}.js';\n\n` +
+`const book = structuredClone(base);\n` +
+`book.theme = ${JSON.stringify(p.theme)};\n` +
+(p.deskOverride ? `book.deskOverride = ${JSON.stringify(p.deskOverride)};\n` : '') +
+(p.fallOverride ? `book.fallOverride = ${JSON.stringify(p.fallOverride)};\n` : '') +
+`book.decor = ${JSON.stringify(p.decor)};\n` +
+`book.stickerPack = ${JSON.stringify(p.stickerPack)};\n` +
+(p.placedStickers.length ? `book.placedStickers = ${JSON.stringify(p.placedStickers, null, 2)};\n` : '') +
+(p.coverScript ? `book.cover.script = ${JSON.stringify(p.coverScript)};\n` : '') +
+(p.coverName ? `book.cover.name = ${JSON.stringify(p.coverName)};\n` : '') +
+(p.coverVol ? `book.cover.vol = ${JSON.stringify(p.coverVol)};\n` : '') +
+(p.coverWindow ? `book.cover.window = ${JSON.stringify(p.coverWindow)};\n` : '') +
+(p.phoneEnabled === false ? `book.pages.intro.phone = null;\n` : (
+  (p.phoneDate ? `if (book.pages.intro.phone) book.pages.intro.phone.date = ${JSON.stringify(p.phoneDate)};\n` : '') +
+  (p.phoneMark ? `if (book.pages.intro.phone) book.pages.intro.phone.mark = ${JSON.stringify(p.phoneMark)};\n` : '')
+)) +
+(p.finaleBig ? `book.pages.finale.big = ${JSON.stringify(p.finaleBig)};\n` : '') +
+(p.finaleTune !== undefined ? `book.pages.finale.tune = ${JSON.stringify(p.finaleTune)};\n` : '') +
+`export default book;\n`;
+  downloadFile('my-book.js', src, 'application/javascript;charset=utf-8');
   toast(UI[lang].tJs);
 };
 
 $('expJsonBtn').onclick = () => {
-  const snap = { book: state.book, ...collectPayload() };
-  downloadText('digital-greeting-card-preset.json', JSON.stringify(snap, null, 2), 'application/json;charset=utf-8');
+  closeMenus();
+  downloadFile(`greeting-card-${state.theme}.json`, JSON.stringify({ book: state.book, density: state.density, ...collectPayload() }, null, 2), 'application/json');
   toast(UI[lang].tJson);
 };
 
 $('impJsonFile').onchange = async (e) => {
+  closeMenus();
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
     if (d.book) state.book = d.book;
+    if (d.density) state.density = d.density;
     if (d.theme) state.theme = d.theme;
     state.deskOverride = d.deskOverride || '';
     state.fallOverride = d.fallOverride || '';
-    state.stickerPack = d.stickerPack || 'theme';
+    if (d.decor) state.decor = { flags: true, props: true, mascot: true, pageStickers: true, ...d.decor };
+    state.stickerPack = (d.stickerPack && PACKS[d.stickerPack]) ? d.stickerPack : state.stickerPack;
     state.customStickers = Array.isArray(d.customStickers) ? d.customStickers : [];
+    state.placedStickers = Array.isArray(d.placedStickers) ? d.placedStickers : [];
+    state.phoneEnabled = d.phoneEnabled !== false;
+    $('coverScript').value = d.coverScript || '';
+    $('coverName').value = d.coverName || '';
+    $('coverVol').value = d.coverVol || '';
+    $('phoneDate').value = d.phoneDate || '';
+    $('phoneMark').value = d.phoneMark || '';
+    $('finaleBig').value = (d.finaleBig || '').replace(/\n/g, '\\n');
+    state.finaleTune = d.finaleTune === null ? 'none' : (d.finaleTune || '');
     state.photoDataUrl = d.photoDataUrl || '';
     state.phoneDataUrl = d.phoneDataUrl || '';
     state.presenterDataUrl = d.presenterDataUrl || '';
     state.wisherDataUrl = d.wisherDataUrl || '';
-    $('coverScript').value = d.coverScript || '';
-    $('coverName').value = d.coverName || '';
-    $('coverVol').value = d.coverVol || '';
-    $('phoneOn').checked = d.phoneEnabled !== false;
-    $('phoneDate').value = d.phoneDate || '';
-    $('phoneMark').value = d.phoneMark || '';
-    $('finaleBig').value = (d.finaleBig || '').replace(/\n/g, '\\n');
     renderUI(); applyPreview(); toast(UI[lang].tImp);
-  } catch (err) { toast('JSON error'); }
+  } catch (err) { toast('JSON 格式无效'); }
   e.target.value = '';
 };
 

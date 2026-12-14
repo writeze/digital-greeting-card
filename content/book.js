@@ -41,9 +41,15 @@ if (ov) {
   if (ov.phoneDataUrl) B.assets.phone = ov.phoneDataUrl;
   if (ov.presenterDataUrl) B.assets.presenter = ov.presenterDataUrl;
   if (ov.wisherDataUrl) B.assets.wisher = { stand: ov.wisherDataUrl, wish: ov.wisherDataUrl, happy: ov.wisherDataUrl, wave: ov.wisherDataUrl };
-  if (ov.stickerPack) B.stickerPack = ov.stickerPack;
+  if (ov.stickerPack !== undefined) B.stickerPack = ov.stickerPack;
   if (ov.fallOverride) B.fallOverride = ov.fallOverride;
   if (ov.deskOverride) B.deskOverride = ov.deskOverride;
+  if (ov.decor && typeof ov.decor === 'object') B.decor = { ...(B.decor || {}), ...ov.decor };
   if (Array.isArray(ov.customStickers) && ov.customStickers.length) B.customStickers = ov.customStickers;
+  if (Array.isArray(ov.placedStickers)) B.placedStickers = ov.placedStickers;
+}
+if (QS.has('minimal')) {
+  B.decor = { flags: false, props: false, mascot: false, pageStickers: false, ...(B.decor || {}) };
+  if (!B.fallOverride) B.fallOverride = 'none';
 }
 export default B;

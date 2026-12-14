@@ -121,8 +121,10 @@ function snowflakeArt(seed) {
   return c;
 }
 
-export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, renderer }) {
+export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, renderer, showFlags = true, showProps = true }) {
   const P = DESKS[name] || DESKS.oak, root = new THREE.Group(); scene.add(root);
+  const flagsGroup = new THREE.Group(); flagsGroup.visible = showFlags; root.add(flagsGroup);
+  const propsGroup = new THREE.Group(); propsGroup.visible = showProps; root.add(propsGroup);
   const clickable = [];
   const lam = (o) => new THREE.MeshLambertMaterial(o);
   const add = (geo, mat, parent = root, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; };
@@ -143,7 +145,7 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   let flagMat = null; const flags = [], ropeZ = (x) => { const seg = 21, u = (((x + 10.5) % seg) + seg) % seg / seg; return -D / 2 - 7.8 + 3.4 * (1 - (2 * u - 1) ** 2) - Math.abs(x) * 0.03; };
   {
     const pts = []; for (let x = -63; x <= 63; x += 1.5) pts.push(new THREE.Vector3(x, 0.1, ropeZ(x)));
-    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.075, 5), lam({ color: '#fbf4e2' }));
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.075, 5), lam({ color: '#fbf4e2' }), flagsGroup);
     const fw = 3.5, fh = 4.2, kinds = ['dot:' + COL.pink, COL.yellow, 'gingham', 'stripe:' + COL.blue, COL.cream, 'dot:' + COL.red, 'stripe:' + COL.mint];
     // 每面一种花色；正面朝上用 BackSide（三角形法线朝下），翻过来那面用 FrontSide。同一种花色只画一次
     const texCache = new Map(), matCache = new Map();
@@ -153,20 +155,20 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
     const lipM = lam({ color: '#fffaf0', side: THREE.DoubleSide }), lip = new THREE.PlaneGeometry(fw + 0.1, 0.5).rotateX(-HALF);
     let i = 0, x = -60; rnd(17);
     while (x < 60) {
-      const z = ropeZ(x), z2 = ropeZ(x + 0.5), g = new THREE.Group(); g.position.set(x, 0.14, z); g.rotation.y = -Math.atan2(z2 - z, 0.5); root.add(g);
+      const z = ropeZ(x), z2 = ropeZ(x + 0.5), g = new THREE.Group(); g.position.set(x, 0.14, z); g.rotation.y = -Math.atan2(z2 - z, 0.5); flagsGroup.add(g);
       const hinge = new THREE.Group(); g.add(hinge); const spin = new THREE.Group(); spin.position.z = 0.25; hinge.add(spin); const l = add(lip, lipM, hinge, false); l.position.set(0, 0.02, 0.2);
       const k = MOODS[0].flags[i % MOODS[0].flags.length], a = add(fg, flagMat(k, true), spin), b = add(fg, flagMat(k, false), spin);
       const rest = 0.05 + rnd() * 0.13; flags.push({ hinge, rest, th: rest, v: 0, x, z, i, spin, faces: [a, b], up: 0, ang: 0, av: 0, goal: 0, at: 0 }); i++; x += fw + 0.55;
     }
     // 线用纸胶带粘在桌上
     const tm = [lam({ map: tex(pattern('gingham', 128, 64)) }), lam({ color: COL.yellow }), lam({ color: COL.mint })];
-    [-31.5, -10.5, 10.5, 31.5].forEach((ax, k) => { const m = add(new THREE.PlaneGeometry(3, 1.1).rotateX(-HALF), tm[k % 3], root, false); m.position.set(ax, 0.2, ropeZ(ax) - 0.1); m.rotation.y = HALF * 0.8 + k * 0.3; });
+    [-31.5, -10.5, 10.5, 31.5].forEach((ax, k) => { const m = add(new THREE.PlaneGeometry(3, 1.1).rotateX(-HALF), tm[k % 3], flagsGroup, false); m.position.set(ax, 0.2, ropeZ(ax) - 0.1); m.rotation.y = HALF * 0.8 + k * 0.3; });
   }
 
   // ---- 纸胶带卷
   const layers = (() => { const c = cv(256, 256), g = c.getContext('2d'); g.fillStyle = '#f4ead6'; g.fillRect(0, 0, 256, 256); for (let i = 60; i < 128; i += 3) { g.strokeStyle = `rgba(120,90,60,${0.08 + (i % 9) * 0.012})`; g.lineWidth = 1; g.beginPath(); g.arc(128, 128, i, 0, 7); g.stroke(); } return c; })();
   function roll(kind, tint, x, z, { R = 2.3, r = 1.45, h = 1.5, y = 0, tail = 0, dir = 0, tilt = 0 } = {}) {
-    const g = new THREE.Group(); g.position.set(x, y, z); root.add(g); const body = new THREE.Group(); body.rotation.y = dir; g.add(body);
+    const g = new THREE.Group(); g.position.set(x, y, z); propsGroup.add(g); const body = new THREE.Group(); body.rotation.y = dir; g.add(body);
     const t = tex(pattern(kind)); t.repeat.set(5, 1);
     add(new THREE.CylinderGeometry(R, R, h, 48, 1, true), lam({ map: t }), body).position.y = h / 2;
     const lt = tex(layers, false), ringG = new THREE.RingGeometry(r + 0.16, R, 48).rotateX(-HALF); add(ringG, lam({ map: lt, color: tint }), body).position.y = h;
@@ -188,7 +190,7 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
 
   // ---- 铅笔
   {
-    const g = new THREE.Group(); g.position.set(25.6, 0.42, 1.5); g.rotation.set(0, 1.32, 0); root.add(g); const b = new THREE.Group(); b.rotation.z = HALF; g.add(b);
+    const g = new THREE.Group(); g.position.set(25.6, 0.42, 1.5); g.rotation.set(0, 1.32, 0); propsGroup.add(g); const b = new THREE.Group(); b.rotation.z = HALF; g.add(b);
     const seg = (r0, r1, len, y, color, n = 6) => { const m = add(new THREE.CylinderGeometry(r0, r1, len, n), lam({ color, flatShading: true }), b); m.position.y = y; m.rotation.y = PI / 6; return m; };
     seg(0.42, 0.42, 13, 0, COL.red); seg(0.11, 0.42, 1.6, 7.3, '#ecd0a0', 12); seg(0.02, 0.115, 0.45, 8.3, '#33302e', 10); seg(0.44, 0.44, 0.9, -6.9, '#d9cfbd', 16); seg(0.4, 0.4, 0.9, -7.8, COL.pink, 16);
     const o = { kind: 'roll', pencil: true, g, base: 0.42, y: 0, v: 0, spin: 0, body: b }; b.traverse((m) => { if (m.isMesh) { m.userData.desk = o; clickable.push(m); } }); rolls.push(o);
@@ -196,7 +198,7 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
 
   // ---- 轻的东西：剪纸雪花、碎纸。会被风带起来
   const bits = [];
-  function bit(m, x, z, mass, r) { m.position.set(x, 0.03, z); root.add(m); const o = { kind: 'bit', m, x, z, hx: x, hz: z, y: 0.03, vx: 0, vy: 0, vz: 0, ry: m.rotation.y, wr: 0, tx: 0, tz: 0, mass, r, rest: true }; m.userData.desk = o; m.traverse((q) => { q.userData.desk = o; if (q.isMesh) clickable.push(q); }); bits.push(o); return o; }
+  function bit(m, x, z, mass, r) { m.position.set(x, 0.03, z); propsGroup.add(m); const o = { kind: 'bit', m, x, z, hx: x, hz: z, y: 0.03, vx: 0, vy: 0, vz: 0, ry: m.rotation.y, wr: 0, tx: 0, tz: 0, mass, r, rest: true }; m.userData.desk = o; m.traverse((q) => { q.userData.desk = o; if (q.isMesh) clickable.push(q); }); bits.push(o); return o; }
   // 打开后还留着折痕：12 瓣一高一低
   function flakeGeo(R) { const g = new THREE.CircleGeometry(R, 12, PI / 12).rotateX(-HALF), p = g.attributes.position; for (let i = 1; i < p.count; i++) p.setY(i, i % 2 ? 0.2 * R / 2.5 : 0.02); p.setY(0, 0.14 * R / 2.5); const q = g.toNonIndexed(); q.computeVertexNormals(); return q; }
   const flakeM = TH.motif === 'flake' ? [3, 7, 11].map((s) => lam({ map: tex(snowflakeArt(s), false), alphaTest: 0.5, side: THREE.DoubleSide, color: '#ffffff' }))
@@ -269,8 +271,12 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   // 下一页、上一页的彩旗花色提前画好：翻页停下 2.5 秒以后，每帧画一张，翻页那一刻就不用再画
   const ready = new Set(), prep = [];
   function prepOne() { if (!prep.length || busy() || t - mood.at < 2.5) return; const k = prep.shift(); flagMat(k, true); flagMat(k, false); }
-  // 胶带卷：Clawd 撞上会被弹开，也能站在卷的顶上。返回现在的位置
-  const solids = () => rolls.filter((o) => !o.pencil).map((o) => ({ o, x: o.g.position.x, z: o.g.position.z, R: o.R, top: o.g.position.y + o.h }));
+  // 胶带卷：Clawd 撞上会被弹开，也能站在卷的顶上。返回现在的位置（隐藏周边装扮时返回空）
+  const solids = () => (propsGroup.visible ? rolls.filter((o) => !o.pencil).map((o) => ({ o, x: o.g.position.x, z: o.g.position.z, R: o.R, top: o.g.position.y + o.h })) : []);
+  function setDecor({ flags: f, props: p } = {}) {
+    if (typeof f === 'boolean') flagsGroup.visible = f;
+    if (typeof p === 'boolean') propsGroup.visible = p;
+  }
   function bump(o, k) { o.v = Math.max(o.v, 3 + 5 * k); o.spin += (rnd() - 0.5) * 3 * k; }
   function poke(o) {
     if (o.kind === 'bit') toss(o, 13, (o.hx - o.x) * 2 + (rnd() - 0.5) * 5, (o.hz - o.z) * 2 + (rnd() - 0.5) * 5);
@@ -311,5 +317,5 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   // 界面颜色跟着桌面走
   const st = document.documentElement.style; st.setProperty('--desk', P.far); st.setProperty('--ink-on', P.ink); st.setProperty('--mute-on', P.mute); st.setProperty('--red-on', P.red);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', P.far);
-  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy };
+  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, propsVisible: () => propsGroup.visible };
 }

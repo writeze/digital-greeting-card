@@ -128,7 +128,13 @@ sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 5;
 scene.add(sun, sun.target);
 const fill = new THREE.DirectionalLight(0xe6eeff, 0.3); fill.position.set(30, 18, -10); scene.add(fill);
-const desk = buildDesk({ scene, name: Q.get('desk') || B.deskOverride || C.TH.desk || 'oak', touch, W, D, sound: (o) => sfx.flap(o), renderer });
+const decorState = {
+  flags: B.decor?.flags !== false,
+  props: B.decor?.props !== false,
+  mascot: B.decor?.mascot !== false,
+  pageStickers: B.decor?.pageStickers !== false && (Q.get('stickers') ?? B.stickerPack) !== 'none',
+};
+const desk = buildDesk({ scene, name: Q.get('desk') || B.deskOverride || C.TH.desk || 'oak', touch, W, D, sound: (o) => sfx.flap(o), renderer, showFlags: decorState.flags, showProps: decorState.props });
 
 // 书下面的接触阴影
 function blobTex() {
@@ -738,9 +744,9 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const pointers = new Map(); let dragState = null, pinch0 = null;
 function pick(e) {
   ndc.set(e.clientX / VW * 2 - 1, -(e.clientY / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
-  if (bud.g) for (const h of ray.intersectObjects([bud.front, bud.backM], false)) if (hitOpaque(bud, h.uv)) return { buddy: true, h };
+  if (bud.g && bud.g.visible) for (const h of ray.intersectObjects([bud.front, bud.backM], false)) if (hitOpaque(bud, h.uv)) return { buddy: true, h };
   const objs = []; leaves.forEach((L) => L.visible && objs.push(...L.meshes)); pieces.forEach((p) => p.group.visible && objs.push(p.front, p.backM)); tabs.forEach((t) => t.g.visible && objs.push(t.m, t.mb));
-  stuck.forEach((o) => objs.push(o.m, o.mb)); if (ribbon) objs.push(ribbon.m); objs.push(...desk.clickable);
+  stuck.forEach((o) => o.m.visible && objs.push(o.m, o.mb)); if (ribbon) objs.push(ribbon.m); if (desk.propsVisible()) objs.push(...desk.clickable);
   if (ribbon && nearRibbonTail(e.clientX, e.clientY)) return { ribbon: true };
   objs.push(...tray.meshes(nTurned));
   for (const h of ray.intersectObjects(objs, false)) {
@@ -1142,7 +1148,7 @@ function onlySound() {
 let dropHit = -9, dropSaid = -9, presHit = -9;
 function liquidTouch() {
   if (nTurned !== SP.launch || !liquid.isOn() || !bud.g) return;
-  const P = bud.p, cx = P.x + W, cz = P.z + D / 2, onPage = Math.abs(P.x) < W && Math.abs(P.z) < D / 2 && P.y - surfaceY(P.x, P.z) < 1.2;
+  const P = bud.p, cx = P.x + W, cz = P.z + D / 2, onPage = decorState.mascot && Math.abs(P.x) < W && Math.abs(P.z) < D / 2 && P.y - surfaceY(P.x, P.z) < 1.2;
   const ck = pieceById.presenter, kx = W + ck.spec.x, kz = ck.spec.z, kw = ck.spec.wcm * 0.3;
   for (const b of liquid.drops) {
     if (b.wait > 0 || b.out || b.r < 0.5) continue;
@@ -1226,6 +1232,7 @@ function onSpread(n) {
   if (n !== SP.laugh) lg.n = 0; if (n === SP.launch && kn.i) { kn.i = 0; kn.t = 1; keynoteDraw(); }
   buddyOnSpread(n); rotHint(); measureUI();
   pf.side = n >= pf.from ? -1 : 1; pf.auto = n > pf.from; pf.at = tNow; pf.from = n; // 往后翻先看左页，往回翻先看右页
+  if (parent !== window) try { parent.postMessage({ type: 'spread', n }, '*'); } catch (e) {}
 }
 $('#bar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; unlockAudio(); lastInput = tNow;
@@ -1352,6 +1359,7 @@ function bubbleArt(side) {
   bud.bubble.material.map = t; bud.bubble.material.needsUpdate = true; bud.bubble.userData.aspect = art.width / art.height; bud.bubble.center.set(C.TAIL[side], 0); bud.side = side;
 }
 function say(text, dur = 2.6) {
+  if (!decorState.mascot || !bud.bubble) return;
   bud.sayText = text; bubbleArt(bubbleSide());
   bud.sayAt = tNow; bud.sayUntil = tNow + dur; bud.bubble.visible = true;
   tone(880, 0.07, 0.022); setTimeout(() => tone(1175, 0.09, 0.022), 70);
@@ -1501,7 +1509,7 @@ function collideDesk(P, V) {
   }
 }
 function buddyUpdate(dt) {
-  if (!bud.g) return;
+  if (!bud.g || !decorState.mascot) return;
   const P = bud.p, V = bud.v, home = bud.custom[bud.spot] || SPOTS[bud.spot];
   // 翻页的时候纸会扫过整个书面：Clawd 先跳到书前面的桌上让开，纸都落定了再跳回去
   const moving = pagesMoving(); if (moving) bud.sweepT = tNow;
@@ -1676,10 +1684,38 @@ export const started = (async function start() {
   scr.mesh = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.h), new THREE.MeshBasicMaterial({ map: scr.tex, toneMapped: false }));
   scr.mesh.position.set(S.x0 + S.w / 2 - cw / 2, mon.hC - S.y0 - S.h / 2, 0.012); mon.hinge.add(scr.mesh);
   { const kp = pieceById.keynote, K = C.KEYNOTE; kn.mesh = new THREE.Mesh(new THREE.PlaneGeometry(K.sx, K.sy), new THREE.MeshBasicMaterial({ map: kn.tex, toneMapped: false })); kn.mesh.position.set(0, kp.hC - (K.h - K.sy) / 2 - K.sy / 2, 0.012); kp.hinge.add(kn.mesh); keynoteDraw(); }
-  tray = buildTray({ root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick: (v) => sfx.flap({ size: v, up: false }), stickers: IMG.stickers || [] });
+  tray = buildTray({
+    root, leaves, leafPoint, texOf, spreadPhi, pieces, bud,
+    tick: (v) => sfx.flap({ size: v, up: false }),
+    stickers: IMG.stickers || [],
+    pageStickers: decorState.pageStickers,
+    pinOnDrag: Q.has('studio'),
+    onPin: (b) => {
+      if (parent !== window && b.placed) {
+        try { parent.postMessage({ type: 'stickerMoved', id: b.id, spread: b.spread, x: +b.x.toFixed(2), z: +b.z.toFixed(2) }, '*'); } catch (e) {}
+      }
+    },
+  });
+  function loadImgSimple(src) {
+    return new Promise((res) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  }
+  function applyDecor(d = {}) {
+    if (typeof d.flags === 'boolean') decorState.flags = d.flags;
+    if (typeof d.props === 'boolean') decorState.props = d.props;
+    if (typeof d.mascot === 'boolean') decorState.mascot = d.mascot;
+    if (typeof d.pageStickers === 'boolean') decorState.pageStickers = d.pageStickers;
+    desk.setDecor({ flags: decorState.flags, props: decorState.props });
+    tray.setPageStickers(decorState.pageStickers);
+    if (bud.g) { bud.g.visible = decorState.mascot; bud.shadow.visible = decorState.mascot; if (!decorState.mascot) bud.bubble.visible = false; }
+    for (const o of stuck) if (o.tape) { o.m.visible = o.mb.visible = decorState.props; }
+    renderer.shadowMap.needsUpdate = true;
+  }
+  if (Array.isArray(B.placedStickers) && B.placedStickers.length) {
+    await Promise.all(B.placedStickers.map(async (item) => { const im = await loadImgSimple(item.src); if (im) tray.addPlaced(item, im); }));
+  }
   await breathe();
   liquid = buildLiquid({ root, leaves, spreadPhi, leafPoint, pageTex: leaves[SP.launch - 1].meshes[1].material.map, pageTexR: leaves[SP.launch].meshes[0].material.map });
-  flameInit(pieceById.cake); buddyInit();
+  flameInit(pieceById.cake); buddyInit(); applyDecor();
   await breathe();
   const n0 = parseInt(Q.get('n') || '0', 10); jumpTo(n0, true);
   if (Q.has('yaw')) cam.yaw = cam.cur.yaw = parseFloat(Q.get('yaw')); if (Q.has('pitch')) cam.pitch = cam.cur.pitch = parseFloat(Q.get('pitch'));
@@ -1704,10 +1740,16 @@ export const started = (async function start() {
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   requestAnimationFrame((t) => { last = t; frame(t); });
   window.__book.ready = true; if (Q.has('bake')) bake();
-  // 支持 studio.html 实时控制跳页、摇贴纸、导出当前页截图
-  addEventListener('message', (e) => {
+  // 支持 studio.html 实时控制跳页、装扮开关、放置/删除贴纸、摇贴纸、导出当前页截图
+  addEventListener('message', async (e) => {
     const d = e.data; if (!d || typeof d !== 'object') return;
     if (d.type === 'jump' && typeof d.n === 'number') jumpTo(d.n);
+    if (d.type === 'decor') applyDecor(d);
+    if (d.type === 'placeSticker' && d.item) {
+      const im = await loadImgSimple(d.item.src);
+      if (im) { tray.addPlaced(d.item, im); renderer.shadowMap.needsUpdate = true; }
+    }
+    if (d.type === 'removeSticker' && d.id) { tray.removePlaced(d.id); renderer.shadowMap.needsUpdate = true; }
     if (d.type === 'shake') tray.shake(nTurned);
     if (d.type === 'shot') {
       renderer.render(scene, camera);

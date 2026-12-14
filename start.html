@@ -119,8 +119,9 @@ footer { margin-top: 56px; color: var(--mute); font-size: 14px; }
   <h2 id="t-thh">换套颜色看看</h2>
   <p id="t-thd">同一本内容可以换不同主题，封面、纸色、飘落物、贴纸和桌面会跟着一起变。</p>
   <div class="themes">
-    <a href="index.html?theme=christmas&stickers=christmas"><span style="background:#b3262e"></span><i style="font-style:normal" id="t-th-christmas">圣诞</i></a>
-    <a href="index.html?theme=newyear&stickers=newyear"><span style="background:#c42b2b"></span><i style="font-style:normal" id="t-th-newyear">新年</i></a>
+    <a href="index.html?theme=christmas&stickers=christmas"><span style="background:#b3262e"></span><i style="font-style:normal" id="t-th-christmas">圣诞限定</i></a>
+    <a href="index.html?theme=newyear&stickers=newyear"><span style="background:#c42b2b"></span><i style="font-style:normal" id="t-th-newyear">新年限定</i></a>
+    <a href="index.html?theme=winter&desk=oak&minimal=1"><span style="background:#e9e4db"></span><i style="font-style:normal" id="t-th-minimal">极简版</i></a>
     <a href="index.html?theme=winter"><span style="background:#f0a5b3"></span><i style="font-style:normal" id="t-th-winter">冬日</i></a>
     <a href="index.html?theme=spring"><span style="background:#9cc39a"></span><i style="font-style:normal" id="t-th-spring">春</i></a>
     <a href="index.html?theme=summer"><span style="background:#3f9cc2"></span><i style="font-style:normal" id="t-th-summer">夏</i></a>
@@ -168,7 +169,7 @@ const I18N = {
     open: '打开翻看', slots: '标出可改字段 (?slots)',
     demoNote: '',
     thh: '换套颜色看看', thd: '同一本内容可以换不同主题，封面、纸色、飘落物、贴纸和桌面会跟着一起变。',
-    themes: { winter: '冬日', christmas: '圣诞限定', newyear: '新年限定', spring: '春', summer: '夏', autumn: '秋', travel: '旅行' },
+    themes: { winter: '冬日', christmas: '圣诞限定', newyear: '新年限定', minimal: '极简纯净', spring: '春', summer: '夏', autumn: '秋', travel: '旅行' },
     howh: '怎么做一本自己的',
     steps: [
       '复制 <code>content/anniversary.js</code> 或 <code>content/birthday.js</code>，改成你们的名字、日期和故事。每项后面的注释标了字数建议。',
@@ -216,7 +217,7 @@ const I18N = {
     open: 'Open Book', slots: 'Show Editable Fields (?slots)',
     demoNote: 'Note: The built-in demo stories are written in Chinese; every line of text can be replaced with English or any language in content/*.js.',
     thh: 'Try Different Themes', thd: 'Switch themes on the same book—cover cloth, paper tones, falling particles, stickers, and desk update together.',
-    themes: { winter: 'Winter', christmas: 'Christmas', newyear: 'New Year', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', travel: 'Travel' },
+    themes: { winter: 'Winter', christmas: 'Christmas', newyear: 'New Year', minimal: 'Minimal', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', travel: 'Travel' },
     howh: 'Make Your Own',
     steps: [
       'Duplicate <code>content/anniversary.js</code> or <code>content/birthday.js</code> and edit names, dates, and lines (length hints are in comments).',
@@ -264,7 +265,7 @@ const I18N = {
     open: '開いてめくる', slots: '編集枠を表示 (?slots)',
     demoNote: '※ 同梱デモ本文は中国語ですが、content/*.js を編集すれば日本語など任意の言語にすべて差し替えられます。',
     thh: 'テーマを切り替えてみる', thd: '同じ内容のまま、表紙・紙色・落下物・ステッカー・机をまとめて切り替えられます。',
-    themes: { winter: '冬', christmas: 'クリスマス', newyear: '新年', spring: '春', summer: '夏', autumn: '秋', travel: 'トラベル' },
+    themes: { winter: '冬', christmas: 'クリスマス', newyear: '新年', minimal: 'ミニマル', spring: '春', summer: '夏', autumn: '秋', travel: 'トラベル' },
     howh: '自分だけの 1 冊を作る',
     steps: [
       '<code>content/anniversary.js</code> または <code>content/birthday.js</code> を複製して名前・日付・文章を書き換えます。',
@@ -312,7 +313,7 @@ const I18N = {
     open: '열어서 넘겨보기', slots: '수정 가능 필드 보기 (?slots)',
     demoNote: '※ 기본 데모 본문은 중국어 예시이며, content/*.js에서 한국어나 원하는 언어로 모두 바꿀 수 있습니다.',
     thh: '테마 바꿔보기', thd: '같은 내용 그대로 표지, 종이색, 낙하 효과, 스티커, 책상 분위기를 바꿀 수 있습니다.',
-    themes: { winter: '겨울', christmas: '크리스마스', newyear: '새해', spring: '봄', summer: '여름', autumn: '가을', travel: '여행' },
+    themes: { winter: '겨울', christmas: '크리스마스', newyear: '새해', minimal: '미니멀', spring: '봄', summer: '여름', autumn: '가을', travel: '여행' },
     howh: '나만의 책 만들기',
     steps: [
       '<code>content/anniversary.js</code> 또는 <code>content/birthday.js</code>를 복사해 이름·날짜·문구를 수정합니다.',

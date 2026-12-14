@@ -28,21 +28,43 @@ function gravity(yaw) { const r = tilt.on ? tilt.r : 0, d = tilt.on ? tilt.d : 1
 
 // ------------------------------------------------------------------ 能揭下来的贴纸
 export function buildTray(ctx) {
-  const { root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick, stickers = [] } = ctx;
+  const { root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick, stickers = [], pageStickers: initPageStickers = true, pinOnDrag = false, onPin = null } = ctx;
   const geo = new THREE.PlaneGeometry(1, 1), mats = new Map(), bodies = [], pool = [];
+  let showDefault = initPageStickers;
   const mat = (o, sp) => {
     const k = o.slot != null && stickers.length ? 'img:' + (o.slot % stickers.length) : o.kind + (o.color || ''); if (mats.has(k)) return mats.get(k);
     const m = new THREE.MeshLambertMaterial({ map: texOf(C.looseArt(o, stickers), false, sp), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); mats.set(k, m); return m;
   };
-  function make(o) {
+  function make(o, customMat = null) {
     const b = { ...o, x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, a: 0, va: 0, k: 1, held: null, live: false, wait: 0 };
-    b.m = new THREE.Mesh(geo, mat(o, Math.max(0, o.spread))); b.m.receiveShadow = true; b.m.renderOrder = 2; b.m.visible = false; b.m.matrixAutoUpdate = false; b.m.userData.loose = b; b.m.frustumCulled = false; root.add(b.m); bodies.push(b); return b;
+    b.m = new THREE.Mesh(geo, customMat || mat(o, Math.max(0, o.spread))); b.m.receiveShadow = true; b.m.renderOrder = 2; b.m.visible = false; b.m.matrixAutoUpdate = false; b.m.userData.loose = b; b.m.frustumCulled = false; root.add(b.m); bodies.push(b); return b;
   }
   for (const o of C.LOOSE) {
     const f = o.face, spread = f & 1 ? (f + 1) / 2 : f / 2, cover = f === 1 || f === 2 * C.NLEAF - 2, pw = cover ? C.COVER_PX : C.PAGE_PX, w = cover ? W + C.BOOK.over : W, d = cover ? D + C.BOOK.over * 2 : D;
     const hx = o.x / pw[0] * w - (f & 1 ? w : 0), hz = o.y / pw[1] * d - d / 2, r = o.s * 0.66 / 1024 * w;
-    make({ ...o, spread, home: [hx, hz, -(o.rot || 0)], r: r * 0.9, size: r * 2.3 });
+    make({ ...o, spread, home: [hx, hz, -(o.rot || 0)], r: r * 0.9, size: r * 2.3, builtIn: true });
   }
+  function addPlaced(item, img) {
+    if (!img || !item) return null;
+    const prev = bodies.find((b) => b.placed && b.id === item.id);
+    if (prev) removePlaced(item.id);
+    const r = (item.scale || 1) * 1.72;
+    const tx = texOf(C.makeStickerCanvas(img), false, Math.max(0, item.spread));
+    const m = new THREE.MeshLambertMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const x = clamp(item.x ?? 14.2, -W + r + 0.5, W - r - 0.5);
+    const z = clamp(item.z ?? 3.2, -D / 2 + r + 0.5, D / 2 - r - 0.5);
+    const rot = item.rot || 0;
+    const b = make({ id: item.id, src: item.src, kind: 'placed', spread: item.spread, home: [x, z, rot], r: r * 0.9, size: r * 2.35, placed: true }, m);
+    reset(b); b.k = 1;
+    return b;
+  }
+  function removePlaced(id) {
+    const idx = bodies.findIndex((b) => b.placed && b.id === id);
+    if (idx < 0) return;
+    const [b] = bodies.splice(idx, 1);
+    root.remove(b.m); b.m.material?.map?.dispose?.(); b.m.material?.dispose?.();
+  }
+  function setPageStickers(on) { showDefault = !!on; }
   // 笑出来的「哈」：一共 28 个，用完了从最早的开始换
   const HA = ['#ffdf5a', '#d8402e', '#ffffff', '#f2b8c6'];
   for (let i = 0; i < 28; i++) { const r = 1.05 + (i % 3) * 0.16, b = make({ kind: 'ha', color: HA[i % 4], spread: -1, home: [0, 0, 0], r, size: r * 2.55, pooled: true }); pool.push(b); }
@@ -114,7 +136,7 @@ export function buildTray(ctx) {
     if (open && openS !== n) { openS = n; openT = t; tilt.swung = false; tilt.base = null; } if (!open && openS === n && phi < 0.9 * PI) openS = -1; if (openS !== n) openS = open ? n : -1;
     const active = [];
     for (const b of bodies) {
-      if (b.spread < 0) { b.m.visible = false; continue; }
+      if (b.spread < 0 || (b.builtIn && !showDefault)) { b.m.visible = false; continue; }
       const ph = spreadPhi(b.spread); if (ph < 0.06 * PI) { reset(b); b.m.visible = false; continue; }
       if (b.fall && !b.live && open && n === b.spread && t - openT > b.fall + 0.4) { b.live = true; b.y = 15 + Math.random() * 3; b.vy = -6; b.k = 1; b.va = (Math.random() - 0.5) * 12; }
       if (b.live && open && n === b.spread) active.push(b);
@@ -125,20 +147,30 @@ export function buildTray(ctx) {
       if (active.some((b) => !b.glued || b.held)) {
         const obst = []; for (const p of pieces) if (p.spread === n && p.u > 0.5 && p.struts.length) obst.push({ x: p.back ? p.spec.x - W : p.spec.x, z: p.spec.z - D / 2, w: Math.max(0.5, p.spec.wcm * 0.36) });
         for (const box of C.TEXT_BOX[n] || []) obst.push({ box });
-        if (bud.g && bud.state === 'ground' && bud.p.y > 0.05) obst.push({ c: 1.7, x: bud.p.x, z: bud.p.z });
+        if (bud.g && bud.g.visible && bud.state === 'ground' && bud.p.y > 0.05) obst.push({ c: 1.7, x: bud.p.x, z: bud.p.z });
         step(active, dt / 2, t, obst); step(active, dt / 2, t, obst);
       }
     }
     lastYaw = yaw;
-    bodies.forEach((b, i) => { if (b.spread < 0) return; if (!b.live) { b.m.visible = false; return; } const L = place(b, i); b.m.visible = L.visible && spreadPhi(b.spread) > 0.06 * PI; });
+    bodies.forEach((b, i) => { if (b.spread < 0 || (b.builtIn && !showDefault)) { b.m.visible = false; return; } if (!b.live) { b.m.visible = false; return; } const L = place(b, i); b.m.visible = L.visible && spreadPhi(b.spread) > 0.06 * PI; });
   }
   return {
-    bodies, update, spawn, shake, unglue, meshes: (n) => bodies.filter((b) => b.m.visible && b.spread === n).map((b) => b.m),
-    has: (n) => bodies.some((b) => b.spread === n && b.live),
+    bodies, update, spawn, shake, unglue, addPlaced, removePlaced, setPageStickers,
+    meshes: (n) => bodies.filter((b) => b.m.visible && b.spread === n).map((b) => b.m),
+    has: (n) => bodies.some((b) => b.spread === n && b.live && (!b.builtIn || showDefault)),
     hit: (b, uv) => Math.hypot(uv.x - 0.5, uv.y - 0.5) < 0.46,
     grab(b, x, z) { b.glued = false; b.held = [x, z]; b.va += (Math.random() - 0.5) * 3; tick(0.18); },
     drag(b, x, z) { b.held = [clamp(x, -W + b.r, W - b.r), clamp(z, -D / 2 + b.r, D / 2 - b.r)]; },
-    release(b) { b.held = null; const v = Math.hypot(b.vx, b.vz); if (v > 70) { b.vx *= 70 / v; b.vz *= 70 / v; } b.vy = 2; },
+    release(b) {
+      b.held = null;
+      if (b.placed || pinOnDrag) {
+        b.glued = true; b.y = 0; b.vx = b.vz = b.vy = b.va = 0; b.home = [b.x, b.z, b.a];
+        tick(0.12);
+        onPin?.(b);
+        return;
+      }
+      const v = Math.hypot(b.vx, b.vz); if (v > 70) { b.vx *= 70 / v; b.vz *= 70 / v; } b.vy = 2;
+    },
     poke(b) { if (b.glued) return unglue(b); b.vy = 15; b.vx += (Math.random() - 0.5) * 14; b.vz -= 12; b.va += (Math.random() - 0.5) * 14; tick(0.16); },
   };
 }

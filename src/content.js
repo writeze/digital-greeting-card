@@ -25,7 +25,8 @@ export const STICKER_PACKS = {
   ],
 };
 export function stickerSources() {
-  const pack = QS.get('stickers') || B.stickerPack || (BASE_TH === THEMES.newyear ? 'newyear' : '');
+  const pack = QS.get('stickers') ?? B.stickerPack ?? (BASE_TH === THEMES.newyear ? 'newyear' : '');
+  if (pack === 'none') return [];
   const list = [];
   if (Array.isArray(B.customStickers)) list.push(...B.customStickers.filter(Boolean));
   if (pack && pack !== 'theme' && STICKER_PACKS[pack]) list.push(...STICKER_PACKS[pack]);
@@ -398,16 +399,23 @@ export const LOOSE = [
 { let slot = 0; for (const o of LOOSE) if (o.kind === 'star' || o.kind === 'heart' || o.kind === 'flake') o.slot = slot++; }
 // 生日页的字占的位置（世界坐标 x0, z0, x1, z1）：落下来的贴纸围在字的四周
 export const TEXT_BOX = { [SP.finale]: [[-17.4, 1.3, -6.2, 9.5], [1.1, 5.4, 10.0, 9.3]] };
+export function makeStickerCanvas(im, key) {
+  const S = 240;
+  const draw = (g) => {
+    const A = cv(S, S), a = A.getContext('2d'), pad = 26, max = S - pad * 2;
+    const nw = im.naturalWidth || im.width || max, nh = im.naturalHeight || im.height || max;
+    const sc = Math.min(max / nw, max / nh);
+    const dw = nw * sc, dh = nh * sc;
+    a.drawImage(im, (S - dw) / 2, (S - dh) / 2, dw, dh);
+    g.save(); g.shadowColor = 'rgba(50,30,20,0.34)'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.drawImage(silhouette(A, 9, '#fffdf8'), 0, 0); g.restore(); g.drawImage(A, 0, 0);
+  };
+  if (key) return art(key, S, S, draw);
+  const c = cv(S, S); draw(c.getContext('2d')); return c;
+}
 export function looseArt(o, stickers = []) {
   if (o.slot != null && stickers && stickers.length) {
-    const idx = o.slot % stickers.length, im = stickers[idx], S = 240;
-    return art('loose:img:' + idx, S, S, (g) => {
-      const A = cv(S, S), a = A.getContext('2d'), pad = 26, max = S - pad * 2;
-      const sc = Math.min(max / (im.naturalWidth || im.width || max), max / (im.naturalHeight || im.height || max));
-      const dw = (im.naturalWidth || im.width || max) * sc, dh = (im.naturalHeight || im.height || max) * sc;
-      a.drawImage(im, (S - dw) / 2, (S - dh) / 2, dw, dh);
-      g.save(); g.shadowColor = 'rgba(50,30,20,0.34)'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.drawImage(silhouette(A, 9, '#fffdf8'), 0, 0); g.restore(); g.drawImage(A, 0, 0);
-    });
+    const idx = o.slot % stickers.length, im = stickers[idx];
+    return makeStickerCanvas(im, 'loose:img:' + idx);
   }
   if (o.kind === 'flake' && TH.motif !== 'flake') o = { ...o, kind: TH.motif, color: TH.motifColor }; // 雪花贴纸跟着主题换图案
   const S = 240; return art('loose:' + o.kind + (o.color || ''), S, S, (g) => {

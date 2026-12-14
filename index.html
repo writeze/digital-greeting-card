@@ -87,6 +87,7 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
 @keyframes pop { 0% { transform: scale(.2) rotate(-30deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
 /* 放在别的网页里（iframe）：竖着滑动交给外面的页面，横着滑、捏合、点击还是书的 */
 .embed, .embed body, .embed #gl { touch-action: pan-y; overscroll-behavior: auto; }
+.studio-view #chap, .studio-view #brand { display: none; }
 /* 加载时：桌垫、彩旗、一本翻着的小书。只动 transform，主线程忙的时候动画也不停 */
 #loading { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--desk0); transition: opacity .3s ease, visibility .3s; pointer-events: none; }
 #loading.done { opacity: 0; visibility: hidden; }
@@ -172,6 +173,7 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
 <script>
 // 占位图：用和书一样的镜头算法，把桌垫的格子、彩旗画在它们最后会出现的位置上
 (function () {
+  if (/[?&]studio(=|&|$)/.test(location.search)) document.documentElement.classList.add('studio-view');
   var el = document.getElementById('loading');
   var w = innerWidth, h = innerHeight, tall = w / h < 0.8, p = tall ? 1.0 : 0.8, tv = Math.tan((tall ? 38 : 30) * Math.PI / 360), W = 19, D = 26, CW = 19.45, CD = 26.9;
   var t = document.getElementById('chap').getBoundingClientRect(), f = document.getElementById('foot').getBoundingClientRect(), short = h < 520 && w / h > 1.5;

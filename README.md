@@ -28,7 +28,8 @@
 
 - **圣诞限定主题（`?theme=christmas&stickers=christmas`）**：深红烫金布面封面、冬青剪纸与雪花飘落、深木桌与红绿彩旗，搭配圣诞树、热可可、红丝带金铃铛 3 枚专属绘本贴纸，适合平安夜、圣诞或冬季纪念日。
 - **新年限定主题（`?theme=newyear&stickers=newyear`）**：正红配暖金布面与金星飘落，搭配红灯笼、金云纹红包、大橘子 3 枚专属绘本贴纸，适合跨年与春节祝福。
-- **更多贴纸包与自定义上传**：内置圣诞、新年、生日派对、日常可爱、节日混搭 5 套贴纸包，并支持在 [实时预览工坊](https://writeze.github.io/digital-greeting-card/studio.html?lang=zh) 上传本地贴纸（PNG/WebP/SVG）或直接贴入免版权素材站图片链接，自动加白色切纸边并保留物理揭起与滑动效果。
+- **极简纯净版（`?minimal=1`）与周边装扮开关**：如果不想堆太多装饰，可以一键关闭桌面的纸胶带卷、铅笔、顶部彩旗、碎纸、桌宠与默认贴纸，只保留安静的桌面与立体书本身；也可以在 [实时预览工坊](https://writeze.github.io/digital-greeting-card/studio.html?lang=zh) 里逐项开关，点选把单张贴纸放到当前页并在书里直接拖动定位置。
+- **更多贴纸包与自定义上传**：内置圣诞、新年、生日、日常 4 套手绘贴纸包，并支持上传本地贴纸（PNG/WebP/SVG）或贴入免版权素材站图片链接，自动加白色切纸边。
 - **个人概念延伸**：把内容、贴纸和互动自由组合，可以做成「情侣冷战暗号本」「异地欠债记账本」「家里宠物的年度汇报」「旅行纪念手帐」或「个人作品集小册子」。
 
 ## 可以做什么
@@ -72,7 +73,8 @@ python3 tools/serve.py . 8791
 | 参数 | 作用 |
 |---|---|
 | `?book=anniversary` / `?book=birthday` | 切换纪念日或生日（默认纪念日） |
-| `?theme=spring` | 临时看别的主题：`winter`、`christmas`、`spring`、`summer`、`autumn`、`travel` |
+| `?theme=spring` | 临时看别的主题：`winter`、`christmas`、`newyear`、`spring`、`summer`、`autumn`、`travel` |
+| `?minimal=1` | 极简模式：隐藏桌面胶带、彩旗、桌宠与默认贴纸，只留书本与干净桌面 |
 | `?slots` | 用蓝色虚线框标出每段字在内容文件里的字段名 |
 
 ## 打包成单个离线 HTML

@@ -28,7 +28,8 @@ Beyond fixed templates, themes, desks, falling particles, and sticker packs can 
 
 - **Christmas Edition (`?theme=christmas&stickers=christmas`)**: Deep crimson foil cover, falling snow, dark walnut desk, red-and-green bunting, plus 3 illustrated Christmas stickers (mini tree, hot cocoa, golden jingle bell).
 - **Lunar New Year Edition (`?theme=newyear&stickers=newyear`)**: Festive red-and-gold cloth cover with golden sparkles and 3 illustrated New Year stickers (lantern, lucky envelope, tangerines).
-- **Custom Sticker Packs & Live Studio**: Switch between 5 built-in sticker packs or upload your own PNG/WebP/SVG stickers (or paste image URLs from free asset sites) right in [studio.html](https://writeze.github.io/digital-greeting-card/studio.html?lang=en)—they automatically get white die-cut paper edges and peelable 3D physics.
+- **Minimal Mode (`?minimal=1`) & Selective Accessories**: Toggle off desk tape rolls, top bunting flags, desk mascot, falling particles, and default page stickers individually for a calm, uncluttered desk—or place individual stickers onto the current spread and drag them directly on the page to pin their spot inside [studio.html](https://writeze.github.io/digital-greeting-card/studio.html?lang=en).
+- **Custom Sticker Packs & Live Studio**: Switch between 4 built-in illustrated sticker packs or upload your own PNG/WebP/SVG stickers (or paste image URLs from free asset sites) right in [studio.html](https://writeze.github.io/digital-greeting-card/studio.html?lang=en)—they automatically get crisp white die-cut paper edges.
 - **Personal Concept Ideas**: Turn it into a couple's inside-joke archive, a pet's annual keynote report, a travel Polaroid log, or a mini portfolio booklet.
 
 ## What You Can Make
