@@ -1232,14 +1232,25 @@ function onSpread(n) {
   if (n !== SP.laugh) lg.n = 0; if (n === SP.launch && kn.i) { kn.i = 0; kn.t = 1; keynoteDraw(); }
   buddyOnSpread(n); rotHint(); measureUI();
   pf.side = n >= pf.from ? -1 : 1; pf.auto = n > pf.from; pf.at = tNow; pf.from = n; // 往后翻先看左页，往回翻先看右页
+  document.querySelectorAll('#cmPages button').forEach((b) => b.classList.toggle('on', +b.dataset.n === n));
   if (parent !== window) try { parent.postMessage({ type: 'spread', n }, '*'); } catch (e) {}
+}
+const clawdMenu = $('#clawdMenu');
+function toggleClawdMenu(force) {
+  if (!clawdMenu) return;
+  const open = force !== undefined ? force : !clawdMenu.classList.contains('open');
+  clawdMenu.classList.toggle('open', open);
+  clawdMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
 }
 $('#bar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; unlockAudio(); lastInput = tNow;
   const g = b.dataset.go; if (g === 'next') stepPage(1); if (g === 'prev') stepPage(-1); if (g === 'reset') { cam.yaw = 0; cam.pitch = PITCH(); cam.zoom = 1; cam.px = cam.pz = 0; }
   if (g === 'sound') { muted = !muted; sfx.setMuted(muted); music.setMuted(muted); b.classList.toggle('off', muted); }
   if (g === 'music') b.classList.toggle('off', music.toggle());
+  if (g === 'clawd') { e.stopPropagation(); toggleClawdMenu(); }
 });
+document.addEventListener('click', (e) => { if (clawdMenu?.classList.contains('open') && !e.target.closest('#clawdMenu, [data-go="clawd"]')) toggleClawdMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleClawdMenu(false); });
 $('#mic').addEventListener('click', () => micOn());
 // 看大图：往下拖可以关掉
 const lb = $('#lightbox'), lbImg = $('#lightbox img');
@@ -1341,8 +1352,15 @@ function buddyInit() {
 }
 // 每页戴什么：屏幕里戴耳机，合照那页戴毛线帽，发布会戴墨镜，许愿和最后一页戴派对帽，封底戴睡帽
 const WEAR = [null, null, 'phones', null, 'beanie', 'shades', 'party', 'party', 'nightcap'];
+function setBuddyWear(w) {
+  bud.wearPin = w || null;
+  if (w === 'none') bud.wearOn = null;
+  else if (w) bud.wearOn = w;
+  else bud.wearOn = WEAR[bud.spot];
+}
 function wearUpdate(dt) {
-  if (bud.state === 'ground' && !bud.dodge && !bud.task && tNow - bud.landT > 0.25 && Math.hypot(bud.p.x - (bud.custom[bud.spot] || SPOTS[bud.spot])[0], bud.p.z - (bud.custom[bud.spot] || SPOTS[bud.spot])[1]) < 1.5) bud.wearOn = WEAR[bud.spot];
+  if (bud.wearPin) bud.wearOn = bud.wearPin === 'none' ? null : bud.wearPin;
+  else if (bud.state === 'ground' && !bud.dodge && !bud.task && tNow - bud.landT > 0.25 && Math.hypot(bud.p.x - (bud.custom[bud.spot] || SPOTS[bud.spot])[0], bud.p.z - (bud.custom[bud.spot] || SPOTS[bud.spot])[1]) < 1.5) bud.wearOn = WEAR[bud.spot];
   for (const k in bud.wear) {
     const o = bud.wear[k], to = bud.wearOn === k ? 1 : 0; if (!to && o.a < 0.01 && Math.abs(o.v) < 0.01) { o.a = 0; o.v = 0; o.g.visible = false; continue; }
     if (to && o.a === 0 && o.v === 0) sfx.flap({ size: 0.14, up: true });
@@ -1708,7 +1726,28 @@ export const started = (async function start() {
     tray.setPageStickers(decorState.pageStickers);
     if (bud.g) { bud.g.visible = decorState.mascot; bud.shadow.visible = decorState.mascot; if (!decorState.mascot) bud.bubble.visible = false; }
     for (const o of stuck) if (o.tape) { o.m.visible = o.mb.visible = decorState.props; }
+    $('#cmMascot')?.classList.toggle('on', decorState.mascot);
+    $('#cmMinimal')?.classList.toggle('on', !decorState.props && !decorState.flags);
     renderer.shadowMap.needsUpdate = true;
+  }
+  // 独立打开书本时的 Clawd 菜单绑定
+  if (clawdMenu) {
+    const pagesEl = $('#cmPages');
+    const shortNames = ['封面', '目录', '屏幕', '笑点', '合照', '发布会', '许愿', '礼物', '封底'];
+    pagesEl.innerHTML = shortNames.map((lb, i) => `<button type="button" data-n="${i}" class="${i === nTurned ? 'on' : ''}">${lb}</button>`).join('');
+    pagesEl.onclick = (e) => { const b = e.target.closest('button[data-n]'); if (!b) return; toggleClawdMenu(false); jumpTo(+b.dataset.n); };
+    $('#cmPoke').onclick = () => { if (!decorState.mascot) applyDecor({ mascot: true }); toggleClawdMenu(false); buddyPoke(); };
+    $('#cmWears').onclick = (e) => {
+      const b = e.target.closest('button[data-w]'); if (!b) return;
+      if (!decorState.mascot) applyDecor({ mascot: true });
+      setBuddyWear(b.dataset.w);
+      $('#cmWears').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    };
+    $('#cmMascot').onclick = () => applyDecor({ mascot: !decorState.mascot });
+    $('#cmMinimal').onclick = () => {
+      const toMin = decorState.props || decorState.flags;
+      applyDecor({ flags: !toMin, props: !toMin, pageStickers: !toMin });
+    };
   }
   if (Array.isArray(B.placedStickers) && B.placedStickers.length) {
     await Promise.all(B.placedStickers.map(async (item) => { const im = await loadImgSimple(item.src); if (im) tray.addPlaced(item, im); }));
@@ -1745,6 +1784,8 @@ export const started = (async function start() {
     const d = e.data; if (!d || typeof d !== 'object') return;
     if (d.type === 'jump' && typeof d.n === 'number') jumpTo(d.n);
     if (d.type === 'decor') applyDecor(d);
+    if (d.type === 'buddyPoke') { if (!decorState.mascot) applyDecor({ mascot: true }); buddyPoke(); }
+    if (d.type === 'buddyWear') { if (!decorState.mascot) applyDecor({ mascot: true }); setBuddyWear(d.wear || ''); }
     if (d.type === 'placeSticker' && d.item) {
       const im = await loadImgSimple(d.item.src);
       if (im) { tray.addPlaced(d.item, im); renderer.shadowMap.needsUpdate = true; }

@@ -91,6 +91,15 @@ body.dragging iframe { pointer-events: none; }
 .menu button.on { background: rgba(0, 113, 227, 0.12); color: var(--accent); font-weight: 500; }
 .menu .sep { height: 0.5px; background: var(--line); margin: 4px 6px; }
 .menu .sub { font-size: 11px; color: var(--mute); }
+.menu .m-lbl { font-size: 11px; color: var(--mute); padding: 4px 10px 2px; font-weight: 500; }
+.menu .wear-row { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px 6px; }
+.menu .wear-row button {
+  width: auto; padding: 4px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+  background: var(--well); color: var(--ink); justify-content: center;
+}
+.menu .wear-row button:hover { background: var(--well-hover); }
+.menu .wear-row button.on { background: var(--ink); color: #fff; }
+.clawd-ico { width: 16px; height: 16px; flex: none; display: block; }
 
 /* 悬浮可拖动、可折叠的定制面板 */
 .panel {
@@ -302,8 +311,24 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
   <iframe id="frame" title="3D Pop-up Book Preview"></iframe>
 </div>
 
-<!-- 右上角极简操作胶囊：页码 + 语言 + 导出 -->
+<!-- 右上角极简操作胶囊：Clawd + 页码 + 语言 + 导出 -->
 <div class="top-right">
+  <div class="menu-wrap">
+    <button type="button" class="pill" id="clawdBtn" aria-label="Clawd Menu">
+      <svg class="clawd-ico" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="10" rx="1.5" fill="#d97757"/><rect x="2" y="7" width="3" height="4.5" rx=".8" fill="#d97757"/><rect x="19" y="7" width="3" height="4.5" rx=".8" fill="#d97757"/><rect x="6.5" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="10" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="13.5" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="16.2" y="14" width="2" height="5.5" rx=".6" fill="#d97757"/><rect x="8.8" y="7.8" width="2" height="2.8" fill="#1d1d1f"/><rect x="13.2" y="7.8" width="2" height="2.8" fill="#1d1d1f"/></svg>
+      <span>Clawd</span>
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+    </button>
+    <div class="menu" id="clawdMenu" style="min-width:224px">
+      <button type="button" id="cmPokeBtn"><span id="u-cmPoke">让 Clawd 演示本页</span></button>
+      <div class="m-lbl" id="u-cmWearL">切换配饰</div>
+      <div class="wear-row" id="cmWearRow"></div>
+      <div class="sep"></div>
+      <button type="button" id="cmMascotBtn"><span id="u-cmMascot">显示桌宠 Clawd</span><span class="sub" id="cmMascotVal">开</span></button>
+      <button type="button" id="cmPanelBtn"><span id="u-cmPanel">收起 / 展开定制面板</span></button>
+    </div>
+  </div>
+
   <div class="menu-wrap">
     <button type="button" class="pill" id="pageBtn">
       <span id="pageLabel">目录 · 1/8</span>
@@ -344,6 +369,7 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
   <div class="panel-hd" id="dragHandle">
     <div class="hd-left">
       <span class="grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <svg class="clawd-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="10" rx="1.5" fill="#d97757"/><rect x="2" y="7" width="3" height="4.5" rx=".8" fill="#d97757"/><rect x="19" y="7" width="3" height="4.5" rx=".8" fill="#d97757"/><rect x="6.5" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="10" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="13.5" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="16.2" y="14" width="2" height="5.5" rx=".6" fill="#d97757"/><rect x="8.8" y="7.8" width="2" height="2.8" fill="#1d1d1f"/><rect x="13.2" y="7.8" width="2" height="2.8" fill="#1d1d1f"/></svg>
       <h1 id="u-title">定制工坊</h1>
     </div>
     <div class="hd-acts">
@@ -562,6 +588,9 @@ const UI = {
     tJs: '已导出 my-book.js', tJson: '已导出方案 JSON', tImp: '已导入方案', tShot: '已保存当前页 PNG',
     tMinimal: '已切到极简模式：隐藏胶带、彩旗、桌宠与飘落',
     placedLabel: '本页贴纸',
+    cmPoke: '让 Clawd 演示本页', cmWearL: '切换配饰', cmMascot: '显示桌宠 Clawd', cmPanel: '收起 / 展开定制面板',
+    onTxt: '开', offTxt: '关',
+    wears: [['', '自动'], ['phones', '耳机'], ['beanie', '毛线帽'], ['shades', '墨镜'], ['party', '派对帽'], ['nightcap', '睡帽'], ['none', '不戴']],
   },
   en: {
     title: 'Studio', back: 'Overview', exp: 'Export', langShort: 'EN',
@@ -592,6 +621,9 @@ const UI = {
     tJs: 'Exported my-book.js', tJson: 'Exported JSON', tImp: 'Preset imported', tShot: 'Saved page PNG',
     tMinimal: 'Minimal mode: desk props, flags, mascot & particles hidden',
     placedLabel: 'On this page',
+    cmPoke: 'Have Clawd Demo Page', cmWearL: 'Accessory', cmMascot: 'Show Clawd Mascot', cmPanel: 'Toggle Studio Panel',
+    onTxt: 'On', offTxt: 'Off',
+    wears: [['', 'Auto'], ['phones', 'Phones'], ['beanie', 'Beanie'], ['shades', 'Shades'], ['party', 'Party'], ['nightcap', 'Nightcap'], ['none', 'None']],
   },
   ja: {
     title: '工房', back: 'トップ', exp: '書き出し', langShort: '日',
@@ -622,6 +654,9 @@ const UI = {
     tJs: 'my-book.js を保存しました', tJson: 'JSON を保存しました', tImp: '読み込みました', tShot: 'PNG を保存しました',
     tMinimal: 'ミニマル表示に切り替えました',
     placedLabel: '配置済み',
+    cmPoke: 'このページを実演', cmWearL: 'アクセサリー', cmMascot: 'Clawd を表示', cmPanel: 'パネルを開閉',
+    onTxt: 'オン', offTxt: 'オフ',
+    wears: [['', '自動'], ['phones', 'ヘッドホン'], ['beanie', 'ニット帽'], ['shades', 'サングラス'], ['party', 'パーティー'], ['nightcap', 'ナイト帽'], ['none', 'なし']],
   },
   ko: {
     title: '공방', back: '개요', exp: '내보내기', langShort: '한',
@@ -652,6 +687,9 @@ const UI = {
     tJs: 'my-book.js 저장 완료', tJson: 'JSON 저장 완료', tImp: '설정을 불러왔습니다', tShot: 'PNG 저장 완료',
     tMinimal: '미니멀 모드로 전환했습니다',
     placedLabel: '이 페이지에 배치됨',
+    cmPoke: 'Clawd로 페이지 시연', cmWearL: '액세서리', cmMascot: 'Clawd 마스코트 표시', cmPanel: '패널 접기 / 펼치기',
+    onTxt: '켜짐', offTxt: '꺼짐',
+    wears: [['', '자동'], ['phones', '헤드폰'], ['beanie', '비니'], ['shades', '선글라스'], ['party', '파티 모자'], ['nightcap', '수면 모자'], ['none', '없음']],
   },
 };
 
@@ -660,6 +698,7 @@ let lang = UI[qs.get('lang')] ? qs.get('lang') : ((navigator.language || 'zh').t
 let curSpread = qs.has('n') ? Math.max(0, Math.min(8, +qs.get('n') || 0)) : 1;
 let activeTab = 'mood';
 let stkSeq = 1;
+let buddyWear = '';
 
 const initMinimal = qs.has('minimal');
 const state = {
@@ -711,10 +750,12 @@ function bindMenu(btnId, menuId) {
     if (!was) m.classList.add('open');
   };
 }
+bindMenu('clawdBtn', 'clawdMenu');
 bindMenu('pageBtn', 'pageMenu');
 bindMenu('langBtn', 'langMenu');
 bindMenu('expBtn', 'expMenu');
 document.addEventListener('click', closeMenus);
+$('clawdMenu').addEventListener('click', (e) => { if (e.target.closest('.wear-row')) e.stopPropagation(); });
 
 // 面板可拖动 + 可收起
 {
@@ -780,6 +821,8 @@ function persistSession() {
 function syncDecorLive() {
   persistSession();
   sendFrame({ type: 'decor', ...state.decor });
+  const u = UI[lang];
+  if ($('cmMascotVal')) $('cmMascotVal').textContent = state.decor.mascot ? u.onTxt : u.offTxt;
 }
 
 // 在当前跨页找一个相对不挡字的空白角落放置贴纸，放完后用户在书页内直接拖动定位
@@ -853,9 +896,17 @@ function renderUI() {
   $('langBtn').textContent = u.langShort;
   $('langMenu').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   $('u-back').title = u.back; $('u-back').href = 'start.html?lang=' + lang;
-  for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','textL','cScript','cName','cVol','fBig','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','brief','expJson','impJson']) {
+  for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','textL','cScript','cName','cVol','fBig','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','brief','expJson','impJson','cmPoke','cmWearL','cmMascot','cmPanel']) {
     const el = $('u-' + k); if (el) el.textContent = u[k];
   }
+  $('cmMascotVal').textContent = state.decor.mascot ? u.onTxt : u.offTxt;
+  $('cmWearRow').innerHTML = u.wears.map(([w, lb]) => `<button type="button" class="${buddyWear === w ? 'on' : ''}" data-w="${w}">${lb}</button>`).join('');
+  $('cmWearRow').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    buddyWear = b.dataset.w;
+    if (!state.decor.mascot) { state.decor.mascot = true; $('swMascot').checked = true; syncDecorLive(); }
+    $('cmWearRow').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.w === buddyWear));
+    sendFrame({ type: 'buddyWear', wear: buddyWear });
+  });
   $('likeInput').placeholder = u.likePh; $('matchLikeBtn').textContent = u.matchBtn;
   $('stkUrl').placeholder = u.urlPh; $('addUrlBtn').textContent = u.addUrl;
   $('shakeBtn').textContent = u.shake;
@@ -1021,6 +1072,24 @@ $('likeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') match
 $('langMenu').querySelectorAll('button').forEach((b) => b.onclick = () => {
   lang = b.dataset.lang; closeMenus(); renderUI();
 });
+
+// Clawd 快捷菜单动作
+$('cmPokeBtn').onclick = () => {
+  closeMenus();
+  if (!state.decor.mascot) { state.decor.mascot = true; $('swMascot').checked = true; syncDecorLive(); }
+  sendFrame({ type: 'buddyPoke' });
+};
+$('cmMascotBtn').onclick = () => {
+  closeMenus();
+  state.decor.mascot = !state.decor.mascot;
+  $('swMascot').checked = state.decor.mascot;
+  syncDecorLive();
+};
+$('cmPanelBtn').onclick = () => {
+  closeMenus();
+  const c = $('panel').classList.toggle('collapsed');
+  $('collapseBtn').textContent = c ? '+' : '−';
+};
 
 // 周边装扮实时开关（零刷新！）
 $('swProps').onchange = () => { state.decor.props = $('swProps').checked; syncDecorLive(); };
