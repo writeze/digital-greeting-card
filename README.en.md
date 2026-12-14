@@ -26,15 +26,14 @@ A pure front-end digital greeting card built with a clean three-layer separation
 
 Both built-in demos use **completely fictional stories** and **original storybook-style placeholder characters** with zero personal data.
 
-## Core Philosophy: Establish Your Style First
+## Two Ways to Build: Quick-Start vs. Bespoke Customization
 
-The built-in storybook characters, themes, and 9 interactive spreads are polished placeholders meant to inspire—not lock you in:
+The built-in storybook characters, themes, and 9 interactive spreads work great out of the box—or as a springboard for your own creation:
 
-1. **Choose your visual direction first**: Warm picture-book gouache, retro pixel art, film photography, or minimalist scrapbook? Pick one of the 6 built-in themes or duplicate one to create your own palette and falling particles.
-2. **Swap in personal elements consistently**: Replace copy, photos, character cutouts (supporting 4 interactive poses on the wish page), calendar date or custom phone screenshot, stickers, and tunes within your chosen style.
-3. **Add or remove interactions freely**: Turn off optional props you don't need (e.g., set `pages.intro.phone` to `null` to omit the foldable phone), or extend actions cleanly via `docs/可替换清单.md`.
+- **Quick-Start (3-Minute Express Mode)**: Pick either Anniversary or Birthday, swap just 5 fields (name, date, 1 photo, a few lines, and 1 built-in theme), and pack into an offline HTML right away.
+- **Bespoke Mode (Style, Real Photos & Custom Interactions)**: Pick a tailored visual style & color palette (gouache, pixel art, ink sketch, film Polaroid, papercraft, neon, minimal washi, pop comic), drop in your real photos, phone screenshots, or character/pet cutouts, and toggle or extend interactions freely (e.g., shake-to-snow bell, envelope letter + keepsake card download, multi-photo Polaroid wall, voice clip easter eggs).
 
-Using an AI coding assistant? Point it to [AGENTS.md](AGENTS.md) first—it will ask about your preferred art style and elements before customizing and packing your book. For diverse style keywords (gouache, pixel art, ink sketch, film Polaroid, papercraft, neon, minimal washi, pop comic), color palettes, and curated design/font/asset websites, see [docs/风格与配色参考.md](docs/风格与配色参考.md).
+Using an AI coding assistant? Point it to [AGENTS.md](AGENTS.md) first—it will ask whether you want Quick-Start or Bespoke mode and recommend 2–3 curated style & interaction pairings by occasion. Full style keywords, 10 palettes, interaction prompt guides, photo tips, and curated design websites are in [docs/风格与配色参考.md](docs/风格与配色参考.md).
 
 ## What Can Be Customized
 
