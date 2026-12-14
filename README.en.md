@@ -19,10 +19,6 @@ An open-source 3D pop-up book greeting card that runs right in desktop and mobil
 |---|---|
 | ![Studio and Clawd Menu](docs/preview-studio.jpg) | ![Minimal Mode](docs/preview-minimal.jpg) |
 
-| Anniversary Demo (Christmas Theme) | Birthday Demo (Travel Theme) |
-|---|---|
-| ![Anniversary Demo](docs/preview-anniversary.jpg) | ![Birthday Demo](docs/preview-birthday.jpg) |
-
 ## What It Is
 
 A front-end web card template split cleanly into three layers (**Engine + Themes + Content**):

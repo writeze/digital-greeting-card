@@ -19,10 +19,6 @@
 |---|---|
 | ![定制工坊与 Clawd 菜单](docs/preview-studio.jpg) | ![极简纯净模式](docs/preview-minimal.jpg) |
 
-| 纪念日演示（圣诞主题） | 生日快乐演示（旅行主题） |
-|---|---|
-| ![纪念日演示](docs/preview-anniversary.jpg) | ![生日演示](docs/preview-birthday.jpg) |
-
 ## 这是什么
 
 一套把「书本引擎」「主题配色」「个人内容」拆开的纯前端网页贺卡模板：

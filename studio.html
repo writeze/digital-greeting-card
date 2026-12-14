@@ -7,34 +7,21 @@
 <style>
 :root {
   --bg: #d9cbb8;
-  --glass: rgba(255, 255, 255, 0.78);
-  --glass-strong: rgba(255, 255, 255, 0.90);
-  --well: rgba(118, 118, 128, 0.11);
-  --well-hover: rgba(118, 118, 128, 0.18);
-  --line: rgba(60, 60, 67, 0.11);
-  --rim: rgba(255, 255, 255, 0.72);
+  --glass: rgba(245, 245, 247, 0.82);
+  --glass-strong: rgba(255, 255, 255, 0.94);
+  --well: rgba(0, 0, 0, 0.06);
+  --well-hover: rgba(0, 0, 0, 0.11);
+  --line: rgba(0, 0, 0, 0.08);
+  --rim: rgba(255, 255, 255, 0.65);
   --ink: #1d1d1f;
   --mute: #6e6e73;
-  --accent: #0071e3;
+  --accent: #0066cc;
+  --focus: #0071e3;
   --danger: #ff3b30;
-  --shadow-color: 220deg 10% 18%;
-  --elev-1:
-    0.3px 0.5px 1px hsl(var(--shadow-color) / 0.12),
-    0.6px 2px 4px hsl(var(--shadow-color) / 0.10);
-  --elev-2:
-    0.3px 0.5px 1px hsl(var(--shadow-color) / 0.14),
-    0.6px 2px 4px hsl(var(--shadow-color) / 0.12),
-    1.2px 4px 8px hsl(var(--shadow-color) / 0.12);
-  --elev-3:
-    0.3px 0.5px 1px hsl(var(--shadow-color) / 0.14),
-    0.8px 2.5px 5px hsl(var(--shadow-color) / 0.14),
-    1.5px 5px 10px hsl(var(--shadow-color) / 0.14),
-    3px 10px 20px hsl(var(--shadow-color) / 0.14);
-  --elev-4:
-    0.3px 0.5px 1px hsl(var(--shadow-color) / 0.14),
-    1.8px 6px 12px hsl(var(--shadow-color) / 0.12),
-    3.6px 12px 24px hsl(var(--shadow-color) / 0.12),
-    7.2px 24px 48px hsl(var(--shadow-color) / 0.12);
+  --shadow-color: 220deg 8% 18%;
+  --elev-1: 0 1px 2px hsl(var(--shadow-color) / 0.10);
+  --elev-3: 0 2px 12px hsl(var(--shadow-color) / 0.12);
+  --elev-4: 0 8px 28px hsl(var(--shadow-color) / 0.14);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
@@ -63,9 +50,9 @@ body.dragging iframe { pointer-events: none; }
   transition: transform .15s ease, background .15s ease;
 }
 .pill:hover { background: var(--glass-strong); }
-.pill:active { transform: scale(0.97); }
-.pill.pri { background: var(--accent); color: #fff; border-color: rgba(255,255,255,0.22); }
-.pill.pri:hover { background: #0077ed; }
+.pill:active { transform: scale(0.95); }
+.pill.pri { background: var(--accent); color: #fff; border-color: transparent; }
+.pill.pri:hover { background: var(--focus); }
 .pill svg { width: 13px; height: 13px; opacity: 0.72; flex: none; }
 .pill.pri svg { opacity: 0.9; }
 
@@ -101,13 +88,13 @@ body.dragging iframe { pointer-events: none; }
 .menu .wear-row button.on { background: var(--ink); color: #fff; }
 .clawd-ico { width: 16px; height: 16px; flex: none; display: block; }
 
-/* 悬浮可拖动、可折叠的定制面板 */
+/* 悬浮可拖动、可折叠的定制面板（遵循 Apple DESIGN.md 18px 圆角 + 20px 磨砂） */
 .panel {
-  position: fixed; top: 16px; left: 16px; width: 308px; max-height: calc(100vh - 32px);
-  z-index: 25; border-radius: 20px; border: 0.5px solid var(--rim);
+  position: fixed; top: 16px; left: 16px; width: 304px; max-height: calc(100vh - 32px);
+  z-index: 25; border-radius: 18px; border: 1px solid var(--line);
   background: var(--glass);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   box-shadow: var(--elev-4);
   display: flex; flex-direction: column; overflow: hidden;
   transition: width .22s cubic-bezier(.2,.85,.3,1), border-radius .22s ease;
@@ -349,16 +336,6 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
   </div>
 
   <div class="menu-wrap">
-    <button type="button" class="pill" id="langBtn" aria-label="Language">中</button>
-    <div class="menu" id="langMenu" style="min-width:110px">
-      <button type="button" data-lang="zh">中文</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="ja">日本語</button>
-      <button type="button" data-lang="ko">한국어</button>
-    </div>
-  </div>
-
-  <div class="menu-wrap">
     <button type="button" class="pill pri" id="expBtn">
       <span id="u-exp">导出</span>
       <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
@@ -366,11 +343,18 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
     <div class="menu" id="expMenu">
       <button type="button" id="shotBtn"><span id="u-shot">保存当前页 PNG</span></button>
       <button type="button" id="expJsBtn"><span id="u-expJs">导出 my-book.js</span></button>
-      <button type="button" id="shareBtn"><span id="u-share">复制预览链接</span></button>
+      <button type="button" id="shareBtn"><span id="u-share">复制分享链接（含改字）</span></button>
       <button type="button" id="copyBriefBtn"><span id="u-brief">复制 AI 定制说明</span></button>
       <div class="sep"></div>
       <button type="button" id="expJsonBtn"><span id="u-expJson">导出方案 JSON</span></button>
       <label><span id="u-impJson">导入方案 JSON</span><input type="file" id="impJsonFile" accept=".json" style="display:none"></label>
+      <div class="sep"></div>
+      <div class="wear-row" id="langMenu" style="padding:4px 6px">
+        <button type="button" data-lang="zh">中</button>
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="ja">日</button>
+        <button type="button" data-lang="ko">한</button>
+      </div>
     </div>
   </div>
 </div>
@@ -758,7 +742,6 @@ function bindMenu(btnId, menuId) {
 }
 bindMenu('clawdBtn', 'clawdMenu');
 bindMenu('pageBtn', 'pageMenu');
-bindMenu('langBtn', 'langMenu');
 bindMenu('expBtn', 'expMenu');
 document.addEventListener('click', closeMenus);
 $('clawdMenu').addEventListener('click', (e) => { if (e.target.closest('.wear-row')) e.stopPropagation(); });
@@ -980,7 +963,6 @@ function updatePageLabel() {
 function renderUI() {
   const u = UI[lang];
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
-  $('langBtn').textContent = u.langShort;
   $('langMenu').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   $('u-back').title = u.back; $('u-back').href = 'start.html?lang=' + lang;
   for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','curPageL','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','brief','expJson','impJson','cmPoke','cmWearL','cmMascot','cmPanel']) {
