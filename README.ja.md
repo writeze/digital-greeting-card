@@ -6,6 +6,9 @@
 
 PC やスマートフォンのブラウザでそのままめくれる、3D 飛び出す絵本風のデジタルグリーティングカードです。紙のしなりや光影、折りたたみスマホ型カレンダー、リアルタイム合成の効果音とオルゴール音楽が入っています。
 
+- **オンライン体験（動画視聴＋そのままページをめくれます）**：<https://writeze.github.io/digital-greeting-card/start.html>
+- **デモ動画**：[機能とテンプレート概要（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [記念日フルデモ（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
+
 | 記念日デモ（クリスマス） | 誕生日デモ（トラベル） |
 |---|---|
 | ![記念日デモ](docs/preview-anniversary.jpg) | ![誕生日デモ](docs/preview-birthday.jpg) |
