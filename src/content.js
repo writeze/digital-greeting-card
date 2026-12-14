@@ -50,10 +50,10 @@ export const PPC = 44; // 立体件每厘米多少像素
 
 export const FONT = {
   hand: '"Hand", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", cursive',
-  serif: '"Songti SC", "STSong", "Noto Serif CJK SC", serif',
+  serif: '"Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif',
   serifEn: '"Iowan Old Style", "Baskerville", Georgia, serif',
-  sans: '"PingFang SC", -apple-system, "Helvetica Neue", "Noto Sans CJK SC", sans-serif',
-  mono: '"SF Mono", ui-monospace, Menlo, monospace',
+  sans: '"PingFang SC", -apple-system, "Microsoft YaHei", "Segoe UI", Roboto, "Noto Sans CJK SC", sans-serif',
+  mono: '"SF Mono", ui-monospace, Menlo, Consolas, monospace',
 };
 const INK = '#2b2622', MUTE = '#8b8279', RED = '#d8402e', PAPER = '#f7f2e8', PINK = '#f0a5b3';
 

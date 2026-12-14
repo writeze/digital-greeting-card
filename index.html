@@ -168,7 +168,7 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
   box-shadow: 0 0 0 .5px rgba(60,40,20,.14), 0 6px 18px rgba(60,40,20,.1); display: flex; align-items: center; gap: 6px; opacity: 0; transform: translate(-50%, 6px); transition: opacity .4s, transform .4s, visibility .4s; visibility: hidden; }
 #rot.show { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
 #rot svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 600px) { #bar button { min-width: 44px; padding: 0 10px; } #title { font-size: 18px; } #brand { display: none; } #hint { font-size: 12px; } #hintrow { gap: 8px; padding: 0 10px; } #mic { white-space: nowrap; } }
+@media (max-width: 600px) { #bar { max-width: calc(100vw - 16px); } #bar button { min-width: 38px; padding: 0 7px; } #count { padding: 0 5px; font-size: 13px; } #title { font-size: 18px; } #brand { display: none; } #hint { font-size: 12px; } #hintrow { gap: 8px; padding: 0 10px; } #mic { white-space: nowrap; } }
 /* 手机横着拿：高度很紧，提示挪到左上角标题下面，底下只留按钮条 */
 @media (max-height: 520px) and (min-aspect-ratio: 3/2) {
   #chap, #brand { display: none; } /* 页面上已经有标题了 */

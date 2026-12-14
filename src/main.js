@@ -1671,6 +1671,7 @@ function busyNow() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  if (document.hidden) { last = now; return; }
   const calm = tNow - lastInput > 4 && tNow - busyT > 0.8, gapMin = calm ? (tNow - lastInput > 30 ? 48 : 31) : 14;
   if (now - lastDraw < gapMin) return;
   lastDraw = now;
