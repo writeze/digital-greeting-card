@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>立体小书 · 开源网页贺卡模板</title>
+<title>数字贺卡 · 立体小书</title>
 <style>
 :root { --paper: #fbf6ec; --ink: #2b2622; --mute: #6f655b; --line: #e6dccb; --red: #c8323a; --card: #fffdf8; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
-main { max-width: 880px; margin: 0 auto; padding: 52px 24px 80px; }
-h1 { font: 700 40px/1.2 "Songti SC", "Noto Serif SC", serif; margin: 0 0 12px; }
-h2 { font: 700 22px/1.3 "Songti SC", "Noto Serif SC", serif; margin: 48px 0 16px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.75 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 52px 24px 80px; }
+h1 { font: 700 38px/1.2 "Songti SC", "Noto Serif SC", serif; margin: 0 0 12px; }
+h2 { font: 700 22px/1.3 "Songti SC", "Noto Serif SC", serif; margin: 46px 0 14px; }
 p { margin: 0 0 12px; }
-.lead { color: var(--mute); font-size: 17px; }
+.lead { color: var(--mute); font-size: 17px; max-width: 680px; }
 a { color: var(--red); }
-.caps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 22px 0 12px; }
-.cap { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-.cap b { display: block; font-size: 15px; margin-bottom: 4px; }
-.cap span { color: var(--mute); font-size: 14px; }
-.books { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 24px; }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 22px 0 10px; }
+.mode { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.mode b { display: block; font-size: 16px; margin-bottom: 4px; }
+.mode span { color: var(--mute); font-size: 14px; }
+.books { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px; }
 .book { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; transition: transform .2s ease, box-shadow .2s ease; }
 .book:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(90,60,30,.12); }
 .cover { aspect-ratio: 3 / 4; border-radius: 4px 10px 10px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #e8c672; box-shadow: inset 6px 0 0 rgba(0,0,0,.12); margin-bottom: 14px; }
@@ -44,44 +44,42 @@ footer { margin-top: 56px; color: var(--mute); font-size: 14px; }
 </head>
 <body>
 <main>
-  <h1>立体小书</h1>
-  <p class="lead">一个开源的 3D 网页立体书模板：在电脑或手机浏览器里一页页翻开，带纸艺立体件、折叠屏日历、互动机关和合成八音盒音乐。改字、换图、换主题，就能打包成单个离线 HTML 送给想送的人。</p>
+  <h1>数字贺卡 · 立体小书</h1>
+  <p class="lead">一本可以在电脑和手机浏览器里翻开的 3D 立体书。里面有立起来的纸艺小机关、折叠屏日历、音效和八音盒音乐，改完字和照片可以打包成一个独立的 HTML 文件发给对方。</p>
 
-  <div class="caps">
-    <div class="cap"><b>傻瓜式 & 精挑细选双模式</b><span>既可以 3 分钟只改名字、日期和合照快速打包，也能按风格、照片原素材和交互引导词深度定制专属数字贺卡。</span></div>
-    <div class="cap"><b>六套可换主题</b><span>冬日、圣诞、春、夏、秋、旅行，改一个字段即可切换封面、纸色、飘落物、贴纸与桌面。</span></div>
-    <div class="cap"><b>电脑与手机都能玩</b><span>支持鼠标、触控板与手机真触摸（滑动翻页、双指捏合缩放、按住吹蜡烛、点折叠屏看日历）。</span></div>
-    <div class="cap"><b>单文件离线交付</b><span>打包成一个 HTML 文件，断网也能直接打开，或免费部署到静态托管生成分享链接。</span></div>
+  <div class="modes">
+    <div class="mode"><b>快速套用</b><span>从纪念日或生日里挑一本，改掉名字、日期、照片和几句话，选个喜欢的配色就能打包。</span></div>
+    <div class="mode"><b>按自己想法改</b><span>先定好喜欢的画风和配色，放进自己的照片、聊天截图或宠物立绘，再按需要保留、删掉或加上新互动。</span></div>
   </div>
 
-  <h2>两套开源演示</h2>
+  <h2>先翻翻看（两套演示）</h2>
   <div class="books">
     <div class="book">
       <a href="index.html?book=anniversary" style="text-decoration:none;color:inherit">
         <div class="cover" style="background:#b3262e"><em>Happy Anniversary</em><i style="background:linear-gradient(#22346e,#3b5196)"></i><b>给小满</b></div>
-        <h3>纪念日版 · 圣诞主题</h3>
-        <p>虚构的一周年纪念日模板：折叠屏纪念日历、聊天暗号、合照参数表、一周年发布会、吹蜡烛与原创八音盒。</p>
+        <h3>纪念日 · 圣诞主题</h3>
+        <p>虚构的一周年故事：折叠屏日历倒数、聊天暗号、合照参数表、发布会、吹蜡烛和原创八音盒。</p>
       </a>
       <div class="links">
-        <a href="index.html?book=anniversary">直接打开</a>
-        <a href="index.html?book=anniversary&slots">查看可替换字段 (?slots)</a>
+        <a href="index.html?book=anniversary">打开翻看</a>
+        <a href="index.html?book=anniversary&slots">标出可改字段 (?slots)</a>
       </div>
     </div>
     <div class="book">
       <a href="index.html?book=birthday" style="text-decoration:none;color:inherit">
         <div class="cover" style="background:#2f5d7c"><em>Happy Birthday</em><i style="background:linear-gradient(#e9f4f8,#c4e0ec)"></i><b>给小禾</b></div>
-        <h3>生日快乐版 · 旅行主题</h3>
-        <p>虚构的生日祝福模板：生日倒数日历、异地老梗、合照故事、生日发布会、吹蜡烛许愿与生日歌八音盒。</p>
+        <h3>生日快乐 · 旅行主题</h3>
+        <p>虚构的朋友生日故事：生日日历、共同老梗、合照、生日发布会、吹蜡烛和生日歌八音盒。</p>
       </a>
       <div class="links">
-        <a href="index.html?book=birthday">直接打开</a>
-        <a href="index.html?book=birthday&slots">查看可替换字段 (?slots)</a>
+        <a href="index.html?book=birthday">打开翻看</a>
+        <a href="index.html?book=birthday&slots">标出可改字段 (?slots)</a>
       </div>
     </div>
   </div>
 
-  <h2>换个主题看看</h2>
-  <p>同一套内容可以搭配不同主题。页面结构和互动玩法保持不变，封面、纸色、飘落物、贴纸和桌面跟着一起切换。</p>
+  <h2>换套颜色看看</h2>
+  <p>同一本内容可以换不同主题，封面、纸色、飘落物、贴纸和桌面会跟着一起变。</p>
   <div class="themes">
     <a href="index.html?theme=winter"><span style="background:#f0a5b3"></span>冬日</a>
     <a href="index.html?theme=christmas"><span style="background:#b3262e"></span>圣诞</a>
@@ -91,39 +89,39 @@ footer { margin-top: 56px; color: var(--mute); font-size: 14px; }
     <a href="index.html?theme=travel"><span style="background:#2f5d7c"></span>旅行</a>
   </div>
 
-  <h2>做成你自己的</h2>
+  <h2>怎么做一本自己的</h2>
   <ol>
-    <li>复制 <code>content/anniversary.js</code> 或 <code>content/birthday.js</code>，改成你们的名字、日期和故事。每项后面的注释写了字数上限和替换示例。</li>
-    <li>把合照、人物立绘或自定义手机截图放进 <code>assets/</code>，改内容文件里的路径。</li>
-    <li>在内容文件里修改 <code>theme</code> 字段，挑选喜欢的主题。</li>
-    <li>运行 <code>node tools/bake.mjs</code> 和 <code>node tools/pack.mjs</code>，得到一个可离线打开的单文件 HTML。</li>
+    <li>复制 <code>content/anniversary.js</code> 或 <code>content/birthday.js</code>，改成你们的名字、日期和故事。每项后面的注释标了字数建议。</li>
+    <li>把合照、人物立绘或横屏手机截图放进 <code>assets/</code>，改一下内容文件里的路径。</li>
+    <li>改 <code>theme</code> 挑一套配色，或者照着 <code>themes/index.js</code> 自己写一套。</li>
+    <li>运行 <code>node tools/bake.mjs</code> 和 <code>node tools/pack.mjs</code>，生成一个离线也能打开的 HTML 文件。</li>
   </ol>
-  <p>每一项能替换什么、怎么改，见 <a href="docs/可替换清单.md">docs/可替换清单.md</a>；想找风格参考词、配色方案或免费灵感网站，见 <a href="docs/风格与配色参考.md">docs/风格与配色参考.md</a>。</p>
+  <p>具体能改什么看 <a href="docs/可替换清单.md">docs/可替换清单.md</a>；想挑风格、配色、交互写法或看免费素材网站，见 <a href="docs/风格与配色参考.md">docs/风格与配色参考.md</a>。</p>
 
-  <div class="tip"><b>先打开 ?slots 对照改字</b>网址加 <code>?slots</code>，每段文字会出现蓝色虚线框并标出对应字段名，改配置时不用猜。</div>
-  <div class="tip"><b>折叠屏手机支持日历或真截图</b>在 <code>pages.intro.phone</code> 里改日期会自动画月历和倒数；如果配置了 <code>assets.phone</code>，屏幕会直接显示你的横屏截图。</div>
-  <div class="tip"><b>发给手机看，优先用打包版单文件</b>打包时所有书页已烘焙成贴图，不依赖系统字体，手机打开更快；支持单指滑动翻页、双指缩放与拖动。</div>
-  <div class="tip"><b>吹蜡烛支持麦克风或长按</b>许愿页可以对麦克风吹气；如果没有授权麦克风，直接按住蛋糕一样能吹灭蜡烛。</div>
+  <div class="tip"><b>开着 ?slots 对着改字</b>网址后面加上 <code>?slots</code>，每段文字会出现蓝色虚线框，写着它在配置文件里的字段名。</div>
+  <div class="tip"><b>折叠屏能画日历，也能放真截图</b>填 <code>pages.intro.phone.date</code> 会自动画月历和倒数；填了 <code>assets.phone</code> 就会直接显示你的横屏截图。不需要就设为 <code>null</code>。</div>
+  <div class="tip"><b>发给手机看，用打包后的单文件</b>打包时会把所有书页转成图，不依赖系统字体，手机打开更快；支持单指左滑翻页、双指捏合放大和拖动。</div>
+  <div class="tip"><b>吹蜡烛可以吹麦克风，也能长按</b>浏览器没给麦克风权限时，按住蛋糕一样能把蜡烛吹灭。</div>
 
-  <h2>免费放到网上</h2>
+  <h2>放到网上分享</h2>
   <table>
     <tr><th>托管</th><th>怎么放</th></tr>
-    <tr><td>GitHub Pages</td><td>仓库设置里打开 Pages。可以直接用整个目录，也可以只放打包好的文件并改名为 <code>index.html</code>。</td></tr>
-    <tr><td>Cloudflare Pages</td><td>新建项目，选「直接上传」，上传打包好的 HTML 文件。</td></tr>
-    <tr><td>Netlify</td><td>把放着这个文件的文件夹，拖到 Netlify 网页上的 Drop 区域。</td></tr>
+    <tr><td>GitHub Pages</td><td>在仓库设置里打开 Pages。可以直接发布整个目录，也可以只上传打包好的文件并改名成 <code>index.html</code>。</td></tr>
+    <tr><td>Cloudflare Pages</td><td>新建项目选「直接上传」，把打包好的 HTML 传上去。</td></tr>
+    <tr><td>Netlify</td><td>把放着这个文件的文件夹拖到 Netlify 网页的 Drop 区域。</td></tr>
     <tr><td>Vercel</td><td>用 <code>vercel</code> 命令行部署这个文件夹。</td></tr>
   </table>
-  <p style="margin-top:10px;color:var(--mute);font-size:14px">免费额度和使用条款以各家官网为准。不想放到网上，也可以直接把单个 HTML 文件发给对方用浏览器打开。</p>
+  <p style="margin-top:10px;color:var(--mute);font-size:14px">不想托管的话，也可以直接把单个 HTML 文件发给对方，用浏览器打开。</p>
 
-  <h2>用到的东西</h2>
+  <h2>用到的开源与公共素材</h2>
   <table>
     <tr><th>名字</th><th>用在哪</th></tr>
-    <tr><td><a href="https://threejs.org/">three.js</a></td><td>翻页、立体件、光影。MIT 许可。</td></tr>
-    <tr><td><a href="https://github.com/lxgw/LxgwWenKai">霞鹜文楷</a></td><td>推荐的手写字体，OFL 许可。仓库里没带，下载后放到 <code>fonts/hand.woff2</code>。</td></tr>
-    <tr><td><a href="https://stocksnap.io/">StockSnap</a></td><td>蛋糕、礼物、气球、彩球的照片，CC0。</td></tr>
+    <tr><td><a href="https://threejs.org/">three.js</a></td><td>翻页、立体件、光影（MIT）。</td></tr>
+    <tr><td><a href="https://github.com/lxgw/LxgwWenKai">霞鹜文楷</a></td><td>推荐的手写字体（OFL）。仓库里没带，下载后放到 <code>fonts/hand.woff2</code>。</td></tr>
+    <tr><td><a href="https://stocksnap.io/">StockSnap</a></td><td>蛋糕、礼物、气球、彩球的照片（CC0）。</td></tr>
   </table>
 
-  <footer>代码与内置纸偶模板人物采用 MIT 许可。素材来源与许可见 NOTICE-ASSETS.md。Clawd 是 Anthropic 的形象，本项目是非官方个人作品。</footer>
+  <footer>代码、占位人物与占位合照采用 MIT 许可。其余素材说明见 NOTICE-ASSETS.md。Clawd 是 Anthropic 的形象，本项目为非官方个人作品。</footer>
 </main>
 </body>
 </html>

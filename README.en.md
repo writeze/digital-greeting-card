@@ -4,67 +4,63 @@
   <a href="README.md">简体中文</a> · <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
 </p>
 
-An open-source **3D interactive pop-up book digital greeting card** template for desktop and mobile browsers. Turn pages with realistic paper physics, pop-up mechanics, dynamic lighting, a tent-folding calendar phone, and real-time synthesized Web Audio sound effects & music-box melodies.
+An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and Web Audio sound effects & music-box tunes synthesized on the fly.
 
-| Anniversary Template (Christmas Theme) | Birthday Template (Travel Theme) |
+| Anniversary Demo (Christmas Theme) | Birthday Demo (Travel Theme) |
 |---|---|
-| ![Anniversary Preview](docs/preview-anniversary.jpg) | ![Birthday Preview](docs/preview-birthday.jpg) |
+| ![Anniversary Demo](docs/preview-anniversary.jpg) | ![Birthday Demo](docs/preview-birthday.jpg) |
 
 ## What It Is
 
-A pure front-end digital greeting card built with a clean three-layer separation (**Engine + Themes + Content**):
+A front-end web card template split cleanly into three layers (**Engine + Themes + Content**):
 
-- **Zero 3D boilerplate**: Page-turn physics, curved paper sheets, pop-up hinges, desk lighting, mouse/trackpad/touch gestures, and Web Audio synthesis are all built into `src/`.
-- **Edit one config file to make a new book**: Names, stories, photos, character illustrations, foldable calendar date, color theme, and finale music-box tune all live in a single content module.
-- **Single-file offline HTML export**: Bake and pack everything into one self-contained ~8 MB `.html` file—no external fonts or audio dependencies, opens offline on both desktop and mobile browsers.
+- **No 3D setup needed**: Curved pages, pop-up hinges, desk lighting, mouse/trackpad/touch gestures, and Web Audio synthesis are all built into `src/`.
+- **Edit one file for your story**: Names, text, photos, character cutouts, foldable calendar date, color theme, and finale tune all live in `content/*.js`.
+- **Single-file offline HTML export**: Pack everything into one ~8 MB `.html` file with zero external font or audio dependencies. Send the file directly or host it on any static site.
 
-## What You Can Build
+## What You Can Make
 
-- **Anniversary Card** (`content/anniversary.js`): Foldable anniversary calendar with live countdown, 8-bit chat meme, Polaroid & spec sheet, keynote slides with interactive water droplets, blow-out birthday/anniversary candles, confetti gift box, and an original music-box tune.
-- **Birthday Card** (`content/birthday.js`): Ready-to-use birthday story template with birthday countdown calendar, inside-joke interaction, microphone/long-press candle blowing, and synthesized *Happy Birthday* music box.
-- **Any Personal Digital Keepsake**: Easily adapt themes, characters, and interactions for graduation, New Year, travel logs, or mini portfolios.
+- **Anniversary Card** (`content/anniversary.js`): Foldable calendar with live countdown, 8-bit chat gag, Polaroid & spec sheet, keynote slides with water droplets, blow-out candles, gift confetti, and an original music-box tune.
+- **Birthday Card** (`content/birthday.js`): Birthday countdown calendar, inside-joke interaction, microphone or press-and-hold candle blowing, and synthesized *Happy Birthday* music box.
+- **Other Keepsakes**: Graduation books, New Year cards, travel recaps, or mini portfolios.
 
-Both built-in demos use **completely fictional stories** and **original storybook-style placeholder characters** with zero personal data.
+Both demos use fictional stories and original illustrated placeholder characters, with zero personal data.
 
-## Two Ways to Build: Quick-Start vs. Bespoke Customization
+## Two Ways to Use It: Quick Path or Custom Build
 
-The built-in storybook characters, themes, and 9 interactive spreads work great out of the box—or as a springboard for your own creation:
+- **Quick Path**: Pick Anniversary or Birthday, swap the name, date, 1 photo, a few lines, and a built-in theme, then pack and send.
+- **Custom Build**: Start from the style and palette you like (picture-book, pixel art, ink sketch, film Polaroid, papercraft, neon, minimal washi, comic), bring in real photos, phone screenshots, or character/pet cutouts, and keep, remove, or add interactions (such as shake-to-snow, envelope letter + keepsake download, multi-photo Polaroids, or voice clips).
 
-- **Quick-Start (3-Minute Express Mode)**: Pick either Anniversary or Birthday, swap just 5 fields (name, date, 1 photo, a few lines, and 1 built-in theme), and pack into an offline HTML right away.
-- **Bespoke Mode (Style, Real Photos & Custom Interactions)**: Pick a tailored visual style & color palette (gouache, pixel art, ink sketch, film Polaroid, papercraft, neon, minimal washi, pop comic), drop in your real photos, phone screenshots, or character/pet cutouts, and toggle or extend interactions freely (e.g., shake-to-snow bell, envelope letter + keepsake card download, multi-photo Polaroid wall, voice clip easter eggs).
+If you build with an AI coding assistant, have it read [AGENTS.md](AGENTS.md) first—it will ask whether you want the quick path or a custom build and suggest 2–3 fitting directions. Style keywords, color palettes, interaction prompts, and reference sites are in [docs/风格与配色参考.md](docs/风格与配色参考.md).
 
-Using an AI coding assistant? Point it to [AGENTS.md](AGENTS.md) first—it will ask whether you want Quick-Start or Bespoke mode and recommend 2–3 curated style & interaction pairings by occasion. Full style keywords, 10 palettes, interaction prompt guides, photo tips, and curated design websites are in [docs/风格与配色参考.md](docs/风格与配色参考.md).
+## What You Can Change
 
-## What Can Be Customized
-
-| Layer | Where to Edit | Examples |
+| Part | Where | Options |
 |---|---|---|
-| **Copy & Story** | `content/*.js` | Foil cover text, intro note, chat bubbles, photo specs, 7 keynote slides, wish text, back cover & mascot lines |
-| **Photos & Characters** | `assets/` + `content/*.js` | Swap couple/friend photo, presenter cutout, 4-pose wisher cutout; cover circle supports 2 characters, 1 character, or photo |
-| **Foldable Phone** | `pages.intro.phone` / `assets.phone` | Auto-rendered monthly calendar with red circle & live countdown, or your own landscape screenshot (tap to zoom) |
-| **Themes** | `theme` / `themes/index.js` | 6 built-in themes: `christmas`, `travel`, `winter`, `spring`, `summer`, `autumn` (cover cloth, paper colors, falling particles, stickers, desk & bunting) |
-| **Audio & Tunes** | `pages.finale.tune` / `src/play.js` | Real-time Web Audio BGM, 8-bit chiptune, laugh synth & music box (`anniversary` original / `birthday` / custom melody) |
-| **Gestures & Mobile** | `src/main.js` | Desktop mouse & trackpad gestures + mobile single-finger swipe, two-finger pinch zoom & pan, mic blow or press-and-hold fallback |
+| **Text & Story** | `content/*.js` | Foil cover text, intro note, chat lines, photo specs, 7 keynote slides, wish text, back cover & mascot lines |
+| **Photos & Characters** | `assets/` + `content/*.js` | Couple/friend photo, presenter cutout, 4-pose wisher cutout; cover circle supports 2 characters, 1 character, or a photo |
+| **Foldable Phone** | `pages.intro.phone` / `assets.phone` | Auto-drawn monthly calendar & countdown, or your own landscape screenshot (tap to zoom); set `null` to hide |
+| **Themes** | `theme` / `themes/index.js` | 6 built-in themes (`christmas`, `travel`, `winter`, `spring`, `summer`, `autumn`), or copy one to make your own |
+| **Audio & Tunes** | `pages.finale.tune` / `src/play.js` | Synthesized BGM, 8-bit chiptune, laugh SFX & music box (`anniversary` / `birthday` / custom melody) |
+| **Gestures & Mobile** | `src/main.js` | Mouse & trackpad on desktop; single-finger swipe, pinch zoom & pan on phones. Details in [docs/可替换清单.md](docs/可替换清单.md) |
 
-![Mobile Portrait Preview](docs/preview-mobile.jpg)
+![Mobile Portrait Demo](docs/preview-mobile.jpg)
 
 ## Local Preview
 
-Requirements: Python 3 (local preview), Node.js 18+, and Chrome (for baking).
+Requires Python 3 (preview), Node.js 18+, and Chrome (packing).
 
 ```bash
 python3 tools/serve.py . 8791
 ```
 
-Open <http://localhost:8791/start.html> for the showcase index, or <http://localhost:8791/> to flip the book directly. Supported query parameters:
+Open <http://localhost:8791/start.html> or <http://localhost:8791/>. Useful query params:
 
-- `?book=anniversary` or `?book=birthday` — switch template
-- `?theme=spring` — preview any theme (`winter`, `christmas`, `spring`, `summer`, `autumn`, `travel`)
-- `?slots` — highlight every editable text field with its config key
+- `?book=anniversary` or `?book=birthday`
+- `?theme=spring` (`winter`, `christmas`, `spring`, `summer`, `autumn`, `travel`)
+- `?slots` — marks every editable text slot with its config key
 
-Example: <http://localhost:8791/?book=birthday&theme=summer&slots>
-
-## Pack into a Single Offline HTML
+## Pack into One Offline HTML
 
 ```bash
 npm install
@@ -72,8 +68,8 @@ node tools/bake.mjs --book=anniversary
 node tools/pack.mjs --book=anniversary
 ```
 
-Outputs `build/anniversary.html` (use `--book=birthday` for the birthday edition, or `npm run build` for both). Share the file directly or host it for free on GitHub Pages, Cloudflare Pages, Netlify, or Vercel.
+Outputs `build/anniversary.html` (or `--book=birthday`, or `npm run build` for both). Share directly or host free on GitHub Pages, Cloudflare Pages, Netlify, or Vercel.
 
 ## License
 
-Code and built-in placeholder character/photo art are licensed under MIT ([LICENSE](LICENSE)). See [NOTICE-ASSETS.md](NOTICE-ASSETS.md) for third-party libraries and CC0 prop credits.
+Code and built-in placeholder art are MIT licensed ([LICENSE](LICENSE)). Third-party libraries and CC0 prop credits are in [NOTICE-ASSETS.md](NOTICE-ASSETS.md).
