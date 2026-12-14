@@ -28,18 +28,33 @@ const $ = (s) => document.querySelector(s);
 // ------------------------------------------------------------------ 资源
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 const ASSET = window.__ASSETS || { photo: B.assets.photo, phone: B.assets.phone };
-const IMG = {}, breathe = () => new Promise((r) => setTimeout(r, 0)); // 让出一下主线程，加载动画不停
+const IMG = {};
+// 让出主线程并允许浏览器完成一帧重绘，避免加载动画卡死（烘焙/虚拟时钟模式下直接跳过）
+const breathe = () => (Q.has('bake') || window.__virt?.on ? Promise.resolve() : new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
+function setProg(pct, text) {
+  const bar = $('#prog i'), p = $('#loading p');
+  if (bar) bar.style.width = clamp(pct, 4, 100) + '%';
+  if (p && text) p.textContent = text;
+}
 function bytes(u) { const b = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; }
 async function loadAll() {
+  setProg(10, '正在加载素材……');
   // 打包版：页面、立体件、气泡都已经画成图片。这里只登记，用到哪张再解码哪张
   if (window.__BAKED_SRC) { for (const [k, o] of Object.entries(window.__BAKED_SRC)) window.__BAKED[k] = { baked: true, key: k, width: o.w, height: o.h, src: o.s, mask: o.m, loops: o.o, texs: [], sp: 99 }; if (ASSET.phone) IMG.phone = await loadImg(ASSET.phone); return; } // 手机亮屏有倒数，要现画
   if (!window.__BAKED) {
-    // 手写体：放了 fonts/hand.woff2 就用它（建议霞鹜文楷，OFL 授权），没放就用系统楷体
-    try { const hand = new FontFace('Hand', 'url(fonts/hand.woff2)'); await hand.load(); document.fonts.add(hand); } catch (e) { /* 没有字体文件 */ }
+    // 并行加载自定义手写体（450ms 超时兜底，避免缺省 fonts/hand.woff2 的 404 阻塞图片下载）
+    const handJob = (async () => { try { const hand = new FontFace('Hand', 'url(fonts/hand.woff2)'); await Promise.race([hand.load(), new Promise((_, rej) => setTimeout(rej, 450))]); document.fonts.add(hand); } catch (e) { /* 用系统楷体 */ } })();
     await Promise.all(['700 40px "Songti SC"', '600 40px "Songti SC"', 'italic 400 40px "Iowan Old Style"', '400 30px "PingFang SC"', '600 30px "PingFang SC"', '400 40px "Kaiti SC"'].map((f) => document.fonts.load(f).catch(() => 0)));
     const pics = { photo: ASSET.photo, phone: ASSET.phone, presenter: B.assets.presenter, cake: 'assets/props/cake.webp', gift: 'assets/props/gift.webp', balloonP: 'assets/props/balloon_pink.webp', balloonR: 'assets/props/balloon_red.webp', baubles: 'assets/props/baubles.webp' };
-    await Promise.all(Object.entries(pics).map(async ([k, src]) => { if (src) IMG[k] = await loadImg(src); }));
-    if (B.assets.wisher) { IMG.wisher = {}; await Promise.all(Object.entries(B.assets.wisher).map(async ([k, src]) => { IMG.wisher[k] = await loadImg(src); })); }
+    const wishEntries = B.assets.wisher ? Object.entries(B.assets.wisher) : [];
+    const total = Object.values(pics).filter(Boolean).length + wishEntries.length;
+    let done = 0; const bump = () => { done++; setProg(10 + Math.round(done / Math.max(1, total) * 22)); };
+    if (B.assets.wisher) IMG.wisher = {};
+    await Promise.all([
+      handJob,
+      ...Object.entries(pics).map(async ([k, src]) => { if (src) { IMG[k] = await loadImg(src); bump(); } }),
+      ...wishEntries.map(async ([k, src]) => { IMG.wisher[k] = await loadImg(src); bump(); }),
+    ]);
   }
 }
 // 图片在后台线程解码（createImageBitmap），不占主线程。先试一下这个浏览器的上下翻转对不对，不对就用普通图片
@@ -62,11 +77,19 @@ function upload(h) {
 }
 const want = (h) => h.img || h.p || (h.p = h.src ? decode(h).then((b) => { h.img = b; }) : null); // 开始解码
 // 没传完的图：离正在看的那一页越近越先传，每帧最多传一张，所以翻页不会被打断
-const TODO = new Set(); let todoBusy = 0;
+const TODO = new Set(), GPU_Q = new Set(); let todoBusy = 0;
 function feed() {
-  if (!TODO.size) return; const order = [...TODO].sort((a, b) => Math.abs(a.sp - nTurned) - Math.abs(b.sp - nTurned));
-  let up = false; for (const h of order) { if (h.img && !up) { up = true; TODO.delete(h); upload(h); break; } }
-  for (const h of order) { if (todoBusy >= 4) break; if (!h.img && !h.p) { todoBusy++; want(h).then(() => { todoBusy--; }); } }
+  if (TODO.size) {
+    const order = [...TODO].sort((a, b) => Math.abs(a.sp - nTurned) - Math.abs(b.sp - nTurned));
+    let up = false; for (const h of order) { if (h.img && !up) { up = true; TODO.delete(h); upload(h); break; } }
+    for (const h of order) { if (todoBusy >= 4) break; if (!h.img && !h.p) { todoBusy++; want(h).then(() => { todoBusy--; }); } }
+    return;
+  }
+  if (GPU_Q.size) {
+    let best = null, bd = 1e9;
+    for (const item of GPU_Q) { const d = Math.abs(item.sp - nTurned); if (d < bd) { bd = d; best = item; } }
+    if (best) { GPU_Q.delete(best); renderer.initTexture(best.t); }
+  }
 }
 
 // ------------------------------------------------------------------ 渲染器、灯光
@@ -153,7 +176,8 @@ diffuseColor *= sampledDiffuseColor;`);
 function texOf(img, mirror = false, sp = 99) {
   const t = new THREE.Texture(img.baked ? undefined : img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANI; t.userData.w = img.width; t.userData.h = img.height;
   if (mirror) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }
-  if (img.baked) { img.texs.push(t); img.sp = Math.min(img.sp, sp); if (img.img && img.done) { t.image = img.img; t.flipY = !bitmapOK; t.needsUpdate = true; } else TODO.add(img); } else t.needsUpdate = true;
+  if (img.baked) { img.texs.push(t); img.sp = Math.min(img.sp, sp); if (img.img && img.done) { t.image = img.img; t.flipY = !bitmapOK; t.needsUpdate = true; } else TODO.add(img); }
+  else { t.needsUpdate = true; GPU_Q.add({ t, sp }); }
   return t;
 }
 // 书壳：粉色布面裱在硬纸板上。板子外侧两个角是圆角，边上有一圈小倒角
@@ -1629,30 +1653,44 @@ function frame(now) {
 export const started = (async function start() {
   resize();
   await loadAll();
-  for (let i = 0; i < N; i++) { leaves.push(new Leaf(i)); if (i % 3 === 2) await breathe(); }
-  for (const spec of C.buildPieces(IMG)) { const p = new Piece(spec); pieces.push(p); pieceById[spec.id] = p; if (pieces.length % 5 === 0) await breathe(); }
+  setProg(34, '正在装订书页……');
+  for (let i = 0; i < N; i++) { leaves.push(new Leaf(i)); setProg(34 + Math.round((i + 1) / N * 24)); await breathe(); }
+  setProg(58, '正在准备立体件……');
+  const pieceSpecs = await C.buildPiecesAsync(IMG, async (k) => { setProg(58 + Math.min(18, Math.round(k * 0.85))); await breathe(); });
+  for (let i = 0; i < pieceSpecs.length; i++) {
+    const spec = pieceSpecs[i], p = new Piece(spec); pieces.push(p); pieceById[spec.id] = p;
+    setProg(76 + Math.round((i + 1) / Math.max(1, pieceSpecs.length) * 12));
+    await breathe();
+  }
+  setProg(89, '正在摆放细节……');
   for (const d of C.buildDecals()) makeDecal(d);
+  await breathe();
   for (const d of C.buildStuck(IMG)) makeStuck(d);
+  await breathe();
   ribbonInit();
   const mon = pieceById.monitor, S = C.MONITOR_SCREEN, cw = mon.spec.wcm - mon.spec.padcm * 2;
   scr.mesh = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.h), new THREE.MeshBasicMaterial({ map: scr.tex, toneMapped: false }));
   scr.mesh.position.set(S.x0 + S.w / 2 - cw / 2, mon.hC - S.y0 - S.h / 2, 0.012); mon.hinge.add(scr.mesh);
   { const kp = pieceById.keynote, K = C.KEYNOTE; kn.mesh = new THREE.Mesh(new THREE.PlaneGeometry(K.sx, K.sy), new THREE.MeshBasicMaterial({ map: kn.tex, toneMapped: false })); kn.mesh.position.set(0, kp.hC - (K.h - K.sy) / 2 - K.sy / 2, 0.012); kp.hinge.add(kn.mesh); keynoteDraw(); }
   tray = buildTray({ root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick: (v) => sfx.flap({ size: v, up: false }) });
+  await breathe();
   liquid = buildLiquid({ root, leaves, spreadPhi, leafPoint, pageTex: leaves[SP.launch - 1].meshes[1].material.map, pageTexR: leaves[SP.launch].meshes[0].material.map });
   flameInit(pieceById.cake); buddyInit();
+  await breathe();
   const n0 = parseInt(Q.get('n') || '0', 10); jumpTo(n0, true);
   if (Q.has('yaw')) cam.yaw = cam.cur.yaw = parseFloat(Q.get('yaw')); if (Q.has('pitch')) cam.pitch = cam.cur.pitch = parseFloat(Q.get('pitch'));
   layout(); desk.settle(n0 === 0 ? -1 : n0 === N ? 1 : 0); desk.mood(n0, 1, true); moodN = n0; desk.light(hemi, sun); onSpread(nTurned); { const sp = SPOTS[nTurned]; bud.spot = nTurned; bud.hopAt = -1; bud.p.set(sp[0], surfaceY(sp[0], sp[1]), sp[1]); }
   cam.cur.tx = cam.tx = nTurned === 0 ? W / 2 : nTurned === N ? -W / 2 : 0; ui.shift = (ui.top - ui.bot) / 2; cam.cur.dist = fitDist();
-  // 先把这一页要用的图解码、上传好，其余的进去以后一帧一张慢慢传
-  await testBitmap(); { const now = [...TODO].filter((h) => h.sp === n0 || (n0 === 0 && h.sp === 1 && /^face/.test(h.key))); await Promise.all(now.map(want)); for (const h of now) { TODO.delete(h); upload(h); await breathe(); } }
+  setProg(95, '准备翻开……');
+  // 先只上传当前这一页（以及下一页）要用的图，其余的进书以后每帧上传一张，避免首次打开卡死
+  await testBitmap();
+  { const now = [...TODO].filter((h) => h.sp === n0 || (n0 === 0 && h.sp === 1 && /^face/.test(h.key))); await Promise.all(now.map(want)); for (const h of now) { TODO.delete(h); upload(h); await breathe(); } }
+  { const nowGpu = [...GPU_Q].filter((x) => Math.abs(x.sp - n0) <= 1); for (const item of nowGpu) { GPU_Q.delete(item); renderer.initTexture(item.t); await breathe(); } }
   if (!Q.has('nopre')) {
-    if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); // 材质在后台编译
-    // 所有东西都先在角落里画一遍：第一次画才有的开销都留在这里
-    const hid = [], cul = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } });
-    renderer.setViewport(0, 0, 2, 2); renderer.render(scene, camera); hid.forEach((o) => { o.visible = false; }); cul.forEach((o) => { o.frustumCulled = true; }); resize();
+    if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); // 只编译当前可见材质，不一次性强行上传全书隐藏贴图
+    renderer.setViewport(0, 0, 2, 2); renderer.render(scene, camera); resize();
   }
+  setProg(100, '准备好了');
   try { sfx.warm(); } catch (e) { /* 等第一次点击再说 */ } // 声音设备先准备好，第一次点击就不卡
   for (let s = 0; s <= N; s++) reveal[s].value = s === n0 ? 1 : 0;
   if (n0) { for (const p of pieces) if (p.spread === n0 && p.trig) p.u = 1; }

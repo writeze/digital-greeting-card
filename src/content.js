@@ -825,6 +825,56 @@ export function phoneShot(shot) {
   g.save(); rr(g, 0, 0, 1500, 900, 54); g.clip(); phoneScreen(g, 0, 0, 1500, 900, P, shot); g.restore(); return c;
 }
 
+// 立体件清单（分步异步版）：每画完一件就让出主线程，在线未烘焙模式下不会卡死页面
+export async function buildPiecesAsync(img, step = null) {
+  const P = [], y = async () => { if (step) await step(P.length); };
+  const add = async (o) => { P.push(o); await y(); return o; };
+  await add({ id: 'monitor', face: 4, x: 9.6, z: 17.2, ...pieceArt('monitor', 11, 9.6, drawMonitor), struts: [-3, 3], action: 'beat', screen: true });
+  const bc = [['#ffffff', '#1d2c66', 'l'], ['#f29bb0', '#2b2622', 'r'], ['#9fd3ff', '#1d2c66', 'l']];
+  const bp = [[3.2, 10.6, 4.2], [15.6, 11.6, 5.6], [16.0, 21.8, 2.6]];
+  for (let i = 0; i < COPY.bubbles.length; i++) { const t = COPY.bubbles[i], [c, tc, tail] = bc[i], [x, z, stem] = bp[i]; await add({ id: 'bub' + i, face: 4, x, z, ...pieceArt('bub' + i, bubbleWidth(t), 1.7 + stem, bubbleDraw(t, c, tc, stem, tail)), struts: [0], delay: 0.3 + i * 0.12, action: i === 2 ? 'laugh' : undefined }); }
+  const hw = 10.4, hh = hw * 1.2;
+  await add({ id: 'photo', face: 8, x: 9.8, z: 21.0, ...pieceArt('photo', hw, hh, (g, w, h) => polaroidDraw(g, w, h, img.photo), { border: 8 }), struts: [-3.5, 3.5], action: 'photo', delay: 0.05 });
+  await add({ id: 'snow1', face: 8, x: 3.2, z: 12.0, ...pieceArt('snow1', 3.2, 6.5, drawSnowflake), struts: [0], delay: 0.35 });
+  await add({ id: 'snow2', face: 8, x: 16.4, z: 14.0, ...pieceArt('snow2', 2.4, 5.0, drawSnowflake), struts: [0], delay: 0.45 });
+  const pic = (key) => (g, w, h) => g.drawImage(img[key], 0, 0, w, h);
+  const cw = 11.2;
+  await add({ id: 'cake', face: 12, x: 9.0, z: 20.4, ...pieceArt('cake', cw, cw * PIC.cake[1] / PIC.cake[0], pic('cake'), { border: 9 }), struts: [-3, 3], delay: 0.05, action: 'candle', wicks: CAKE_WICKS });
+  const pw = 6.4, ph = pw * PIC.balloonP[1] / PIC.balloonP[0];
+  await add({ id: 'balloonP', face: 13, x: 5.4, z: 11.6, ...pieceArt('balloonP', pw, ph, (g, w, h) => { stringTo(g, w * 0.5, h * 0.62, w * 0.5, h); g.drawImage(img.balloonP, 0, 0, w, h); }, { border: 7 }), struts: [], delay: 0.1, action: 'pop', sway: 0.9 });
+  const rw = 6.0, rh = rw * PIC.balloonR[1] / PIC.balloonR[0], rTot = rh + 4.2;
+  await add({ id: 'balloonR', face: 13, x: 13.0, z: 10.0, ...pieceArt('balloonR', rw, rTot, (g, w, h) => { const ih = rh * PPC; stringTo(g, w * 0.347, ih * 0.835, w * 0.5, h); g.drawImage(img.balloonR, 0, 0, w, ih); }, { border: 7 }), struts: [], delay: 0.25, action: 'pop', sway: 1.2 });
+  const gw = 7.6;
+  await add({ id: 'gift', face: 14, x: 12.8, z: 16.2, ...pieceArt('gift', gw, gw * PIC.gift[1] / PIC.gift[0], pic('gift'), { border: 9 }), struts: [-2, 2], delay: 0.15, action: 'burst' });
+  const bw = 5.6;
+  await add({ id: 'baubles', face: 14, x: 5.0, z: 15.4, ...pieceArt('baubles', bw, bw * PIC.baubles[1] / PIC.baubles[0], pic('baubles'), { border: 8 }), struts: [0], delay: 0.3, action: 'jingle' });
+  const lw = 11.6; const A = pieceArt('faceA', lw, lw, (g, w, h) => drawLaugh(g, w, h, 0), { border: 10 }); await y();
+  const B = pieceArt('faceB', lw, lw, (g, w, h) => drawLaugh(g, w, h, 1), { border: 10 });
+  await add({ id: 'face', face: 6, x: 9.5, z: 16.4, ...A, alt: B.front, struts: [-3, 3], action: 'laugh', delay: 0.05 });
+  for (const [i, [t, c, tc, x, z, stem, tail]] of [['哈哈', '#ffffff', INK, 2.6, 12.2, 5.0, 'r'], ['哈', '#d8402e', '#ffffff', 16.4, 13.2, 6.4, 'l'], ['哈哈哈', '#ffffff', INK, 15.4, 22.2, 2.4, 'l']].entries()) {
+    await add({ id: 'hab' + i, face: 6, x, z, ...pieceArt('hab' + i, bubbleWidth(t), 1.7 + stem, bubbleDraw(t, c, tc, stem, tail)), struts: [0], delay: 0.3 + i * 0.12, action: 'laugh' });
+  }
+  await add({ id: 'keynote', face: 10, x: 11.0, z: 10.8, ...pieceArt('keynote', KEYNOTE.w, KEYNOTE.h, drawKeynote), struts: [-4, 4], action: 'slide', delay: 0.05 });
+  if (COPY.phone) {
+    const P2 = COPY.phone, A2 = phoneArts(P2, img.phone), fw = P2.w || 9.2, fh = fw * 0.6;
+    await add({ id: 'phone', face: 2, x: P2.x || 6.0, z: P2.z || 24.2, front: A2.off, back: A2.off, alt: A2.on, wcm: fw, hcm: fh, padcm: 0, phone: { T: 0.24, lean: 0.4, dot: A2.dot }, struts: [], yaw: 0.14, action: 'phone', delay: 0.15 });
+  }
+  const PERSON_CM = 13.0;
+  const DIMS = (typeof window !== 'undefined' && window.__DIMS) || {}, dim = (im, key) => (im ? [im.width, im.height] : DIMS[key]);
+  const pd = dim(img.presenter, 'presenter');
+  if (pd) {
+    const kh = PERSON_CM, kw = kh * pd[0] / pd[1];
+    await add({ id: 'presenter', face: 10, x: 3.0, z: 18.4, ...pieceArt('presenter', kw, kh, (g, w, h) => g.drawImage(img.presenter, 0, 0, w, h), { border: 9 }), struts: [-0.9, 0.9], action: 'slide', delay: 0.25 });
+  }
+  const wd = dim(img.wisher && img.wisher.stand, 'wisher');
+  if (wd) {
+    const W = img.wisher || {}, wh = PERSON_CM * 0.93, ww = wh * wd[0] / wd[1], poses = {};
+    for (const k of ['stand', 'wish', 'happy', 'wave']) { if (W[k] || DIMS.wisher) { poses[k] = pieceArt('wisher_' + k, ww, wh, (g, w, h) => g.drawImage(W[k], 0, 0, w, h), { border: 9 }).front; await y(); } }
+    await add({ id: 'wisher', face: 12, x: 16.0, z: 18.6, ...pieceArt('wisher_stand', ww, wh, (g, w, h) => g.drawImage(W.stand, 0, 0, w, h), { border: 9 }), poses, struts: [-1, 1], action: 'wave', delay: 0.2 });
+  }
+  return P;
+}
+
 // 立体件清单。face：贴在哪一面；x：中心离这一面左边多少厘米；z：底边离这一面上边多少厘米（立起来前朝上边倒）
 export function buildPieces(img) {
   const P = [];

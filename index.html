@@ -113,6 +113,8 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
 #cov b { font: italic 600 calc(var(--cw) * .16) / 1 "Iowan Old Style", "Palatino", Georgia, serif; }
 #cov span { margin-top: .8em; font: 600 calc(var(--cw) * .027) "Iowan Old Style", Georgia, serif; letter-spacing: .32em; }
 #loading p { position: absolute; left: 0; right: 0; top: calc(46% + var(--cw) * .69 + 18px); margin: 0; text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--ink-on); }
+#prog { position: absolute; left: 50%; top: calc(46% + var(--cw) * .69 + 46px); width: min(180px, 46vw); height: 3px; transform: translateX(-50%); border-radius: 99px; background: rgba(59,43,29,.16); overflow: hidden; }
+#prog i { display: block; width: 6%; height: 100%; border-radius: 99px; background: var(--red-on); transition: width .22s ease; }
 /* 书还没准备好的时候，按钮先不出来 */
 #bar, #chap, #hintrow { opacity: 0; } .ready #bar, .ready #chap, .ready #hintrow { opacity: 1; transition: opacity .5s .5s; }
 /* 画不了 3D 的时候：一页一页的图 */
@@ -182,7 +184,7 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
   s += '<path d="' + g + '" stroke="#563818" stroke-opacity=".2" fill="none"/>';
   function rz(x) { var u = ((((x + 10.5) % 21) + 21) % 21) / 21; return -D / 2 - 7.8 + 3.4 * (1 - Math.pow(2 * u - 1, 2)) - Math.abs(x) * 0.03; }
   for (x = -60; x < 60; x += 4.05) { var z = rz(x), a = Math.atan2(rz(x + 0.5) - z, 0.5), ca = Math.cos(a), sa = Math.sin(a); s += poly([P(x - 1.75 * ca, 0.2, z - 1.75 * sa), P(x + 1.75 * ca, 0.2, z + 1.75 * sa), P(x - 4.2 * sa, 0.5, z + 4.2 * ca)], 0.16); }
-  el.className = 'js'; el.innerHTML = '<svg>' + s + '</svg>' + el.innerHTML + '<p>正在装订……</p>';
+  el.className = 'js'; el.innerHTML = '<svg>' + s + '</svg>' + el.innerHTML + '<p>正在装订……</p><div id="prog"><i></i></div>';
 })();
 </script>
 <script>
