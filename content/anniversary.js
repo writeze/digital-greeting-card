@@ -29,6 +29,7 @@ export default {
 
   // 图片。照片换成你们的（3:4 竖图，1200×1600 左右）；人物是透明底的 PNG/WebP，脚底贴着图的下边
   assets: {
+    // handFont: 'fonts/hand.woff2', // 可选手写体：下载霞鹜文楷（OFL）转成 WOFF2 放到这个路径，再去掉这一行开头的 //
     photo: 'assets/demo/photo.jpg',
     presenter: 'assets/characters/boy.webp', // 发布会上站在大屏幕旁边的人（默认是通用纸偶男生，可换成你们自己的立绘）
     // 许愿页站在蛋糕旁边的人：平时 / 吹蜡烛时闭眼 / 吹灭后笑 / 被点到时挥手。几张要一样大、脚底对齐；只有一张就都填同一张

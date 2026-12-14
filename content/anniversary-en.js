@@ -18,6 +18,7 @@ export default {
   barcode: 'MAYA · DAY 365 · VOL.1',
 
   assets: {
+    // handFont: 'fonts/hand.woff2', // Optional handwriting font (e.g. LXGW WenKai, OFL). Put the file there, then uncomment this line
     photo: 'assets/demo/photo.jpg',
     presenter: 'assets/characters/boy.webp',
     wisher: {

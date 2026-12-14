@@ -317,5 +317,5 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   // 界面颜色跟着桌面走
   const st = document.documentElement.style; st.setProperty('--desk', P.far); st.setProperty('--ink-on', P.ink); st.setProperty('--mute-on', P.mute); st.setProperty('--red-on', P.red);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', P.far);
-  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, propsVisible: () => propsGroup.visible };
+  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, propsVisible: () => propsGroup.visible, uni: U }; // uni：主循环判断「画面变没变」时要看桌面着色器的两个颜色
 }

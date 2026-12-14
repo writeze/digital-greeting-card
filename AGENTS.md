@@ -24,7 +24,7 @@
    - **先向用户复述你提取出的方案**（主题色、桌面材质、飘落物、贴纸包/自定义贴纸、保留哪些互动），确认后再改代码。
 2. **定画风、配色与贴纸**（参考 `docs/风格与配色参考.md`）：
    - 7 套内置主题可直接选或混搭：`christmas`（圣诞松针红金）、`newyear`（新年红金灯笼）、`winter`、`spring`、`summer`、`autumn`、`travel`。
-   - 内置 4 套手绘贴纸包（`christmas` / `newyear` / `birthday` / `cute`，也可 `mix` 混搭），支持通过 `?stickers=`、桌宠自定义贴纸数组或 `studio.html` 上传用户自己的 PNG/WebP/SVG 贴纸或外部素材链接。
+   - 内置 8 套手绘贴纸包（`christmas` / `newyear` / `birthday` / `cute` / `spring` / `summer` / `autumn` / `travel`，也可 `mix` 混搭；四季和旅行跟同名配色搭配），支持通过 `?stickers=`、桌宠自定义贴纸数组或 `studio.html` 上传用户自己的 PNG/WebP/SVG 贴纸或外部素材链接。
    - 如果用户直接发了喜欢的参考图、色号或网页，直接按用户的喜好在 `themes/index.js` 里建一套新配色。
 3. **接入照片和原素材**：
    - 问清楚用户手头有什么：真实合照（3:4 竖图）、横屏手机截图（5:3，直接放进折叠屏）、真人或宠物透明底立绘、共同喜欢的物件或贴纸图案。

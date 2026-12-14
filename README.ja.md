@@ -48,7 +48,7 @@ AI コーディングアシスタントと一緒に作る場合は、まず [AGE
 | **文章** | `content/*.js` | 表紙の文字、目次、チャット、写真スペック表、スライド 7 枚、願い事、裏表紙 |
 | **写真・立ち絵** | `assets/` + `content/*.js` | 写真、発表者、4 ポーズの願い事キャラ、表紙丸窓（2 人／1 人／写真） |
 | **折りたたみスマホ** | `pages.intro.phone` / `assets.phone` | 指定日の月暦とカウントダウンを自動描画。横長スクショへの差し替えや `null` で非表示も可能 |
-| **テーマ** | `theme` / `themes/index.js` | 6 種内蔵（`christmas`、`travel`、`winter`、`spring`、`summer`、`autumn`）。複製して自作も可 |
+| **テーマ** | `theme` / `themes/index.js` | 7 種内蔵（`christmas`、`newyear`、`travel`、`winter`、`spring`、`summer`、`autumn`）。複製して自作も可 |
 | **サウンド** | `pages.finale.tune` / `src/play.js` | Web Audio 合成の BGM、8-bit 効果音、笑い声、エンディングオルゴール |
 | **操作・スマホ** | `src/main.js` | PC のマウス・トラックパッド、スマホのスワイプ・ピンチ拡大縮小に対応。詳細は [docs/可替换清单.md](docs/可替换清单.md) |
 

@@ -251,7 +251,7 @@ const I18N = {
     lead: '一本可以在电脑和手机浏览器里翻开的 3D 立体书。里面有立起来的纸艺小机关、折叠屏日历、音效和八音盒音乐，改完字和照片可以打包成一个独立的 HTML 文件发给对方。',
     m1t: '快速套用', m1d: '从纪念日或生日里挑一本，改掉名字、日期、照片和几句话，选个喜欢的配色就能打包。',
     m2t: '按自己想法改', m2d: '先定好喜欢的画风和配色，放进自己的照片、聊天截图或宠物立绘，再按需要保留、删掉或加上新互动。',
-    m3t: '打开实时定制工坊', m3d: '在线换主题、切换圣诞/新年/生日/可爱贴纸包、上传自定义贴纸和照片，还能导出配置与当前页截图。',
+    m3t: '打开实时定制工坊', m3d: '在线换主题、切换圣诞/新年/生日/日常/四季/旅行贴纸包、上传自定义贴纸和照片，还能导出配置与当前页截图。',
     vh: '先看视频效果',
     v1t: '模板与功能总览（48 秒）', v1d: '看两套模板对比、可改字段标注、6 套主题切换、互动机关与手机触摸演示。',
     v2t: '纪念日完整样片（76 秒）', v2d: '从封面翻到封底：折叠屏日历、8-bit 屏幕、挠笑脸、合照、发布会、吹蜡烛与八音盒。',
@@ -287,7 +287,7 @@ const I18N = {
     credh: '用到的开源与公共素材', ccol1: '名字', ccol2: '用在哪',
     creds: [
       ['<a href="https://threejs.org/">three.js</a>', '翻页、立体件、光影（MIT）。'],
-      ['<a href="https://github.com/lxgw/LxgwWenKai">霞鹜文楷</a>', '推荐的手写字体（OFL）。仓库里没带，下载后放到 <code>fonts/hand.woff2</code>。'],
+      ['<a href="https://github.com/lxgw/LxgwWenKai">霞鹜文楷</a>', '推荐的手写字体（OFL）。仓库里没带，下载后放到 <code>fonts/hand.woff2</code>，再在内容文件 <code>assets</code> 里打开 <code>handFont</code> 那一行。'],
       ['<a href="https://stocksnap.io/">StockSnap</a>', '蛋糕、礼物、气球、彩球的照片（CC0）。'],
     ],
     footer: '代码、占位人物与占位合照采用 MIT 许可。其余素材说明见 NOTICE-ASSETS.md。Clawd 是 Anthropic 的形象，本项目为非官方个人作品。',
@@ -335,7 +335,7 @@ const I18N = {
     credh: 'Open-Source & Public-Domain Credits', ccol1: 'Name', ccol2: 'Used For',
     creds: [
       ['<a href="https://threejs.org/">three.js</a>', 'Page physics, pop-up geometry, lighting (MIT).'],
-      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', 'Optional handwritten font (OFL). Not bundled; place at <code>fonts/hand.woff2</code>.'],
+      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', 'Optional handwritten font (OFL). Not bundled; place at <code>fonts/hand.woff2</code> and uncomment <code>assets.handFont</code> in your content file.'],
       ['<a href="https://stocksnap.io/">StockSnap</a>', 'Cake, gift box, balloons, and ornament cutouts (CC0).'],
     ],
     footer: 'Code and built-in placeholder illustrations are MIT licensed. See NOTICE-ASSETS.md for full credits. Clawd is an Anthropic mascot; this is an unofficial personal project.',
@@ -362,7 +362,7 @@ const I18N = {
     steps: [
       '<code>content/anniversary.js</code> または <code>content/birthday.js</code> を複製して名前・日付・文章を書き換えます。',
       '写真・立ち絵・横長スマホスクショを <code>assets/</code> に入れ、パスを更新します。',
-      '<code>theme</code> で 6 種から選ぶか、<code>themes/index.js</code> を複製して配色を作ります。',
+      '<code>theme</code> で 7 種から選ぶか、<code>themes/index.js</code> を複製して配色を作ります。',
       '<code>node tools/bake.mjs</code> と <code>node tools/pack.mjs</code> で単一 HTML に書き出します。',
     ],
     docLinks: '詳しくは <a href="https://github.com/writeze/digital-greeting-card/blob/main/README.ja.md">README（日本語）</a>・<a href="https://github.com/writeze/digital-greeting-card/blob/main/AGENTS.md">AGENTS.md</a>・<a href="https://github.com/writeze/digital-greeting-card/blob/main/docs/%E9%A3%8E%E6%A0%BC%E4%B8%8E%E9%85%8D%E8%89%B2%E5%8F%82%E8%80%83.md">スタイル＆配色ガイド</a> をご覧ください。',
@@ -383,7 +383,7 @@ const I18N = {
     credh: '使用しているオープンソース・素材', ccol1: '名称', ccol2: '用途',
     creds: [
       ['<a href="https://threejs.org/">three.js</a>', 'ページめくり・立体構造・ライティング（MIT）。'],
-      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', 'おすすめ手書きフォント（OFL）。<code>fonts/hand.woff2</code> に配置して使用。'],
+      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', 'おすすめ手書きフォント（OFL）。<code>fonts/hand.woff2</code> に配置し、内容ファイルの <code>assets.handFont</code> を有効にして使用。'],
       ['<a href="https://stocksnap.io/">StockSnap</a>', 'ケーキ・プレゼント・風船・オーナメント素材（CC0）。'],
     ],
     footer: 'コードおよび同梱プレースホルダーイラストは MIT ライセンスです。詳細は NOTICE-ASSETS.md を参照してください。',
@@ -431,7 +431,7 @@ const I18N = {
     credh: '사용된 오픈소스 및 공공 소재', ccol1: '이름', ccol2: '용도',
     creds: [
       ['<a href="https://threejs.org/">three.js</a>', '종이 넘김 물리, 팝업, 조명 (MIT).'],
-      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', '선택용 손글씨 폰트 (OFL). <code>fonts/hand.woff2</code>에 배치.'],
+      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', '선택용 손글씨 폰트 (OFL). <code>fonts/hand.woff2</code>에 배치하고 콘텐츠 파일의 <code>assets.handFont</code> 줄을 켜세요.'],
       ['<a href="https://stocksnap.io/">StockSnap</a>', '케이크·선물·풍선·장식 소품 (CC0).'],
     ],
     footer: '코드와 기본 일러스트는 MIT 라이선스입니다. 전체 출처는 NOTICE-ASSETS.md를 참고하세요.',

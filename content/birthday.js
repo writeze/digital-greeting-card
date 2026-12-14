@@ -22,6 +22,7 @@ export default {
   barcode: 'XIAOHE · 7 YEARS · VOL.1',
 
   assets: {
+    // handFont: 'fonts/hand.woff2', // 可选手写体：下载霞鹜文楷（OFL）转成 WOFF2 放到这个路径，再去掉这一行开头的 //
     photo: 'assets/demo/photo.jpg',
     presenter: 'assets/characters/boy.webp', // 发布会主讲人（默认是通用纸偶男生，可换成自己的立绘）
     // 许愿页的寿星（默认是通用纸偶女生）：平时 / 吹蜡烛时闭眼 / 吹灭后笑 / 被点到时挥手

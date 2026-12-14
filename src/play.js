@@ -182,77 +182,136 @@ export function buildTray(ctx) {
 }
 
 // ------------------------------------------------------------------ 液态玻璃水珠
-// 一整页的透明面，按几个圆算出连在一起的水珠形状，再把下面那一页的画折射出来
+// 一整页的透明面，按几个圆算出连在一起的水珠形状。做法参考系统界面里的液态玻璃：
+// · 截面是「凸起的超椭圆」：边上几乎竖直、往里很快变平，所以中间清清楚楚，折射集中在边上一圈；
+// · 按水的折射率把视线弯一下，六个波长各弯各的（红光弯得少、蓝光弯得多），边上出现彩色的色散边；
+// · 边缘一圈细亮线，朝光那边最亮、对面也有一点；手机允许读方向后，亮线跟着手机倾斜移动；
+// · 边缘还映出旁边的画面（倒影），越斜映得越多；边缘内侧有明暗，看得出玻璃的厚度；
+// · 高光跟着鼠标走，手机上跟着倾斜走；按住时水珠鼓起一点、从里面亮起来；外面投一圈淡影，影子中间被聚起来的光照亮（焦散）。
+// 省电：只有偏移明显的边缘那一圈才分六个波长去取画面，中间平的地方只取一次
+// 透出来的画面优先用「这一帧已经画好的屏幕」（screen.tex，主循环先画别的、再复制一块给这里），颜色和光照跟周围一模一样；
+// 浏览器不支持复制屏幕时退回用页面贴图
+export const LIQ_LAYER = 1; // 水珠单独放在第 1 层，主循环先画第 0 层，复制屏幕，再画这一层
 const NB = 7, NC = NB * 2, FLOOR = D * 1176 / 1401; // 水珠流到台子边上就停，不盖住台子上的字
+const LIGHT0 = new THREE.Vector3(-0.42, 0.5, 0.76).normalize(); // 光从左前上方来（跟场景里的太阳一致）
 export function buildLiquid(ctx) {
-  // 水珠用整个跨页的坐标：x 从左页外边 0 到右页外边 2W，所以能从左页流到右页。两页各铺一层，各自折射自己那页的图
-  const { root, leaves, spreadPhi, pageTex, pageTexR, leafPoint } = ctx, spread = C.SP.launch;
-  const U = { uC: { value: Array.from({ length: NC }, () => new THREE.Vector4()) }, uA: { value: 0 } };
+  // 水珠用整个跨页的坐标：x 从左页外边 0 到右页外边 2W，所以能从左页流到右页。两页各铺一层，各自贴着自己那页
+  const { root, leaves, spreadPhi, pageTex, pageTexR, leafPoint, screen, ptr } = ctx, spread = C.SP.launch;
+  const U = { uC: { value: Array.from({ length: NC }, () => new THREE.Vector4()) }, uA: { value: 0 }, uBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uL: { value: LIGHT0.clone() } };
   const makeMat = (map, off) => new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, uC: U.uC, uA: U.uA, uOff: { value: off } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { map: { value: map }, uC: U.uC, uA: U.uA, uBox: U.uBox, uL: U.uL, uOff: { value: off }, uScreen: screen.tex, uRes: screen.res, uScr: screen.on }, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     vertexShader: 'uniform float uOff; varying vec2 vP; void main(){ vP = vec2(uv.x * ' + W.toFixed(1) + ' + uOff, (1. - uv.y) * ' + D.toFixed(1) + '); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
-uniform sampler2D map; uniform vec4 uC[${NC}]; uniform float uA; uniform float uOff; varying vec2 vP;
+uniform sampler2D map, uScreen; uniform vec4 uC[${NC}]; uniform float uA, uOff, uScr; uniform vec2 uRes; uniform vec4 uBox; uniform vec3 uL; varying vec2 vP;
 const float K = 2.6; const vec2 PG = vec2(${W.toFixed(1)}, ${D.toFixed(1)});
-float field(vec2 p, out vec2 g, out float R){
-  float s = 0.; g = vec2(0.); R = 0.;
-  for (int i = 0; i < ${NC}; i++) { float r = uC[i].z; if (r < .03) continue; vec2 q = p - uC[i].xy; float l = max(length(q), 1e-4), w = exp(-K * min(l - r, 20.)); s += w; g += q / l * w; R += r * w; }
-  if (s < 1e-9) { R = 1.; return 9.; } g /= s; R /= s; return -log(s) / K;
+// 页面坐标：x 向右、y 向读者、z 朝上。VW 是看过来的方向
+const vec3 VW = vec3(0., .7, .72);
+// 六个波长的颜色，加起来正好是白色。第 0 个偏红，弯得最少；第 5 个偏蓝，弯得最多
+const vec3 SW[6] = vec3[6](vec3(.5, 0., 0.), vec3(.35, .15, 0.), vec3(.15, .35, 0.), vec3(0., .35, .15), vec3(0., .15, .35), vec3(0., 0., .5));
+const float DISP = .28; // 色散强弱：红光和蓝光各差 28% 的偏移
+float field(vec2 p, out vec2 g, out float R, out float Gw){
+  float s = 0.; g = vec2(0.); R = 0.; Gw = 0.;
+  for (int i = 0; i < ${NC}; i++) { float r = uC[i].z; if (r < .03) continue; vec2 q = p - uC[i].xy; float l = max(length(q), 1e-4), w = exp(-K * min(l - r, 20.)); s += w; g += q / l * w; R += r * w; Gw += uC[i].w * w; }
+  if (s < 1e-9) { R = 1.; return 9.; } g /= s; R /= s; Gw /= s; return -log(s) / K;
 }
+float field(vec2 p){ float s = 0.; for (int i = 0; i < ${NC}; i++) { float r = uC[i].z; if (r < .03) continue; s += exp(-K * min(length(p - uC[i].xy) - r, 20.)); } return s < 1e-9 ? 9. : -log(s) / K; }
 vec3 page(vec2 p){ return texture2D(map, vec2(clamp((p.x - uOff) / PG.x, .004, .996), 1. - clamp(p.y / PG.y, .004, .996))).rgb; }
+vec3 grab(vec2 fc){ return texture2D(uScreen, clamp(fc / uRes, .5 / uRes, 1. - .5 / uRes)).rgb; }
 void main(){
-  vec2 g, g2; float R, R2, d = field(vP, g, R), ds = field(vP - vec2(.35, .6), g2, R2);
-  float sh = .26 * smoothstep(.7, -.8, ds), aa = smoothstep(.035, -.035, d);
-  if (d > 1.6 && sh < .004) discard;
-  vec3 col = vec3(.04, .05, .10);
-  if (aa > 0.) {
-    float t = clamp(1. + d / 1.15, 0., 1.), rim = pow(t, 2.4);
-    vec2 base = vP - g * (R + min(d, 0.)) * .2, off = -g * rim * 1.9;
-    vec3 c = vec3(page(base + off * .82).r, page(base + off).g, page(base + off * 1.2).b);
-    vec2 L = normalize(vec2(-.55, -.83)); float a = dot(g, L), line = smoothstep(.26, .03, abs(d + .13));
-    c = c * (1. + .05 * t) + .035;
-    c += line * (.10 + .85 * pow(max(a, 0.), 2.) + .45 * pow(max(-a, 0.), 2.5));
-    c += .20 * t * t * pow(max(a, 0.), 2.); c *= 1. - .16 * t * t * max(-a, 0.);
-    col = mix(col, c, aa);
+  // 页面上 1 个像素是多少厘米：用相邻像素的差算出来，弯着的纸、斜着看都对（要在丢弃像素之前算）
+  mat2 J = mat2(dFdx(vP), dFdy(vP)); float det = determinant(J), px = sqrt(abs(det)) + 1e-5; mat2 Ji = abs(det) > 1e-12 ? inverse(J) : mat2(0.);
+  if (vP.x < uBox.x || vP.y < uBox.y || vP.x > uBox.z || vP.y > uBox.w) discard; // 离所有水珠都远的地方不用算
+  vec2 g; float R, Gw, d = field(vP, g, R, Gw), ds = field(vP - vec2(.42, -.5));
+  float aa = smoothstep(px, -px, d), m = smoothstep(.35, -.75, ds), core = smoothstep(-.2, -1., ds);
+  if (aa <= 0. && m <= .002) discard;
+  // 截面：边缘陡峭的厚玻璃倒角 + 整体微微凸起的圆顶，既有清晰折射边又有饱满体积感
+  float s = max(-d, 0.), Rc = clamp(R * .85, .42, 1.8), x = clamp(s / Rc, 0., 1.), y1 = max(1. - pow(1. - x, 2.6), 1e-5), hgt = pow(y1, 1. / 2.6);
+  float dome = clamp(1. - s / max(R, .35), 0., 1.);
+  float h = Rc * .68 * hgt, slope = min(.58 * pow(1. - x, 1.6) * pow(y1, -1.6 / 2.6) + .36 * dome, 7.5);
+  vec3 n = normalize(vec3(g * slope, 1.));
+  // 视线从上往下穿过水面，按折射率 1.33 弯进去，再走过水的厚度落到纸上：边上的纸被拉进来，中间像凸透镜微微放大
+  vec3 rd = refract(vec3(0., 0., -1.), n, 1. / 1.33);
+  vec2 off = rd.xy / max(-rd.z, .22) * h * 3.0 - g * max(R - s, 0.) * .15;
+  float edge = 1. - smoothstep(0., .58, x);
+  vec2 mir = g * s * 2.4 + g * .18; // 倒影：边内 s 处映出边外差不多远的画面，像一圈弯的镜子
+  vec3 bg, c = vec3(0.), rf;
+  if (uScr > .5) {
+    vec2 fc = gl_FragCoord.xy, o = Ji * off; bg = grab(fc); rf = grab(fc + Ji * mir);
+    if (dot(o, o) * DISP * DISP < .09) c = grab(fc + o); // 色散不到 0.3 像素：取一次就够
+    else for (int i = 0; i < 6; i++) c += grab(fc + o * (1. + DISP * (float(i) / 2.5 - 1.))) * SW[i];
+  } else {
+    bg = page(vP); rf = page(vP + mir);
+    for (int i = 0; i < 6; i += 2) c += page(vP + off * (1. + DISP * (float(i) / 2.5 - 1.))) * (SW[i] + SW[i + 1]);
   }
-  gl_FragColor = vec4(col, mix(sh, 1., aa) * uA);
-  #include <colorspace_fragment>
+  vec3 L = length(uL) > 1e-4 ? normalize(uL) : vec3(-.42, .5, .76);
+  vec2 Ld = length(L.xy) > 1e-4 ? normalize(L.xy) : vec2(-.64, .77); float lit = dot(g, Ld);
+  // 玻璃通透度与体积明暗：略微提饱和、在白纸上也能看出凸起的玻璃厚度
+  float luma = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(luma), c, 1.14), 0.);
+  c *= .985 + .035 * lit * dome;
+  c *= 1. - edge * edge * (.22 + .22 * max(-lit, 0.)); // 厚度：边缘内侧暗一圈，背光那边更暗
+  float F = .06 + .94 * pow(1. - n.z, 3.6); c = mix(c, mix(vec3(.92, .96, 1.), rf * 1.06, .58), F * .68); // 斜着的地方映出旁边的画面和天光
+  vec3 Hh = normalize(L + normalize(VW)); float nh = max(dot(n, Hh), 0.);
+  c += pow(nh, 160.) * 1.25 + pow(nh, 28.) * .26 + pow(nh, 8.) * .06 * (1. - edge * .5); // 高光：一个小亮点 + 圆顶柔和反光
+  // 边缘细亮线：大约 1.5 像素宽，朝光那边最亮，对面弱一些
+  float band = smoothstep(0., px * 1.1, s) * (1. - smoothstep(px * 1.1, px * 3.0, s));
+  c += band * (.16 + .95 * pow(max(lit, 0.), 2.5) + .48 * pow(max(-lit, 0.), 3.2));
+  c += .28 * pow(edge, 1.3) * max(-lit, 0.) * smoothstep(0., .12, s); // 背光那边的内缘被透进来的光照亮（焦散弧）
+  c = mix(c, c * 1.03 + vec3(.035, .033, .03) * (.4 + .6 * hgt), Gw) + band * Gw * .6; // 按住时从里面亮起来（亮一点就好，白纸上不能变成一片白）
+  // 水珠外面：清晰的落影，影子中间亮（水珠把光聚到这里）
+  vec3 outside = bg * (1. - .32 * m) + bg * .40 * core;
+  if (uScr > .5) gl_FragColor = vec4(mix(outside, c, aa), uA);
+  else gl_FragColor = linearToOutputTexel(vec4(mix(vec3(.04, .05, .1), c, aa), mix(.18 * m, 1., aa) * uA)); // 页面贴图是线性颜色，要转成屏幕颜色
 }` });
   const GX = 20, GZ = 8, q0 = new THREE.Vector3(), q1 = new THREE.Vector3();
-  const sides = [[pageTex, 0, -1], [pageTexR, W, 1]].map(([map, off, k]) => { const geo = new THREE.PlaneGeometry(W, D, GX, GZ), m = new THREE.Mesh(geo, makeMat(map, off)); m.renderOrder = 4; m.visible = false; m.frustumCulled = false; root.add(m); return { m, geo, k, off, draped: false }; });
+  const sides = [[pageTex, 0, -1], [pageTexR, W, 1]].map(([map, off, k]) => { const geo = new THREE.PlaneGeometry(W, D, GX, GZ), m = new THREE.Mesh(geo, makeMat(map, off)); m.renderOrder = 4; m.visible = false; m.frustumCulled = false; m.layers.set(LIQ_LAYER); root.add(m); return { m, geo, k, off, draped: false }; });
   // 贴着那一页的弧度。左页是上一张纸的背面（离书脊 (1-u)W，往法线反方向抬一点），右页是这一张的正面
   function drape(S, L) { const gp = S.geo.attributes.position, guv = S.geo.attributes.uv; for (let i = 0; i < gp.count; i++) { leafPoint(L, (S.k < 0 ? 1 - guv.getX(i) : guv.getX(i)) * W, 1 - 2 * guv.getY(i), q0, q1); gp.setXYZ(i, q0.x + S.k * q1.x * 0.07, q0.y + S.k * q1.y * 0.07, q0.z + S.k * q1.z * 0.07); } gp.needsUpdate = true; S.geo.computeBoundingSphere(); }
   const fresh = (b, top = true) => { b.tr = 1.3 + Math.random() * 0.9; b.x = 2.4 + Math.random() * (W - 4.8); b.z = top ? 1.8 + Math.random() * 3 : 3 + Math.random() * (FLOOR - 5); b.vx = b.vz = 0; b.r = 0; b.rest = 0; b.out = false; b.seed = Math.random() * 99; b.held = null; b.wait = Math.random() * 2.2; };
   const drops = Array.from({ length: NB }, () => ({})); drops.forEach((b, i) => { fresh(b, false); b.wait = i * 0.12; });
-  let on = false;
-  function update(dt, n, t) {
+  let on = false, lo = 1e9, hi = -1e9, top = 1e9, bot = -1e9; const LT = new THREE.Vector3();
+  function update(dt, n, t, amb = 1) { // amb：静置久了从 1 慢慢变成 0，水珠不再冒新的、不再晃，流到底下停住
     const phi = spreadPhi(spread), Ls = [leaves[spread - 1], leaves[spread]], show = n === spread && phi > 0.985 * PI && Math.abs(Ls[0].wb) < 0.4 && Math.abs(Ls[1].wb) < 0.4;
     U.uA.value = lerp(U.uA.value, show ? 1 : 0, 1 - Math.exp(-dt * (show ? 5 : 22))); on = show;
+    // 高光和亮线实时跟着动：电脑上跟鼠标，手机允许读方向后跟着倾斜（像系统界面里的液态玻璃那样）
+    { let lx = LIGHT0.x, ly = LIGHT0.y; if (tilt.on && tilt.base) { lx -= (tilt.r - tilt.base[0]) * 1.4; ly += (tilt.d - tilt.base[1]) * 1.4; } else if (ptr && ptr.x >= 0) { lx += (ptr.x / innerWidth * 2 - 1) * 0.45; ly += (ptr.y / innerHeight * 2 - 1) * 0.45; } LT.set(lx, ly, LIGHT0.z).normalize(); const L = U.uL.value; if (L.distanceToSquared(LT) > 1e-8) L.lerp(LT, 1 - Math.exp(-dt * 6)).normalize(); else L.copy(LT); }
     // 哪一页上有水珠（连影子）才画哪一页
-    let lo = 1e9, hi = -1e9; for (const b of drops) if (b.wait <= 0 && b.r > 0.03) { lo = Math.min(lo, b.x - b.r - 2.5); hi = Math.max(hi, b.x + b.r + 2.5); }
+    lo = 1e9; hi = -1e9; top = 1e9; bot = -1e9; for (const b of drops) if (b.wait <= 0 && b.r > 0.03) { lo = Math.min(lo, b.x - b.r - 2.5); hi = Math.max(hi, b.x + b.r + 2.5); top = Math.min(top, b.z - b.r - 2.5); bot = Math.max(bot, b.z + b.r + 2.5); }
+    U.uBox.value.set(lo, top, hi, bot); // 着色器只算这个框里面
     let any = false;
     sides.forEach((S, i) => { const L = Ls[i], need = i ? hi > W : lo < W; S.m.visible = U.uA.value > 0.02 && L.visible && need; if (!S.m.visible) { S.draped = false; return; } any = true; if (!S.draped || L.dirty) { S.draped = true; drape(S, L); } });
     if (!any && U.uA.value <= 0.02) return;
     for (const b of drops) {
       if (b.wait > 0) { b.wait -= dt; continue; }
-      b.r = lerp(b.r, b.out ? 0 : b.tr, 1 - Math.exp(-dt * (b.out ? 4 : 5))); if (b.out && b.r < 0.06) { fresh(b); continue; }
+      b.r = lerp(b.r, b.out ? 0 : b.tr * (b.held ? 1.1 : 1), 1 - Math.exp(-dt * (b.out ? 4 : b.held ? 9 : 5))); // 按住时鼓起一点
+      if (b.out && b.r < 0.06) { fresh(b); continue; }
       if (b.held) { const ox = b.x, oz = b.z, k = 1 - Math.exp(-dt * 13); b.x = lerp(b.x, b.held[0], k); b.z = lerp(b.z, b.held[1], k); b.vx = lerp(b.vx, (b.x - ox) / Math.max(dt, 1e-3), 0.3); b.vz = lerp(b.vz, (b.z - oz) / Math.max(dt, 1e-3), 0.3); b.rest = 0; continue; }
       const slip = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.1 + b.seed), 2); // 走走停停
-      b.vx += (G.x * 8.5 * slip + Math.sin(t * 0.7 + b.seed * 3) * 0.8) * dt; b.vz += G.z * 8.5 * slip * dt; const dr = Math.exp(-dt * 2.6); b.vx *= dr; b.vz *= dr; b.x += b.vx * dt; b.z += b.vz * dt;
-      for (const o of drops) if (o !== b && o.r > 0.3 && o.wait <= 0) { const dx = b.x - o.x, dz = b.z - o.z, dd = Math.hypot(dx, dz) || 1, R = (b.r + o.r) * 0.82; if (dd < R) { const f = (R - dd) * 14 * dt; b.vx += dx / dd * f * 4; b.vz += dz / dd * f * 4; } else if (dd < R + 1) { b.vx -= dx / dd * 6 * dt; b.vz -= dz / dd * 6 * dt; } }
+      b.vx += (G.x * 8.5 * slip + Math.sin(t * 0.7 + b.seed * 3) * 0.8) * amb * dt; b.vz += G.z * 8.5 * slip * amb * dt; const dr = Math.exp(-dt * 2.6); b.vx *= dr; b.vz *= dr;
+      if (amb === 0 && Math.abs(b.vx) + Math.abs(b.vz) < 1e-3) { b.vx = 0; b.vz = 0; }
+      b.x += b.vx * dt * amb; b.z += b.vz * dt * amb; // 静置久了慢慢停在原地
+      if (amb > 0) for (const o of drops) if (o !== b && o.r > 0.3 && o.wait <= 0) { const dx = b.x - o.x, dz = b.z - o.z, dd = Math.hypot(dx, dz) || 1, R = (b.r + o.r) * 0.82; if (dd < R) { const f = (R - dd) * 14 * amb * dt; b.vx += dx / dd * f * 4; b.vz += dz / dd * f * 4; } else if (dd < R + 1) { b.vx -= dx / dd * 6 * amb * dt; b.vz -= dz / dd * 6 * amb * dt; } }
       const e = b.r + 0.35; if (b.x < e) { b.x = e; b.vx *= -0.2; } if (b.x > 2 * W - e) { b.x = 2 * W - e; b.vx *= -0.2; } if (b.z < e) { b.z = e; b.vz *= -0.2; } if (b.z > FLOOR - b.r) { b.z = lerp(b.z, FLOOR - b.r, 1 - Math.exp(-dt * 12)); b.vz = Math.min(b.vz * 0.2, 0); }
       // 流到边上停住，过一会儿缩掉，从上面再长出一颗
-      if (Math.hypot(b.vx, b.vz) < 0.6) b.rest += dt; if (b.rest > 1.6 + (b.seed % 2.5)) b.out = true;
+      if (Math.hypot(b.vx, b.vz) < 0.6) b.rest += dt; if (b.rest > 1.6 + (b.seed % 2.5) && amb > 0.5) b.out = true;
     }
-    const breathe = (b) => 1 + 0.025 * Math.sin(t * 2.4 + b.seed) + (b.puff = (b.puff || 0) * Math.exp(-dt * 5)) * Math.sin(t * 24);
+    const breathe = (b) => { b.puff = (b.puff || 0) * Math.exp(-dt * 5); if (b.puff < 1e-5) b.puff = 0; return 1 + 0.025 * amb * Math.sin(t * 2.4 + b.seed) + b.puff * Math.sin(t * 24); };
     drops.forEach((b, i) => {
       const v = Math.hypot(b.vx, b.vz), st = Math.min(v * 0.045, 0.9), r = b.r * breathe(b);
-      U.uC.value[i].set(b.x, b.z, r * (1 - st * 0.12), 0);
-      U.uC.value[NB + i].set(b.x - (v > 0.01 ? b.vx / v : 0) * r * st * 1.5, b.z - (v > 0.01 ? b.vz / v : 0) * r * st * 1.5, v > 0.4 ? r * (0.78 - st * 0.3) : 0, 0);
+      b.glow = lerp(b.glow || 0, b.held ? 1 : 0, 1 - Math.exp(-dt * (b.held ? 10 : 3))); if (!b.held && b.glow < 1e-4) b.glow = 0; const gw = Math.min(1, Math.max(b.glow, (b.puff || 0) * 5)); // 按住、点一下时发亮
+      U.uC.value[i].set(b.x, b.z, r * (1 - st * 0.12), gw);
+      U.uC.value[NB + i].set(b.x - (v > 0.01 ? b.vx / v : 0) * r * st * 1.5, b.z - (v > 0.01 ? b.vz / v : 0) * r * st * 1.5, v > 0.4 ? r * (0.78 - st * 0.3) : 0, gw);
     });
   }
   return {
     drops, update, isOn: () => on,
+    // 这一帧要不要画水珠层；要画的话，水珠在屏幕上大概占哪一块（世界坐标的 8 个角，主循环拿去投影）
+    drawing: () => sides.some((S) => S.m.visible),
+    corners(out) {
+      out.length = 0; if (lo > hi) return out;
+      for (const S of sides) { if (!S.m.visible) continue; const L = leaves[spread - 1 + (S.k > 0 ? 1 : 0)];
+        for (const x of [lo, hi]) for (const z of [top, bot]) { const sx = clamp(x - S.off, 0, W), s2 = S.k < 0 ? W - sx : sx; leafPoint(L, s2, clamp(z / D, 0, 1) * 2 - 1, q0, q1); out.push(S.m.parent.localToWorld(q0.clone())); } }
+      return out;
+    },
     at(x, z) { if (!on) return null; let best = null, bd = 1e9; for (const b of drops) { const d = Math.hypot(x + W - b.x, z + D / 2 - b.z) - b.r; if (b.r > 0.4 && d < 0.8 && d < bd) { bd = d; best = b; } } return best; },
     drag(b, x, z) { b.out = false; b.held = [clamp(x + W, 1, 2 * W - 1), clamp(z + D / 2, 1, D - 1)]; },
     release(b) { b.held = null; }, poke(b) { b.puff = 0.16; b.vz -= 9; b.vx += (Math.random() - 0.5) * 12; },

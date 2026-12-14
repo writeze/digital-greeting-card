@@ -9,6 +9,10 @@
 //   pixel   第一章像素屏里的天、地、树和飘的东西
 // 加一套：复制一段改颜色，起个新名字，在内容文件里写这个名字。颜色挑三四个主色就够，其余用它们的深浅。
 
+// 发布会那页的彩虹拱门：苹果 1977 年彩虹标的六色，从外圈到内圈：绿、黄、橙、红、紫、蓝。
+// 每套主题都用它；想换成自己的颜色，就在那套主题的 pages.launch.rainbow 里写 6 个颜色
+export const APPLE_RAINBOW = ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#963d97', '#009ddc'];
+
 // 经典冬日：原来那本书的样子，粉色布面，浅木桌
 const winter = {
   label: '冬日',
@@ -20,7 +24,7 @@ const winter = {
     screen: { paper: '#d6e8f5', night: '#25316f', ground: ['#eef6fb', '#ffffff'], small: '#41536e', tree: ['#2f6b57', '#3c8069', '#ffffff'] },
     laugh: { paper: '#8fd8d0', ray: ['#86d2ca', '#a8e6de'], band: '#ffdf5a', small: '#1f5852' },
     photo: { paper: '#e6f2fa', band: '#9ccbe9', key: '#4a7896', sky: '#9ccbe9', layers: ['#c3e0f1', '#def0f9', '#ffffff'], ground: ['#e9eef4', '#f2f5f8', '#fbfcfd'], trail: 'rgba(150,165,185,0.45)', caption: '#4a6478' },
-    launch: { paper: '#f5f5f7', rainbow: ['#7cc576', '#ffd36a', '#f7a35c', '#ef6f6c', '#b48ad8', '#6fb8e8'] },
+    launch: { paper: '#f5f5f7', rainbow: APPLE_RAINBOW },
     wish: { paper: '#ffe09a', ray: ['#ffdf98', '#ffedc4'], foot: '#fdf4ef' },
     finale: { paper: '#f7b9c6', foot: '#fff5e2' },
   },
@@ -41,7 +45,7 @@ const christmas = {
     screen: { paper: '#dfe9f3', night: '#1c2a5a', ground: ['#eef6fb', '#ffffff'], small: '#3b4a66', tree: ['#2f6b57', '#3c8069', '#ffffff'] },
     laugh: { paper: '#a9d8b8', ray: ['#9ccfae', '#bfe5cb'], band: '#f2c84b', small: '#1f5236' },
     photo: { paper: '#e9f0f6', band: '#2f6b4f', ink: '#fff6e8', soft: '#d6eadc', red: '#ffd36a', key: '#2f6b4f', sky: '#a9c6de', layers: ['#c9dcea', '#e2edf5', '#ffffff'], ground: ['#e9eef4', '#f2f5f8', '#fbfcfd'], trail: 'rgba(150,165,185,0.45)', caption: '#3f5a70' },
-    launch: { paper: '#f6f3ee', rainbow: ['#1f5a40', '#3c8a5c', '#e0b050', '#f2d27a', '#d8402e', '#9e1f27'] },
+    launch: { paper: '#f6f3ee', rainbow: APPLE_RAINBOW },
     wish: { paper: '#f6dca8', ray: ['#f3d49a', '#f9e6c0'], foot: '#f3f6ef' },
     finale: { paper: '#efc2bd', foot: '#fff5e2' },
   },
@@ -62,7 +66,7 @@ const spring = {
     screen: { paper: '#e4eef6', night: '#2b3f6e', ground: ['#cfe8c0', '#e2f2d6'], small: '#3d4f6a', tree: ['#e88aa2', '#f5b3c4', '#ffe3ea'] },
     laugh: { paper: '#bfe3a8', ray: ['#b3dc9a', '#d0ecbe'], band: '#ffd96a', small: '#2c5a22' },
     photo: { paper: '#fbf0f3', band: '#f5aebd', key: '#b8607a', sky: '#fbd7e1', layers: ['#d9efc9', '#e8f5dc', '#f5fbef'], ground: ['#cfe8bf', '#e0f0d4', '#eff8e8'], trail: 'rgba(110,140,90,0.4)', caption: '#5d6f50' },
-    launch: { paper: '#f8f6f2', rainbow: ['#a8d8a0', '#fde7a0', '#ffc9a0', '#f7a6b8', '#d4b8e8', '#a8d4f0'] },
+    launch: { paper: '#f8f6f2', rainbow: APPLE_RAINBOW },
     wish: { paper: '#ffe7a8', ray: ['#ffe39c', '#fff1cc'], foot: '#f2f8ec' },
     finale: { paper: '#f9cdd8', foot: '#fffaf0' },
   },
@@ -83,7 +87,7 @@ const summer = {
     screen: { paper: '#dff0f7', night: '#173a66', ground: ['#e9d5a1', '#f3e4bd'], small: '#2f5470', tree: ['#2f8a5a', '#45a86c', '#9be0a8'] },
     laugh: { paper: '#ffd9a8', ray: ['#ffcf98', '#ffe2bd'], band: '#4fc1c9', small: '#7a3e12' },
     photo: { paper: '#e8f7fc', band: '#3f9cc2', key: '#2f7a9c', sky: '#9fdcf2', layers: ['#7fcbe6', '#b5e3f2', '#f6e8c4'], ground: ['#f2dfae', '#f7e9c6', '#fcf4e0'], trail: 'rgba(170,140,90,0.4)', caption: '#2f6680' },
-    launch: { paper: '#f4f8fa', rainbow: ['#4fc1c9', '#7fd6a0', '#ffd36a', '#ffa860', '#ff7a6a', '#3f9cc2'] },
+    launch: { paper: '#f4f8fa', rainbow: APPLE_RAINBOW },
     wish: { paper: '#ffe09a', ray: ['#ffdb8a', '#ffeebb'], foot: '#eaf6fa' },
     finale: { paper: '#ffd0b8', foot: '#f4fbfd' },
   },
@@ -104,7 +108,7 @@ const autumn = {
     screen: { paper: '#ece4f0', night: '#2b2346', ground: ['#c98a4b', '#dca36a'], small: '#4d4060', tree: ['#d9662f', '#f09a4a', '#ffd08a'] },
     laugh: { paper: '#f6c46a', ray: ['#f2bb58', '#f8d590'], band: '#a9c48a', small: '#6a3a10' },
     photo: { paper: '#fbf0e0', band: '#c2672f', key: '#a0522d', sky: '#f5d4a8', layers: ['#e9b884', '#f2cfa0', '#f9e6c8'], ground: ['#e8c58f', '#f0d6a8', '#f8e8c8'], trail: 'rgba(140,90,50,0.38)', caption: '#7a5436' },
-    launch: { paper: '#f8f4ee', rainbow: ['#8a9a4a', '#c9b45a', '#f2c14e', '#f09a4a', '#d9662f', '#9a3a20'] },
+    launch: { paper: '#f8f4ee', rainbow: APPLE_RAINBOW },
     wish: { paper: '#f7d08a', ray: ['#f4c878', '#f9dea8'], foot: '#f8efe0' },
     finale: { paper: '#f0b89a', foot: '#fff5e6' },
   },
@@ -125,7 +129,7 @@ const travel = {
     screen: { paper: '#e3ecf2', night: '#1f3550', ground: ['#d9e4ea', '#eef3f6'], small: '#3a5068', tree: ['#3c7a64', '#4f9078', '#cfe6dc'] },
     laugh: { paper: '#7fc6c0', ray: ['#76bfb8', '#9bd6cf'], band: '#f2c14e', small: '#1d4f4a' },
     photo: { paper: '#f2ede2', band: '#2f5d7c', ink: '#fdf8ea', soft: '#cfe0ea', red: '#ffd36a', key: '#2f5d7c', sky: '#bcd9e6', layers: ['#d5e6ee', '#e8f1f5', '#f7f2e6'], ground: ['#efe2c6', '#f5ecd7', '#faf5ea'], trail: 'rgba(47,93,124,0.34)', caption: '#4a5f70', route: true },
-    launch: { paper: '#f6f3ec', rainbow: ['#2f5d7c', '#4aa3a0', '#f2c14e', '#f08a4b', '#d9533a', '#8a4a6b'] },
+    launch: { paper: '#f6f3ec', rainbow: APPLE_RAINBOW },
     wish: { paper: '#f6d58e', ray: ['#f3cd7c', '#f9e3b0'], foot: '#eef3f6' },
     finale: { paper: '#f2c8b0', foot: '#fbf6ec' },
   },
@@ -146,7 +150,7 @@ const newyear = {
     screen: { paper: '#f5e7dc', night: '#3a1420', ground: ['#f7e8d4', '#fff6ea'], small: '#5c332d', tree: ['#c42b2b', '#df5a44', '#ffd36a'] },
     laugh: { paper: '#f9d48c', ray: ['#f5ca78', '#fbe0a8'], band: '#c42b2b', small: '#6b2416' },
     photo: { paper: '#fbf0e2', band: '#a82222', ink: '#fff6e4', soft: '#f6d6c6', red: '#ffd36a', key: '#a82222', sky: '#f2c6a6', layers: ['#f5d4b6', '#fae4ce', '#fff5e8'], ground: ['#f6e3cb', '#faf0e0', '#fff9f0'], trail: 'rgba(180,80,50,0.38)', caption: '#6a3828' },
-    launch: { paper: '#fbf6ee', rainbow: ['#c42b2b', '#e0583c', '#e5a93c', '#f2cf6d', '#e88b7a', '#8c1d24'] },
+    launch: { paper: '#fbf6ee', rainbow: APPLE_RAINBOW },
     wish: { paper: '#fae0a8', ray: ['#f6d492', '#fcebc4'], foot: '#fcf2e2' },
     finale: { paper: '#f3b8ae', foot: '#fff6e4' },
   },

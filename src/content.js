@@ -18,11 +18,17 @@ export const STICKER_PACKS = {
   newyear: ['assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp', 'assets/stickers/newyear/tangerine.webp'],
   birthday: ['assets/stickers/birthday/hat.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/gift.webp'],
   cute: ['assets/stickers/cute/camera.webp', 'assets/stickers/cute/bear.webp', 'assets/stickers/cute/letter.webp'],
+  // 四季和旅行：和 themes 里同名的配色搭着用（?theme=spring&stickers=spring）
+  spring: ['assets/stickers/spring/kite.webp', 'assets/stickers/spring/sakura.webp', 'assets/stickers/spring/wateringcan.webp'],
+  summer: ['assets/stickers/summer/watermelon.webp', 'assets/stickers/summer/popsicle.webp', 'assets/stickers/summer/sunhat.webp'],
+  autumn: ['assets/stickers/autumn/maple.webp', 'assets/stickers/autumn/acorn.webp', 'assets/stickers/autumn/pumpkin.webp'],
+  travel: ['assets/stickers/travel/suitcase.webp', 'assets/stickers/travel/hotair.webp', 'assets/stickers/travel/compass.webp'],
   mix: [
     'assets/stickers/christmas/tree.webp', 'assets/stickers/christmas/bell.webp',
     'assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp',
     'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/hat.webp',
     'assets/stickers/cute/camera.webp', 'assets/stickers/cute/bear.webp', 'assets/stickers/cute/letter.webp',
+    'assets/stickers/spring/kite.webp', 'assets/stickers/summer/watermelon.webp', 'assets/stickers/autumn/maple.webp', 'assets/stickers/travel/hotair.webp',
   ],
 };
 export function stickerSources() {
@@ -838,7 +844,7 @@ function phoneCalendar(g, x, y, w, h, P) {
   }
   if (P.countdown !== false) { // 倒数：按打开这本书那天算
     const t = EN
-      ? (D.left === 0 ? `Today is ${P.mark || 'the day'}!` : `${D.left} days until ${P.mark || 'the day'}`)
+      ? (D.left === 0 ? `Today is ${P.mark || 'the day'}!` : `${D.left} ${D.left === 1 ? 'day' : 'days'} until ${P.mark || 'the day'}`)
       : (D.left === 0 ? `今天就是${P.mark || '这天'}` : `离${P.mark || '这天'}还有 ${D.left} 天`);
     g.fillStyle = RED; g.font = `700 ${6.6 * s}px ${PHONE_SANS}`; g.textAlign = 'left'; g.fillText(t, w * 0.075, h - 5.5 * s);
   }

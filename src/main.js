@@ -8,7 +8,8 @@ import * as C from './content.js';
 import * as S from './surface.js';
 import { buildDesk } from './desk.js';
 import { Sheet, NU, NV, setSurf, surf, keepOrder } from './sheet.js';
-import { buildTray, buildLiquid, Music, laugh, tilt, askTilt } from './play.js';
+import { buildTray, buildLiquid, LIQ_LAYER, Music, laugh, tilt, askTilt } from './play.js';
+import { buildGlass } from './glass.js';
 import B from '../content/book.js';
 Object.assign(window.PIX_CFG || (window.PIX_CFG = {}), { bubs: B.pages.screen.chat, who: B.pages.screen.who, beat: B.pages.screen.beat, stamp: B.pages.screen.stamp, theme: C.TH.pixel });
 
@@ -42,8 +43,8 @@ async function loadAll() {
   // 打包版：页面、立体件、气泡都已经画成图片。这里只登记，用到哪张再解码哪张
   if (window.__BAKED_SRC) { for (const [k, o] of Object.entries(window.__BAKED_SRC)) window.__BAKED[k] = { baked: true, key: k, width: o.w, height: o.h, src: o.s, mask: o.m, loops: o.o, texs: [], sp: 99 }; if (ASSET.phone) IMG.phone = await loadImg(ASSET.phone); return; } // 手机亮屏有倒数，要现画
   if (!window.__BAKED) {
-    // 并行加载自定义手写体（450ms 超时兜底，避免缺省 fonts/hand.woff2 的 404 阻塞图片下载）
-    const handJob = (async () => { try { const hand = new FontFace('Hand', 'url(fonts/hand.woff2)'); await Promise.race([hand.load(), new Promise((_, rej) => setTimeout(rej, 450))]); document.fonts.add(hand); } catch (e) { /* 用系统楷体 */ } })();
+    // 手写体：内容文件 assets.handFont 写了路径才去下载（仓库不带字体，不写就不请求，控制台也不会有 404）。450ms 超时兜底
+    const handJob = (async () => { const u = B.assets?.handFont; if (!u) return; try { const hand = new FontFace('Hand', `url(${JSON.stringify(String(u))})`); await Promise.race([hand.load(), new Promise((_, rej) => setTimeout(rej, 450))]); document.fonts.add(hand); } catch (e) { /* 用系统楷体 */ } })();
     await Promise.all(['700 40px "Songti SC"', '600 40px "Songti SC"', 'italic 400 40px "Iowan Old Style"', '400 30px "PingFang SC"', '600 30px "PingFang SC"', '400 40px "Kaiti SC"'].map((f) => document.fonts.load(f).catch(() => 0)));
     const pics = { photo: ASSET.photo, phone: ASSET.phone, presenter: B.assets.presenter, cake: 'assets/props/cake.webp', gift: 'assets/props/gift.webp', balloonP: 'assets/props/balloon_pink.webp', balloonR: 'assets/props/balloon_red.webp', baubles: 'assets/props/baubles.webp' };
     const wishEntries = B.assets.wisher ? Object.entries(B.assets.wisher) : [];
@@ -351,7 +352,7 @@ class Piece {
     this.group.rotation.set(0, 0, c.a + (this.back ? PI : 0)); if (this.spec.yaw) this.group.rotateY(this.spec.yaw); // 侧过来一点，看得到帐篷的侧面
     const ph = this.spec.phone, al = ph ? -HALF * (1 - Math.min(this.u, 1.06)) - ph.lean * this.open : -HALF * (1 - Math.min(this.u, 1.12)) - LEAN() * Math.min(this.u, 1); this.hinge.rotation.x = al; this.hinge.position.y = 0.006;
     if (ph) this.apex.rotation.x = 2 * ph.lean * Math.max(0, this.open); // 两只脚都踩在页上：前片往后倒多少，后片就张开两倍
-    const sw = this.spec.sway || 0; this.hinge.rotation.z = this.wob + (sw ? Math.sin(tNow * 1.4 * sw + this.spec.x) * 0.045 * sw : 0);
+    const sw = this.spec.sway || 0; this.hinge.rotation.z = this.wob + (sw && ambK ? Math.sin(tNow * 1.4 * sw + this.spec.x) * 0.045 * sw * ambK : 0);
     const show = this.u > 0.4;
     for (const st of this.struts) {
       st.m.visible = show; if (!show || st.al === al) continue; st.al = al; // 支架的形状只跟立起的角度有关，角度没变就不用重算
@@ -622,7 +623,13 @@ function landed(L, w) {
 // 书自己的分量：放下来会沉一下、歪一下，马上稳住
 const bump = { y: 0, v: 0, r: 0, w: 0 }, intro = { on: false, y: 0, v: 0, a: 0, w: 0, hits: 0, t: 0 };
 function bookUpdate(dt) {
-  bump.v += (-520 * bump.y - 34 * bump.v) * dt; bump.y += bump.v * dt; bump.w += (-420 * bump.r - 26 * bump.w) * dt; bump.r += bump.w * dt;
+  // 书整本轻轻一弹的弹簧很硬：一步算 43 毫秒以上会越算越大（静置半分钟后一帧是 48 毫秒，书和影子会越抖越厉害）。
+  // 所以按每步不超过 1/120 秒分几步算；弹完了直接归零，画面才能真正停下来
+  if (bump.y || bump.v || bump.r || bump.w) {
+    const n = Math.ceil(dt * 120), h = dt / n;
+    for (let i = 0; i < n; i++) { bump.v += (-520 * bump.y - 34 * bump.v) * h; bump.y += bump.v * h; bump.w += (-420 * bump.r - 26 * bump.w) * h; bump.r += bump.w * h; }
+    if (Math.abs(bump.y) + Math.abs(bump.v) + Math.abs(bump.r) + Math.abs(bump.w) < 1e-6) bump.y = bump.v = bump.r = bump.w = 0;
+  }
   let y = Math.min(0, bump.y) * 0.5, r = bump.r * 0.25;
   if (intro.on) { // 开场：书从上面掉到桌垫上，书脊先着地，另一边再拍下来
     intro.t += dt; if (intro.t < 0.22) { root.position.y = intro.y; root.rotation.z = intro.a; return; }
@@ -664,6 +671,14 @@ function playBeat() {
 // ------------------------------------------------------------------ 翻页操作
 const queue = [];
 let tNow = 0, lastInput = 0;
+// 静置 20 秒（没碰屏幕、没动鼠标、书上也没东西在动）以后，Clawd 的呼吸、立体件的轻晃、水珠的流动慢慢停下来。
+// 画面不变就不用重画，省电；一碰屏幕或动一下鼠标，马上恢复
+let ambK = 1, lastAct = 0; const AMB_IDLE = +(Q.get('idle') || 20); // ?idle=3 测试用：3 秒就开始停
+function ambUpdate(dt) {
+  const live = tNow - Math.max(lastInput, lastAct, busyT) < AMB_IDLE;
+  if (live) ambK = ambK > 0.999 ? 1 : ambK + (1 - ambK) * (1 - Math.exp(-dt * 3));
+  else ambK = ambK < 2e-3 ? 0 : ambK * Math.exp(-dt * 1.3); // 大约 4 秒慢慢停下
+}
 function flip(L, dir) {
   if (!L) return; L.goal = dir > 0 ? PI : 0; L.drag = null; L.pkT = 0; lift(L);
   if (L.cover) { L.wb += dir * 2.6; return; }
@@ -724,6 +739,7 @@ function updateCamera(dt) {
 function resize() {
   VW = innerWidth; VH = innerHeight; const w = VW, h = VH; quality.dpr = Math.min(quality.cap, dprFor()); renderer.setPixelRatio(quality.dpr); renderer.setSize(w, h, false); camera.aspect = w / h;
   camera.fov = w / h < 0.8 ? 38 : 30; camera.updateProjectionMatrix(); rotHint(); measureUI();
+  SIG.pn = -1; // setSize 会清空画布，强制下一帧重画
 }
 // 手机竖着拿、书翻开时，提示横过来看；点一下就不再出现
 let rotOff = false;
@@ -944,7 +960,7 @@ function tap(hit) {
 
 // ------------------------------------------------------------------ 各页的机关
 // 第 1 章：像素屏幕
-const scr = { c: C.cv(640, 360), t: 0, mode: 'chat', hold: 0, tex: null, mesh: null, stampDone: false };
+const scr = { c: C.cv(640, 360), t: 0, drawnT: -1, mode: 'chat', hold: 0, tex: null, mesh: null, stampDone: false };
 scr.tex = new THREE.CanvasTexture(scr.c); scr.tex.colorSpace = THREE.SRGBColorSpace;
 const LEAD = 5.2;
 function screenUpdate(dt, active) {
@@ -956,6 +972,7 @@ function screenUpdate(dt, active) {
     if (before < LEAD + 3.2 && scr.t >= LEAD + 3.2) { const d = decals.stamp; d.target = 1; d.slam = 1; noiseBurst(0.12, 300, 90, 0.5); sfx.flap({ size: 0.9, up: false }); }
     if (scr.t > LEAD + 4.6) { scr.hold += dt; if (scr.hold > 1.4) { scr.mode = 'chat'; scr.t = LEAD - 0.05; scr.hold = 0; } scr.t = LEAD + 4.6; }
   }
+  if (scr.t === scr.drawnT) return; scr.drawnT = scr.t; // 像素画只跟时间有关：时间没走（停在聊天那一帧）就不用再画、再上传
   const src = window.PIX.render(scr.t), g = scr.c.getContext('2d'); g.drawImage(src, 0, 0, 640, 360); scr.tex.needsUpdate = true;
 }
 // 第 3 章：蛋糕上的 8 根蜡烛。吹得越用力、越久，灭得越多
@@ -1040,20 +1057,22 @@ function burst(p, n = 60, hf = 0.75) {
   for (let k = 0; k < n; k++) { const c = conf[confNext++ % CONF], a = Math.random() * PI * 2, sp = 6 + Math.random() * 14; c.p.copy(o); c.v.set(Math.cos(a) * sp * 0.6, 8 + Math.random() * 16, Math.sin(a) * sp * 0.45 + 3); c.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); c.w.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18); c.rest = false; c.alive = true; }
   noiseBurst(0.18, 2600, 900, 0.18); tone(1568, 0.2, 0.03);
 }
+// 只有真在动的彩纸才更新位置：落定的彩纸每帧重写一遍，会让画面和影子每帧都重画（以前结尾页一直在重画就是这个）
 function confUpdate(dt, active) {
-  let any = false;
+  let any = false, moved = false;
   for (let i = 0; i < CONF; i++) {
-    const c = conf[i]; if (!c.alive) { _m.makeScale(0, 0, 0); confMesh.setMatrixAt(i, _m); continue; } any = true;
+    const c = conf[i]; if (!c.alive) { if (c.shown !== false) { _m.makeScale(0, 0, 0); confMesh.setMatrixAt(i, _m); c.shown = false; moved = true; } continue; } any = true;
     if (!active) { c.alive = false; continue; }
+    if (c.rest && c.shown === true) continue;
     if (!c.rest) {
       c.v.y -= 38 * dt; c.v.multiplyScalar(Math.exp(-dt * 2.6)); c.v.x += Math.sin(tNow * 5 + i) * 10 * dt; c.v.z += Math.cos(tNow * 4 + i * 1.7) * 6 * dt;
       c.p.addScaledVector(c.v, dt); c.r.x += c.w.x * dt; c.r.y += c.w.y * dt; c.r.z += c.w.z * dt;
       const onBook = Math.abs(c.p.x) < W && Math.abs(c.p.z) < D / 2, floor = onBook ? surfaceY(c.p.x, c.p.z) + 0.02 : 0.02;
       if (c.p.y < floor) { c.p.y = floor + Math.random() * 0.02; c.rest = true; c.r.set(-HALF, 0, Math.random() * 6); }
     }
-    _q.setFromEuler(c.r); _m.compose(c.p, _q, _s); confMesh.setMatrixAt(i, _m);
+    _q.setFromEuler(c.r); _m.compose(c.p, _q, _s); confMesh.setMatrixAt(i, _m); c.shown = true; moved = true;
   }
-  confMesh.instanceMatrix.needsUpdate = true; confMesh.visible = any;
+  if (moved) confMesh.instanceMatrix.needsUpdate = true; confMesh.visible = any;
 }
 function popBalloon(p) {
   burst(p, 46, 0.78); p.gone = true; p.goneUntil = tNow + 2.8; p.u = 0; p.v = 0;
@@ -1103,7 +1122,7 @@ function drawSlide(g, i) {
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const hot = i === 2 || last, only = /^Only /.test(big), wt = only ? 600 : 700;
   let size = hot ? 190 : only ? 112 : 100; g.font = `${wt} ${size}px ${F}`; while (g.measureText(big).width > w - 90) { size -= 4; g.font = `${wt} ${size}px ${F}`; }
   const y = h / 2 + size * 0.34 - (small ? 34 : 0);
-  if (hot) { const gr = g.createLinearGradient(w * 0.15, 0, w * 0.85, 0); ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#b04fb2', '#1ba5ea'].forEach((c, k) => gr.addColorStop(k / 5, c)); g.fillStyle = gr; }
+  if (hot) { const gr = g.createLinearGradient(w * 0.15, 0, w * 0.85, 0); ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#963d97', '#009ddc'].forEach((c, k) => gr.addColorStop(k / 5, c)); g.fillStyle = gr; }
   else if (only) { const gr = g.createLinearGradient(0, y - size, 0, y + size * 0.2); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#a4a4ae'); g.fillStyle = gr; g.shadowColor = 'rgba(255,255,255,0.3)'; g.shadowBlur = 30; }
   else g.fillStyle = '#f5f5f7';
   g.fillText(big, w / 2, y); g.shadowBlur = 0; g.shadowColor = 'transparent'; if (small) { g.font = `500 46px ${F}`; g.fillStyle = '#a1a1a6'; g.fillText(small, w / 2, y + 92); }
@@ -1232,7 +1251,7 @@ function onSpread(n) {
   // 底部的玻璃控件每个跨页换一套（样式在 index.html 里按 data-sp 区分），换的时候弹一下
   const key = Object.keys(SP).find((k) => SP[k] === n) || 'cover', bd = document.body;
   if (bd.dataset.sp !== key) { bd.dataset.sp = key; bd.classList.remove('swap'); requestAnimationFrame(() => bd.classList.add('swap')); }
-  if (window.__lens && !bd.classList.contains('lens')) window.__lens();
+  if (window.__lens && !bd.classList.contains('lens') && !(glass && glass.isOn())) window.__lens(); // 用了 WebGL 玻璃就不需要 CSS 的折射图
   bd.classList.toggle('liquid', n === SP.launch);
   music.set(n === SP.launch || n === SP.finale ? 'full' : 'soft'); music.duck(1);
   if (!Q.has('onescene')) desk.mood(n, n >= moodN ? 1 : -1); moodN = n; // 每页换一套景：桌面色调、光、彩旗
@@ -1260,9 +1279,9 @@ document.addEventListener('click', (e) => { if (clawdMenu?.classList.contains('o
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleClawdMenu(false); });
 $('#mic').addEventListener('click', () => micOn());
 // 看大图：往下拖可以关掉
-const lb = $('#lightbox'), lbImg = $('#lightbox img');
+const lb = $('#lightbox'), lbImg = $('#lightbox img'); let lbAt = -1; // 大图打开的时刻：盖住书以后不用再画书
 function openLightbox(src = ASSET.photo, title = C.COPY.photo.title, meta = C.COPY.photo.meta, shot = false, from = null) {
-  lb.classList.toggle('shot', shot); lbImg.src = src; $('#lbTitle').textContent = title; $('#lbMeta').textContent = meta; lb.classList.add('open'); lbImg.style.transform = '';
+  lbAt = tNow; lb.classList.toggle('shot', shot); lbImg.src = src; $('#lbTitle').textContent = title; $('#lbMeta').textContent = meta; lb.classList.add('open'); lbImg.style.transform = '';
   if (from && lbImg.animate) (lbImg.decode ? lbImg.decode() : Promise.resolve()).catch(() => 0).then(() => { // 从书里那块屏幕的位置飞出来
     const R = lbImg.getBoundingClientRect(); if (!R.width) return;
     lbImg.animate([{ transform: `translate(${from.cx - R.left - R.width / 2}px, ${from.cy - R.top - R.height / 2}px) scale(${from.w / R.width})` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.85,.25,1)' });
@@ -1298,7 +1317,7 @@ function phoneUpdate(dt) {
   mat.color.setScalar(p.lit ? 0.3 + 0.7 * k : 1); mat.emissiveIntensity = (p.lit ? 0.3 * k : 0) + 1.4 * f * f; // 慢慢亮起来；截屏时闪一下
   if (p.ring) { const t = p.lit ? tNow - p.litAt - 0.45 : -1, ph = t % 0.85; const on = t >= 0 && t < 1.7; p.ring.material.opacity = on ? 0.85 * (1 - ph / 0.85) : 0; p.ring.scale.setScalar(on ? 1 + ph * 2.4 : 1); p.ring.visible = on; }
 }
-function closeLightbox() { lb.classList.remove('open'); }
+function closeLightbox() { lbAt = -1; lb.classList.remove('open'); }
 {
   let y0 = null, dy = 0, t0 = 0;
   lb.addEventListener('pointerdown', (e) => { lb.setPointerCapture(e.pointerId); y0 = e.clientY; dy = 0; t0 = performance.now(); lbImg.style.transition = 'none'; });
@@ -1319,7 +1338,7 @@ const bud = { g: null, p: new THREE.Vector3(), v: new THREE.Vector3(), state: 'g
   sq: 0, sqv: 0, tilt: 0, tiltv: 0, sayAt: -9, sayUntil: -9, sayTex: {}, idx: {}, greeted: {}, hopAt: -1, arriving: false, danceUntil: 0, nextDance: 0,
   heldY: 0, hist: [], spot: 0, landT: 0, mats: {}, custom: {}, tk: {}, task: null, returnAt: -1, thrown: false, wear: {}, wearOn: null, zzz: false };
 const lastPtr = { x: -1, y: -1 };
-addEventListener('pointermove', (e) => { lastPtr.x = e.clientX; lastPtr.y = e.clientY; });
+addEventListener('pointermove', (e) => { lastPtr.x = e.clientX; lastPtr.y = e.clientY; lastAct = tNow; });
 function surfaceY(x, z) {
   if (Math.abs(z) > CD / 2) { for (const r of desk.solids()) if (Math.hypot(x - r.x, z - r.z) < r.R * 0.8) return r.top; return 0; }
   const L = x >= 0 ? (nTurned < N ? leaves[nTurned] : null) : (nTurned > 0 ? leaves[nTurned - 1] : null);
@@ -1598,7 +1617,7 @@ function buddyUpdate(dt) {
   // 落地压扁、起跳拉长；拎着的时候像钟摆一样晃
   bud.sqv += (-260 * bud.sq - 13 * bud.sqv) * dt; bud.sq += bud.sqv * dt;
   bud.tiltv += (-90 * bud.tilt - 7 * bud.tiltv) * dt; bud.tilt = clamp(bud.tilt + bud.tiltv * dt, -0.7, 0.7);
-  const br = bud.state === 'ground' ? 0.015 * Math.sin(tNow * 2.3) : 0, sq = clamp(bud.sq, -0.35, 0.3);
+  const br = bud.state === 'ground' ? 0.015 * ambK * Math.sin(tNow * 2.3) : 0, sq = clamp(bud.sq, -0.35, 0.3);
   bud.body.scale.set(1 - sq * 0.6, 1 + sq + br, 1); bud.body.rotation.z = bud.state === 'held' ? bud.tilt : bud.tilt * 0.3;
   bud.stand.rotation.x = lerp(bud.stand.rotation.x, bud.state === 'ground' ? 0.5 : 0.06, 1 - Math.exp(-dt * 12)); bud.stand.scale.y = 1 + sq;
   bud.g.position.copy(P); bud.g.rotation.order = 'YXZ'; bud.g.rotation.x = -LEAN(); bud.g.rotation.y = Math.atan2(camera.position.x - P.x, camera.position.z - P.z);
@@ -1633,21 +1652,85 @@ function adapt(rawDt, work) {
     quality.up = 1; quality.t = 0; if (quality.dpr < quality.max - 0.05) { quality.cap = quality.dpr = Math.min(quality.max, quality.dpr / 0.82); resize(); } else quality.slow = SOFT;
   }
 }
-// 影子只在有东西动了的时候重画：每个投影的东西记下上次画影子时的位置，动过 0.004 以上才算动了。
+// 影子只在有东西变了的时候重画。每个投影的东西记下上次画影子时的位置矩阵、显没显示、形状的版本号（丝带、彩纸这类
+// 位置不动、形状在变的也算），和那时比动过十万分之一以上就重画。以前只看位置矩阵：书签丝带晃、彩纸飘的时候形状在变、矩阵没变，
+// 它们的影子要等别的东西动了才跟着更新一次，看起来一跳一跳地抖。
 // 纸页的形状不在矩阵里，单独看它这一帧有没有改过
 let casters = [], castersAt = -9, shadowWait = false;
-const SM_I = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14];
+const SM_I = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14], SM_N = 17;
 function visibleDeep(o) { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }
+function shapeOf(o, out) { // 形状：几何体编号、顶点版本；成批的（彩纸）再加上每片的位置版本和数量
+  const g = o.geometry, p = g && g.attributes.position; out[13] = g ? g.id : -1; out[14] = p ? p.version : -1;
+  out[15] = o.isInstancedMesh ? o.instanceMatrix.version : -1; out[16] = o.isInstancedMesh ? o.count : -1;
+}
+const _shape = new Float64Array(SM_N);
 function shadowsDirty() {
   if (tNow - castersAt > 1.5) { castersAt = tNow; casters = []; scene.traverse((o) => { if (o.castShadow && (o.isMesh || o.isPoints)) casters.push(o); }); }
-  for (const L of leaves) if (!L.cover && L.dirty) return true;
+  for (const L of leaves) if (!L.cover && L.dirty) { if (SIG.check) SIG.shWhy = ['leaf', L.i]; return true; }
   for (const o of casters) {
-    const m = o.userData.sm, v = visibleDeep(o); if (!m || (v ? 1 : 0) !== m[12]) return true; if (!v) continue;
-    const e = o.matrixWorld.elements; for (let i = 0; i < 12; i++) if (Math.abs(e[SM_I[i]] - m[i]) > 0.004) return true;
+    const m = o.userData.sm, v = visibleDeep(o); if (!m || (v ? 1 : 0) !== m[12]) { if (SIG.check) SIG.shWhy = ['vis', o.id]; return true; } if (!v) continue;
+    const e = o.matrixWorld.elements; for (let i = 0; i < 12; i++) if (!(Math.abs(e[SM_I[i]] - m[i]) <= 1e-5 * (1 + Math.abs(m[i])))) { if (SIG.check) SIG.shWhy = ['mat', o.id, i, m[i], e[SM_I[i]]]; return true; }
+    shapeOf(o, _shape); for (let i = 13; i < SM_N; i++) if (_shape[i] !== m[i]) { if (SIG.check) SIG.shWhy = ['shape', o.id, i, m[i], _shape[i]]; return true; }
   }
   return false;
 }
-function shadowSnap() { for (const o of casters) { const m = o.userData.sm || (o.userData.sm = new Float32Array(13)), e = o.matrixWorld.elements; for (let i = 0; i < 12; i++) m[i] = e[SM_I[i]]; m[12] = visibleDeep(o) ? 1 : 0; } }
+function shadowSnap() { for (const o of casters) { const m = o.userData.sm || (o.userData.sm = new Float64Array(SM_N)), e = o.matrixWorld.elements; for (let i = 0; i < 12; i++) m[i] = e[SM_I[i]]; m[12] = visibleDeep(o) ? 1 : 0; shapeOf(o, m); } }
+
+// 画面没变就不重画：把这一帧会影响画面的东西记成一串数——相机、画布大小、每个看得见的物体的位置矩阵、材质的颜色和透明度、
+// 贴图和形状的版本号、着色器参数、灯光——跟上一次真正画的时候逐个比较。完全一样就跳过这一帧，屏幕上留着的还是同一张图。
+// 加 ?nosig 可以关掉这个判断（对比耗电用）
+const SIG = { cur: new Float64Array(16384), prev: new Float64Array(16384), n: 0, pn: -1, diff: true, on: !Q.has('nosig'), skipped: 0, drawn: 0, check: Q.has('sigcheck'), stale: 0, staleAt: -1, hash: 0 };
+function sp(v) {
+  const i = SIG.n++;
+  if (i >= SIG.cur.length) { const a = new Float64Array(SIG.cur.length * 2), b = new Float64Array(SIG.cur.length * 2); a.set(SIG.cur); b.set(SIG.prev); SIG.cur = a; SIG.prev = b; }
+  // 差别小于百万分之一（比如一个平滑过渡最后那点永远到不了的尾巴）看不出来，不算变。比的是上一次真正画的时候，所以慢慢累积的变化不会漏
+  const p = SIG.prev[i];
+  SIG.cur[i] = v; if (!SIG.diff && p !== v && !(Math.abs(p - v) <= 1e-6 * (1 + Math.abs(p)))) { SIG.diff = true; if (SIG.check) { SIG.why = [sigObj ? (sigObj.name || sigObj.type) + '#' + sigObj.id : 'top', i - sigBase, SIG.prev[i], v]; } }
+}
+function spV(v) {
+  if (v === null || v === undefined) return sp(-1);
+  if (typeof v === 'number') return sp(v);
+  if (typeof v === 'boolean') return sp(v ? 1 : 0);
+  if (v.isTexture) { sp(v.id); return sp(v.version); }
+  if (v.isColor) { sp(v.r); sp(v.g); return sp(v.b); }
+  if (v.isVector2) { sp(v.x); return sp(v.y); }
+  if (v.isVector3) { sp(v.x); sp(v.y); return sp(v.z); }
+  if (v.isVector4 || v.isQuaternion) { sp(v.x); sp(v.y); sp(v.z); return sp(v.w); }
+  if (v.isMatrix3 || v.isMatrix4) { const e = v.elements; for (let i = 0; i < e.length; i++) sp(e[i]); return; }
+  if (Array.isArray(v) || ArrayBuffer.isView(v)) { for (let i = 0; i < v.length; i++) spV(v[i]); return; }
+}
+const SIG_TEX = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'bumpMap', 'aoMap', 'lightMap', 'specularMap'];
+function spMat(m) {
+  sp(m.id); sp(m.version); sp(m.opacity); sp(m.visible ? 1 : 0); sp(m.alphaTest);
+  if (m.color) spV(m.color); if (m.emissive) { spV(m.emissive); sp(m.emissiveIntensity); }
+  if (m.rotation !== undefined) sp(m.rotation); if (m.size !== undefined) sp(m.size); if (m.normalScale) spV(m.normalScale);
+  for (const k of SIG_TEX) { const t = m[k]; if (t) { sp(t.id); sp(t.version); spV(t.offset); spV(t.repeat); sp(t.rotation); } }
+  if (m.uniforms) for (const k in m.uniforms) spV(m.uniforms[k].value);
+}
+function spGeo(g) { sp(g.id); const a = g.attributes; for (const k in a) sp(a[k].version); if (g.index) sp(g.index.version); sp(g.drawRange.start); sp(g.drawRange.count); }
+let sigObj = null, sigBase = 0;
+function sigVisit(o) {
+  sigObj = o; sigBase = SIG.n; sp(o.id);
+  if (o.isLight) { spV(o.matrixWorld); spV(o.color); sp(o.intensity); if (o.groundColor) spV(o.groundColor); return; }
+  if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+  spV(o.matrixWorld); sp(o.renderOrder); sp(o.layers.mask);
+  if (o.isSprite) spV(o.center);
+  if (o.isInstancedMesh) { sp(o.count); sp(o.instanceMatrix.version); if (o.instanceColor) sp(o.instanceColor.version); }
+  const m = o.material; if (Array.isArray(m)) for (const x of m) spMat(x); else if (m) spMat(m);
+  if (o.geometry) spGeo(o.geometry);
+}
+function sceneChanged() { // 返回 true：和上一次画的不一样
+  SIG.n = 0; SIG.diff = false; sigObj = null; sigBase = 0;
+  spV(camera.matrixWorld); spV(camera.projectionMatrix); sp(VW); sp(VH); sp(renderer.getPixelRatio()); sp(renderer.toneMappingExposure);
+  for (const r of reveal) sp(r.value); for (const r of edgeReveal) sp(r.value); if (desk.uni) { spV(desk.uni.tint.value); spV(desk.uni.far.value); }
+  scene.traverseVisible(sigVisit); sigObj = null; if (glass) glass.sig(sp);
+  if (SIG.n !== SIG.pn) SIG.diff = true;
+  return SIG.diff;
+}
+// 检查用：整张画面算一个指纹
+let pixBuf = null;
+function pixHash() { const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; if (!pixBuf || pixBuf.length !== w * h * 4) pixBuf = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixBuf); let a = 2166136261; for (let i = 0; i < pixBuf.length; i += 3) a = Math.imul(a ^ pixBuf[i], 16777619); return a >>> 0; }
+function sigCommit() { const t = SIG.prev; SIG.prev = SIG.cur; SIG.cur = t; SIG.pn = SIG.n; }
 let odd = 0;
 function sim(dt) {
   acc += dt; tNow += dt;
@@ -1656,9 +1739,9 @@ function sim(dt) {
   const STEP = 1 / 240; let k = 0; while (acc >= STEP && k++ < 6) { stepLeaves(STEP); acc -= STEP; } if (acc > STEP) acc = STEP;
   // 合着的时候，封面隔一会儿轻轻掀一下
   if (nTurned === 0 && !dragState && tNow - lastInput > 2.5 && Math.abs(leaves[0].wb) < 0.01 && leaves[0].tb < 0.01) { coverHint += dt; if (coverHint > 3.2) { coverHint = 0; leaves[0].wb = 2.2; } } else coverHint = 0;
-  desk.light(hemi, sun); layout(dt); updatePieces(dt); for (const o of stuck) placeStuck(o, dt); ribbonUpdate(dt); desk.update(dt, leaves[0].tb < 0.5 ? -1 : leaves[N - 1].tb > PI - 0.5 ? 1 : 0);
+  ambUpdate(dt); desk.light(hemi, sun); layout(dt); updatePieces(dt); for (const o of stuck) placeStuck(o, dt); ribbonUpdate(dt); desk.update(dt, leaves[0].tb < 0.5 ? -1 : leaves[N - 1].tb > PI - 0.5 ? 1 : 0);
   screenUpdate(dt, spreadPhi(SP.screen) > 0.4 * PI); flameUpdate(dt, spreadPhi(SP.wish) > 0.5 * PI); confUpdate(dt, nTurned === SP.finale || nTurned === SP.launch); buddyUpdate(dt);
-  laughUpdate(dt); phoneUpdate(dt); keynoteUpdate(dt); tray.update(dt, nTurned, tNow, cam.cur.yaw); liquid.update(dt, nTurned, tNow); liquidTouch(); sceneUpdate();
+  laughUpdate(dt); phoneUpdate(dt); keynoteUpdate(dt); tray.update(dt, nTurned, tNow, cam.cur.yaw); liquid.update(dt, nTurned, tNow, ambK); liquidTouch(); sceneUpdate();
   updateCamera(dt); bookUpdate(dt); hoverUpdate();
 }
 // 不发烫：120 赫兹的屏也只画 60 帧；停手 4 秒、书上没东西在动，降到 30 帧；停手半分钟降到 20 帧。
@@ -1669,6 +1752,50 @@ function busyNow() {
   return pagesMoving() || !!dragState || intro.on || desk.busy() || (bud.g && bud.state !== 'ground') || hoverEv !== null ||
     Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx) > 2e-3;
 }
+// 水珠透出来的画面：这一帧先把别的都画好，再把水珠那一块屏幕复制到一张贴图里，水珠按透镜的样子去取，
+// 所以透出来的纸、字、影子和周围一模一样。复制失败（个别浏览器不允许从画布复制）就退回用页面贴图
+const grab = { tex: { value: null }, res: { value: new THREE.Vector2(1, 1) }, on: { value: 0 }, w: 0, h: 0, bad: false, checks: 3, pts: [], v: new THREE.Vector3(), rect: [0, 0, 0, 0] };
+// 把画面上 (x0,y0)-(x1,y1) 这一块（画布像素，左下角为原点）复制到 grab.tex 的同一位置。失败返回 false，以后不再试
+function copyRect(x0, y0, x1, y1) {
+  if (grab.bad) return false;
+  const gl = renderer.getContext(), BW = gl.drawingBufferWidth, BH = gl.drawingBufferHeight;
+  if (BW <= 0 || BH <= 0) return true;
+  if (grab.w !== BW || grab.h !== BH) {
+    grab.tex.value?.dispose(); const t = new THREE.FramebufferTexture(BW, BH); t.minFilter = t.magFilter = THREE.LinearFilter;
+    grab.tex.value = t; grab.w = BW; grab.h = BH; grab.res.value.set(BW, BH); renderer.initTexture(t);
+  }
+  const px0 = clamp(Math.floor(x0), 0, BW), py0 = clamp(Math.floor(y0), 0, BH), px1 = clamp(Math.ceil(x1), 0, BW), py1 = clamp(Math.ceil(y1), 0, BH);
+  grab.rect = [px0, py0, px1 - px0, py1 - py0]; if (px1 <= px0 || py1 <= py0) return true;
+  if (grab.checks > 0) while (gl.getError() !== gl.NO_ERROR) {}
+  renderer.state.bindTexture(gl.TEXTURE_2D, renderer.properties.get(grab.tex.value).__webglTexture);
+  gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, px0, py0, px0, py0, px1 - px0, py1 - py0);
+  renderer.state.unbindTexture();
+  if (grab.checks > 0) { grab.checks--; if (gl.getError() !== gl.NO_ERROR) { grab.bad = true; return false; } } // 头几次查一下有没有出错，之后不再查（查一次要等显卡）
+  return true;
+}
+// 水珠：只复制水珠（连影子）所在的那一块
+function grabScreen() {
+  if (grab.bad) return false;
+  const gl = renderer.getContext(), BW = gl.drawingBufferWidth, BH = gl.drawingBufferHeight;
+  let x0 = 1, y0 = 1, x1 = -1, y1 = -1, behind = false;
+  for (const p of liquid.corners(grab.pts)) { grab.v.copy(p).project(camera); if (grab.v.z > 1) behind = true; x0 = Math.min(x0, grab.v.x); x1 = Math.max(x1, grab.v.x); y0 = Math.min(y0, grab.v.y); y1 = Math.max(y1, grab.v.y); }
+  if (!grab.pts.length) return true;
+  if (behind) { x0 = y0 = -1; x1 = y1 = 1; }
+  const pad = 16;
+  return copyRect((x0 * 0.5 + 0.5) * BW - pad, (y0 * 0.5 + 0.5) * BH - pad, (x1 * 0.5 + 0.5) * BW + pad, (y1 * 0.5 + 0.5) * BH + pad);
+}
+// 画一帧：先画书和桌面（第 0 层），要的话再复制屏幕、叠一层水珠（第 1 层），最后画界面玻璃
+let glass = null;
+function draw(withGlass = true) {
+  scene.matrixWorldAutoUpdate = false; renderer.render(scene, camera);
+  if (liquid && liquid.drawing()) {
+    grab.on.value = grabScreen() ? 1 : 0;
+    const ac = renderer.autoClear; renderer.autoClear = false; renderer.shadowMap.needsUpdate = false;
+    camera.layers.set(LIQ_LAYER); renderer.render(scene, camera); camera.layers.set(0); renderer.autoClear = ac;
+  }
+  scene.matrixWorldAutoUpdate = true;
+  if (withGlass && glass) glass.draw(copyRect); // 最后画界面的玻璃（按钮条、提示），透出的是已经画好的书和水珠
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden) { last = now; return; }
@@ -1676,14 +1803,18 @@ function frame(now) {
   if (now - lastDraw < gapMin) return;
   lastDraw = now;
   const raw = (now - last) / 1000; last = now; const t0 = performance.now();
-  sim(clamp(raw, 0, 0.05)); const t1 = performance.now();
+  sim(clamp(raw, 0, 0.05)); if (glass) glass.update(clamp(raw, 0, 0.05), VW, VH); const t1 = performance.now();
   scene.updateMatrixWorld();
-  const want = shadowWait || shadowsDirty(), go = want && (!quality.slow || !(odd++ & 1)); if (busyNow()) busyT = tNow;
+  const extSh = renderer.shadowMap.needsUpdate; if (extSh) castersAt = -9;
+  const want = shadowWait || extSh || shadowsDirty(), go = want && (!quality.slow || !(odd++ & 1)); if (busyNow()) busyT = tNow;
   shadowWait = want && !go; renderer.shadowMap.needsUpdate = go;
-  scene.matrixWorldAutoUpdate = false; renderer.render(scene, camera); scene.matrixWorldAutoUpdate = true;
-  if (go) shadowSnap();
+  // 大图盖住整本书 0.45 秒以后（淡入做完了）不再画书；画面和上一次画的一样也不画
+  const covered = lbAt >= 0 && tNow - lbAt > 0.45, changed = !SIG.on || (covered ? false : sceneChanged()) || go, same = covered || !changed; // 指纹每帧都要记，提交的才是这一帧的
+  if (!same) { draw(); sigCommit(); SIG.drawn++; SIG.lastGo = go; if (SIG.check) { SIG.hash = pixHash(); SIG.ref = pixBuf.slice(); } } else { SIG.skipped++; renderer.shadowMap.needsUpdate = false; shadowWait = shadowWait || go; }
+  if (same && !covered && SIG.check) { draw(); if (pixHash() !== SIG.hash) { let nd = 0, mx = 0; if (SIG.ref) for (let i = 0; i < pixBuf.length; i++) { const d = Math.abs(pixBuf[i] - SIG.ref[i]); if (d) { nd++; if (d > mx) mx = d; } } SIG.stale++; SIG.staleAt = tNow; (SIG.log = SIG.log || []).push([+tNow.toFixed(2), nTurned, +ambK.toFixed(3), nd, mx]); } } // 记下差了几个通道值、最大差多少 // ?sigcheck：跳过的帧也画一遍，和上一次画的比，不一样就说明漏记了什么
+  if (go && !same) shadowSnap();
   const t2 = performance.now(); feed(); const t3 = performance.now();
-  quality.f = { sim: t1 - t0, draw: t2 - t1, feed: t3 - t2, sh: go }; // 给测速脚本看
+  quality.f = { sim: t1 - t0, draw: t2 - t1, feed: t3 - t2, sh: go && !same, same }; // 给测速脚本看
   if (!calm) adapt(raw, (t3 - t0) / 1000); // 自己降的帧不算慢
 }
 
@@ -1779,7 +1910,9 @@ export const started = (async function start() {
     await Promise.all(B.placedStickers.map(async (item) => { const im = await loadImgSimple(item.src); if (im) tray.addPlaced(item, im); }));
   }
   await breathe();
-  liquid = buildLiquid({ root, leaves, spreadPhi, leafPoint, pageTex: leaves[SP.launch - 1].meshes[1].material.map, pageTexR: leaves[SP.launch].meshes[0].material.map });
+  liquid = buildLiquid({ root, leaves, spreadPhi, leafPoint, screen: grab, ptr: lastPtr, pageTex: leaves[SP.launch - 1].meshes[1].material.map, pageTexR: leaves[SP.launch].meshes[0].material.map });
+  // 界面玻璃：加 ?noglass 可以换回 CSS 的 backdrop-filter（对比用）
+  if (!Q.has('noglass')) { glass = buildGlass({ renderer, grab, tilt, ptr: lastPtr }); glass.setOn(true); }
   flameInit(pieceById.cake); buddyInit(); applyDecor();
   if (B.buddyWear) { setBuddyWear(B.buddyWear); $('#cmWears')?.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.w === B.buddyWear)); }
   await breathe();
@@ -1802,12 +1935,14 @@ export const started = (async function start() {
   if (n0) { for (const p of pieces) if (p.spread === n0 && p.trig) p.u = 1; }
   if (n0 === 0 && !Q.has('bake') && !matchMedia('(prefers-reduced-motion: reduce)').matches) startIntro();
   bookUpdate(0); $('#loading').classList.add('done'); document.body.classList.add('ready');
-  window.__book = { startIntro, busyNow: () => { const c = cam.cur; return { pages: pagesMoving(), drag: !!dragState, intro: intro.on, bud: bud.state, hover: hoverEv !== null, cam: +(Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx)).toFixed(4), idle: +(tNow - lastInput).toFixed(1), busy: +(tNow - busyT).toFixed(1) }; }, THREE, renderer, scene, camera, desk, tray, liquid, music, tilt, kn, lg, laughNow, nextSlide, step: (sec) => { for (let t = 0; t < sec; t += 1 / 60) sim(1 / 60); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }, jumpTo, next, prev, leaves, pieces, cam, burst: () => burst(pieceById.gift, 70), pieceAction: (id) => pieceAction(pieceById[id]), flame, bud, buddyPoke, say, quality, setBlow: (v) => { blowHold = v; }, stuck, ribbon: () => ribbon, pick: (x, y) => Object.keys(pick({ clientX: x, clientY: y })), pf, ribbonTail: () => ribbon.pts.slice(RIB.NP).map((p) => { const v = root.localToWorld(p.clone()).project(camera); return [Math.round((v.x + 1) / 2 * VW), Math.round((1 - v.y) / 2 * VH)]; }), ready: true };
+  window.__book = { startIntro, busyNow: () => { const c = cam.cur; return { pages: pagesMoving(), drag: !!dragState, intro: intro.on, bud: bud.state, hover: hoverEv !== null, cam: +(Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx)).toFixed(4), idle: +(tNow - lastInput).toFixed(1), busy: +(tNow - busyT).toFixed(1) }; }, THREE, renderer, scene, camera, desk, tray, liquid, music, tilt, kn, lg, laughNow, nextSlide, step: (sec) => { for (let t = 0; t < sec; t += 1 / 60) sim(1 / 60); renderer.shadowMap.needsUpdate = true; scene.updateMatrixWorld(); draw(); }, grab, SIG, amb: () => ambK, glass: () => glass, jumpTo, next, prev, leaves, pieces, cam, burst: () => burst(pieceById.gift, 70), pieceAction: (id) => pieceAction(pieceById[id]), flame, bud, buddyPoke, say, quality, setBlow: (v) => { blowHold = v; }, stuck, ribbon: () => ribbon, pick: (x, y) => Object.keys(pick({ clientX: x, clientY: y })), pf, ribbonTail: () => ribbon.pts.slice(RIB.NP).map((p) => { const v = root.localToWorld(p.clone()).project(camera); return [Math.round((v.x + 1) / 2 * VW), Math.round((1 - v.y) / 2 * VH)]; }), ready: true };
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   requestAnimationFrame((t) => { last = t; frame(t); });
   window.__book.ready = true; if (Q.has('bake')) bake();
   // 支持 studio.html 实时控制跳页、装扮开关、放置/删除贴纸、摇贴纸、导出当前页截图
   addEventListener('message', async (e) => {
+    // 只听外面那一层页面（studio.html 或嵌入它的页面）的指令；别的窗口发来的不理，免得被别人遥控截图
+    if (parent === window || e.source !== parent) return;
     const d = e.data; if (!d || typeof d !== 'object') return;
     if (d.type === 'jump' && typeof d.n === 'number') jumpTo(d.n);
     if (d.type === 'decor') applyDecor(d);
@@ -1821,8 +1956,9 @@ export const started = (async function start() {
     if (d.type === 'scaleSticker' && d.id) { tray.scalePlaced(d.id, d.scale); renderer.shadowMap.needsUpdate = true; }
     if (d.type === 'shake') tray.shake(nTurned);
     if (d.type === 'shot') {
-      renderer.render(scene, camera);
+      scene.updateMatrixWorld(); draw(false);
       try { parent.postMessage({ type: 'shot', dataUrl: canvas.toDataURL('image/png'), spread: nTurned }, '*'); } catch (err) {}
+      draw(true);
     }
   });
 })();

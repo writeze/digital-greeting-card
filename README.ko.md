@@ -48,7 +48,7 @@ AI 코딩 어시스턴트와 함께 작업할 때는 먼저 [AGENTS.md](AGENTS.m
 | **텍스트** | `content/*.js` | 표지 문구, 목차, 채팅, 사진 스펙표, 슬라이드 7장, 소원, 뒷표지 |
 | **사진·캐릭터** | `assets/` + `content/*.js` | 사진, 발표자, 4가지 포즈 캐릭터, 표지 원형 창(2인 / 1인 / 사진) |
 | **폴더블 폰** | `pages.intro.phone` / `assets.phone` | 지정 날짜 달력과 카운트다운 자동 생성, 가로 스크린샷 교체 또는 `null`로 숨김 가능 |
-| **테마** | `theme` / `themes/index.js` | 기본 6종(`christmas`, `travel`, `winter`, `spring`, `summer`, `autumn`), 복제해 직접 조색 가능 |
+| **테마** | `theme` / `themes/index.js` | 기본 7종(`christmas`, `newyear`, `travel`, `winter`, `spring`, `summer`, `autumn`), 복제해 직접 조색 가능 |
 | **사운드** | `pages.finale.tune` / `src/play.js` | Web Audio 실시간 BGM, 8-bit 효과음, 웃음소리, 오르골 멜로디 |
 | **제스처·모바일** | `src/main.js` | PC 마우스/트랙패드 및 모바일 스와이프·핀치 줌 지원. 자세한 내용은 [docs/可替换清单.md](docs/可替换清单.md) 참고 |
 

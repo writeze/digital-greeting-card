@@ -540,6 +540,10 @@ const PACKS = {
   newyear: { zh: '新年', en: 'New Year', ja: '新年', ko: '새해', imgs: ['assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp', 'assets/stickers/newyear/tangerine.webp'] },
   birthday: { zh: '生日', en: 'Birthday', ja: '誕生日', ko: '생일', imgs: ['assets/stickers/birthday/hat.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/gift.webp'] },
   cute: { zh: '日常', en: 'Cozy', ja: '日常', ko: '일상', imgs: ['assets/stickers/cute/camera.webp', 'assets/stickers/cute/bear.webp', 'assets/stickers/cute/letter.webp'] },
+  spring: { zh: '春天', en: 'Spring', ja: '春', ko: '봄', imgs: ['assets/stickers/spring/kite.webp', 'assets/stickers/spring/sakura.webp', 'assets/stickers/spring/wateringcan.webp'] },
+  summer: { zh: '夏天', en: 'Summer', ja: '夏', ko: '여름', imgs: ['assets/stickers/summer/watermelon.webp', 'assets/stickers/summer/popsicle.webp', 'assets/stickers/summer/sunhat.webp'] },
+  autumn: { zh: '秋天', en: 'Autumn', ja: '秋', ko: '가을', imgs: ['assets/stickers/autumn/maple.webp', 'assets/stickers/autumn/acorn.webp', 'assets/stickers/autumn/pumpkin.webp'] },
+  travel: { zh: '旅行', en: 'Travel', ja: '旅', ko: '여행', imgs: ['assets/stickers/travel/suitcase.webp', 'assets/stickers/travel/hotair.webp', 'assets/stickers/travel/compass.webp'] },
 };
 
 const THEMES_META = [
@@ -800,6 +804,8 @@ function readImageResized(file, maxSide = 640, asPng = false) {
   });
 }
 
+// 贴纸地址可能是用户贴进来的任意链接：放进 HTML 属性前先转义
+const escAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function sendFrame(msg) {
   $('frame').contentWindow?.postMessage(msg, '*');
 }
@@ -846,7 +852,7 @@ function renderPlacedList() {
   const list = state.placedStickers.filter((s) => s.spread === curSpread);
   if (!list.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<span class="note" style="margin-right:2px">${UI[lang].placedLabel} (${list.length})</span>` +
-    list.map((s) => `<span class="placed-chip"><img src="${s.src}" alt=""><button type="button" class="sz" data-sz="${s.id}" title="size">${sizeLabelOf(s.scale || 1)}</button><button type="button" class="rm-chip" data-rm="${s.id}" title="remove">×</button></span>`).join('');
+    list.map((s) => `<span class="placed-chip"><img src="${escAttr(s.src)}" alt=""><button type="button" class="sz" data-sz="${escAttr(s.id)}" title="size">${sizeLabelOf(s.scale || 1)}</button><button type="button" class="rm-chip" data-rm="${escAttr(s.id)}" title="remove">×</button></span>`).join('');
   el.querySelectorAll('button[data-sz]').forEach((b) => b.onclick = () => {
     const item = state.placedStickers.find((x) => x.id === b.dataset.sz);
     if (!item) return;
@@ -918,10 +924,10 @@ function renderPageFields() {
   if ($('curPageName')) $('curPageName').textContent = u.jumps[curSpread];
   const fields = PAGE_SCHEMA[curSpread] || [];
   host.innerHTML = fields.map(([key, zhL, enL, ph, multi]) => {
-    const val = (state.texts[key] || '').replace(/"/g, '&quot;');
+    const val = escAttr(state.texts[key] || '');
     const lbl = en ? enL : zhL;
     return multi
-      ? `<div class="fld"><label>${lbl}</label><textarea class="ta" data-tk="${key}" placeholder="${ph}">${state.texts[key] || ''}</textarea></div>`
+      ? `<div class="fld"><label>${lbl}</label><textarea class="ta" data-tk="${key}" placeholder="${ph}">${val}</textarea></div>`
       : `<div class="fld"><label>${lbl}</label><input class="inp" type="text" data-tk="${key}" value="${val}" placeholder="${ph}"></div>`;
   }).join('');
   host.querySelectorAll('[data-tk]').forEach((inp) => {
@@ -935,7 +941,7 @@ function renderStickerGrid() {
   const grid = $('stkGrid'); grid.innerHTML = '';
   state.customStickers.forEach((src, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'stk-btn';
-    b.innerHTML = `<img src="${src}" alt=""><span class="rm" title="remove">×</span>`;
+    b.innerHTML = `<img src="${escAttr(src)}" alt=""><span class="rm" title="remove">×</span>`;
     b.onclick = (e) => {
       if (e.target.classList.contains('rm')) { state.customStickers.splice(i, 1); renderStickerGrid(); persistSession(); return; }
       placeStickerOnCurrentPage(src);
@@ -944,7 +950,7 @@ function renderStickerGrid() {
   });
   (PACKS[state.stickerPack]?.imgs || []).forEach((src) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'stk-btn';
-    b.innerHTML = `<img src="${src}" alt="">`;
+    b.innerHTML = `<img src="${escAttr(src)}" alt="">`;
     b.onclick = () => placeStickerOnCurrentPage(src);
     grid.appendChild(b);
   });
@@ -1157,13 +1163,13 @@ function matchPreferences() {
     state.density = 'craft'; state.book = 'birthday'; state.theme = 'summer'; state.stickerPack = 'birthday'; state.fallOverride = 'bubble';
     state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
   } else if (/旅行|海|飞机|travel|sea|beach|旅|여행|바다/.test(txt)) {
-    state.density = 'craft'; state.theme = 'travel'; state.stickerPack = 'cute'; state.deskOverride = 'map'; state.fallOverride = 'star';
+    state.density = 'craft'; state.theme = 'travel'; state.stickerPack = 'travel'; state.deskOverride = 'map'; state.fallOverride = 'star';
     state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
   } else if (/春|樱花|毕业|spring|sakura|桜|봄/.test(txt)) {
-    state.density = 'craft'; state.theme = 'spring'; state.stickerPack = 'cute'; state.fallOverride = 'petal'; state.deskOverride = 'linen';
+    state.density = 'craft'; state.theme = 'spring'; state.stickerPack = 'spring'; state.fallOverride = 'petal'; state.deskOverride = 'linen';
     state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
   } else if (/秋|枫|落叶|autumn|秋|가을/.test(txt)) {
-    state.density = 'craft'; state.theme = 'autumn'; state.stickerPack = 'cute'; state.fallOverride = 'leaf'; state.deskOverride = 'walnut';
+    state.density = 'craft'; state.theme = 'autumn'; state.stickerPack = 'autumn'; state.fallOverride = 'leaf'; state.deskOverride = 'walnut';
     state.decor = { flags: true, props: true, mascot: true, pageStickers: true };
   }
   const dm = txt.match(/(\d{1,2})\s*[-/月.]\s*(\d{1,2})/);
@@ -1242,6 +1248,7 @@ $('wishFile').onchange = async (e) => { if (!e.target.files[0]) return; state.wi
 $('shakeBtn').onclick = () => sendFrame({ type: 'shake' });
 $('shotBtn').onclick = () => { closeMenus(); sendFrame({ type: 'shot' }); };
 addEventListener('message', (e) => {
+  if (e.source !== $('frame').contentWindow) return; // 只听预览里那本书的消息
   const d = e.data; if (!d || typeof d !== 'object') return;
   if (d.type === 'spread' && typeof d.n === 'number' && d.n !== curSpread) {
     curSpread = d.n; updatePageLabel(); renderPlacedList(); renderPageFields();
