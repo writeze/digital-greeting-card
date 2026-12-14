@@ -28,11 +28,11 @@ function gravity(yaw) { const r = tilt.on ? tilt.r : 0, d = tilt.on ? tilt.d : 1
 
 // ------------------------------------------------------------------ 能揭下来的贴纸
 export function buildTray(ctx) {
-  const { root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick } = ctx;
+  const { root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick, stickers = [] } = ctx;
   const geo = new THREE.PlaneGeometry(1, 1), mats = new Map(), bodies = [], pool = [];
   const mat = (o, sp) => {
-    const k = o.kind + (o.color || ''); if (mats.has(k)) return mats.get(k);
-    const m = new THREE.MeshLambertMaterial({ map: texOf(C.looseArt(o), false, sp), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); mats.set(k, m); return m;
+    const k = o.slot != null && stickers.length ? 'img:' + (o.slot % stickers.length) : o.kind + (o.color || ''); if (mats.has(k)) return mats.get(k);
+    const m = new THREE.MeshLambertMaterial({ map: texOf(C.looseArt(o, stickers), false, sp), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); mats.set(k, m); return m;
   };
   function make(o) {
     const b = { ...o, x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, a: 0, va: 0, k: 1, held: null, live: false, wait: 0 };

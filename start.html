@@ -72,6 +72,7 @@ footer { margin-top: 56px; color: var(--mute); font-size: 14px; }
   <div class="modes">
     <div class="mode"><b id="t-m1t">快速套用</b><span id="t-m1d">从纪念日或生日里挑一本，改掉名字、日期、照片和几句话，选个喜欢的配色就能打包。</span></div>
     <div class="mode"><b id="t-m2t">按自己想法改</b><span id="t-m2d">先定好喜欢的画风和配色，放进自己的照片、聊天截图或宠物立绘，再按需要保留、删掉或加上新互动。</span></div>
+    <a class="mode" id="studioLink" href="studio.html?lang=zh" style="text-decoration:none;color:inherit;border-color:var(--red)"><b id="t-m3t" style="color:var(--red)">打开实时预览工坊 →</b><span id="t-m3d">在线换主题、混搭桌面与飘落物、切换圣诞/新年/生日/可爱贴纸包、上传本地贴纸和照片，还能导出配置与截图。</span></a>
   </div>
 
   <h2 id="t-vh">先看视频效果</h2>
@@ -118,8 +119,9 @@ footer { margin-top: 56px; color: var(--mute); font-size: 14px; }
   <h2 id="t-thh">换套颜色看看</h2>
   <p id="t-thd">同一本内容可以换不同主题，封面、纸色、飘落物、贴纸和桌面会跟着一起变。</p>
   <div class="themes">
+    <a href="index.html?theme=christmas&stickers=christmas"><span style="background:#b3262e"></span><i style="font-style:normal" id="t-th-christmas">圣诞</i></a>
+    <a href="index.html?theme=newyear&stickers=newyear"><span style="background:#c42b2b"></span><i style="font-style:normal" id="t-th-newyear">新年</i></a>
     <a href="index.html?theme=winter"><span style="background:#f0a5b3"></span><i style="font-style:normal" id="t-th-winter">冬日</i></a>
-    <a href="index.html?theme=christmas"><span style="background:#b3262e"></span><i style="font-style:normal" id="t-th-christmas">圣诞</i></a>
     <a href="index.html?theme=spring"><span style="background:#9cc39a"></span><i style="font-style:normal" id="t-th-spring">春</i></a>
     <a href="index.html?theme=summer"><span style="background:#3f9cc2"></span><i style="font-style:normal" id="t-th-summer">夏</i></a>
     <a href="index.html?theme=autumn"><span style="background:#c2672f"></span><i style="font-style:normal" id="t-th-autumn">秋</i></a>
@@ -156,6 +158,7 @@ const I18N = {
     lead: '一本可以在电脑和手机浏览器里翻开的 3D 立体书。里面有立起来的纸艺小机关、折叠屏日历、音效和八音盒音乐，改完字和照片可以打包成一个独立的 HTML 文件发给对方。',
     m1t: '快速套用', m1d: '从纪念日或生日里挑一本，改掉名字、日期、照片和几句话，选个喜欢的配色就能打包。',
     m2t: '按自己想法改', m2d: '先定好喜欢的画风和配色，放进自己的照片、聊天截图或宠物立绘，再按需要保留、删掉或加上新互动。',
+    m3t: '打开实时预览工坊 →', m3d: '在线换主题、切换圣诞/新年/生日/可爱贴纸包、上传自定义贴纸和照片，还能导出配置与当前页截图。',
     vh: '先看视频效果',
     v1t: '模板与功能总览（48 秒）', v1d: '看两套模板对比、可改字段标注、6 套主题切换、互动机关与手机触摸演示。',
     v2t: '纪念日完整样片（76 秒）', v2d: '从封面翻到封底：折叠屏日历、8-bit 屏幕、挠笑脸、合照、发布会、吹蜡烛与八音盒。',
@@ -165,7 +168,7 @@ const I18N = {
     open: '打开翻看', slots: '标出可改字段 (?slots)',
     demoNote: '',
     thh: '换套颜色看看', thd: '同一本内容可以换不同主题，封面、纸色、飘落物、贴纸和桌面会跟着一起变。',
-    themes: { winter: '冬日', christmas: '圣诞', spring: '春', summer: '夏', autumn: '秋', travel: '旅行' },
+    themes: { winter: '冬日', christmas: '圣诞限定', newyear: '新年限定', spring: '春', summer: '夏', autumn: '秋', travel: '旅行' },
     howh: '怎么做一本自己的',
     steps: [
       '复制 <code>content/anniversary.js</code> 或 <code>content/birthday.js</code>，改成你们的名字、日期和故事。每项后面的注释标了字数建议。',
@@ -203,6 +206,7 @@ const I18N = {
     lead: 'An interactive 3D pop-up book you can flip through in desktop and mobile browsers. Each page opens with paper cutouts, a tent-folding calendar phone, sound effects, and synthesized music-box tunes—and packs into one offline HTML file.',
     m1t: 'Quick Path', m1d: 'Pick Anniversary or Birthday, swap the name, date, photo, a few lines, and a built-in theme, then pack and send.',
     m2t: 'Custom Build', m2d: 'Start from your own style and palette, drop in real photos, phone screenshots, or pet cutouts, and keep, remove, or add interactions.',
+    m3t: 'Open Live Customizer Studio →', m3d: 'Mix themes, desks, falling effects & seasonal sticker packs, upload custom stickers/photos, and export config or PNG snapshots.',
     vh: 'Watch the Demos',
     v1t: 'Overview & Mobile Touch (48s)', v1d: 'Two templates side by side, editable field overlay (?slots), 6 themes, interactions, and real mobile touch gestures.',
     v2t: 'Full Anniversary Walkthrough (76s)', v2d: 'Cover to back cover: foldable calendar phone, 8-bit screen, laugh counter, Polaroid, keynote, blow-out candles, and music box.',
@@ -212,7 +216,7 @@ const I18N = {
     open: 'Open Book', slots: 'Show Editable Fields (?slots)',
     demoNote: 'Note: The built-in demo stories are written in Chinese; every line of text can be replaced with English or any language in content/*.js.',
     thh: 'Try Different Themes', thd: 'Switch themes on the same book—cover cloth, paper tones, falling particles, stickers, and desk update together.',
-    themes: { winter: 'Winter', christmas: 'Christmas', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', travel: 'Travel' },
+    themes: { winter: 'Winter', christmas: 'Christmas', newyear: 'New Year', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', travel: 'Travel' },
     howh: 'Make Your Own',
     steps: [
       'Duplicate <code>content/anniversary.js</code> or <code>content/birthday.js</code> and edit names, dates, and lines (length hints are in comments).',
@@ -250,6 +254,7 @@ const I18N = {
     lead: 'PC やスマホのブラウザでそのままめくれる 3D 飛び出す絵本です。紙の仕掛け、折りたたみスマホ型カレンダー、効果音とオルゴール音楽が入り、1 つのオフライン HTML ファイルに書き出して送れます。',
     m1t: 'すばやく作る', m1d: '記念日か誕生日を選び、名前・日付・写真・短い文章とテーマだけ変えてすぐ書き出せます。',
     m2t: 'じっくりカスタマイズ', m2d: '好みの画風と配色を決め、実写写真やスマホ画面スクショ、ペットの切り抜きを入れ、仕掛けも自由に増減できます。',
+    m3t: 'ライブプレビュー工房を開く →', m3d: 'テーマ・机・季節ステッカー切替、自作ステッカー／写真のアップロード、設定や PNG 書き出しがブラウザで試せます。',
     vh: 'デモ動画を見る',
     v1t: '機能とテンプレート概要（48 秒）', v1d: '2 セットの比較、編集箇所表示 (?slots)、6 テーマ切替、仕掛けとスマホのタッチ操作。',
     v2t: '記念日フルデモ（76 秒）', v2d: '表紙から裏表紙まで：折りたたみカレンダー、8-bit 画面、笑い顔、写真、発表会、ろうそく、オルゴール。',
@@ -259,7 +264,7 @@ const I18N = {
     open: '開いてめくる', slots: '編集枠を表示 (?slots)',
     demoNote: '※ 同梱デモ本文は中国語ですが、content/*.js を編集すれば日本語など任意の言語にすべて差し替えられます。',
     thh: 'テーマを切り替えてみる', thd: '同じ内容のまま、表紙・紙色・落下物・ステッカー・机をまとめて切り替えられます。',
-    themes: { winter: '冬', christmas: 'クリスマス', spring: '春', summer: '夏', autumn: '秋', travel: 'トラベル' },
+    themes: { winter: '冬', christmas: 'クリスマス', newyear: '新年', spring: '春', summer: '夏', autumn: '秋', travel: 'トラベル' },
     howh: '自分だけの 1 冊を作る',
     steps: [
       '<code>content/anniversary.js</code> または <code>content/birthday.js</code> を複製して名前・日付・文章を書き換えます。',
@@ -297,6 +302,7 @@ const I18N = {
     lead: 'PC와 모바일 브라우저에서 바로 넘겨볼 수 있는 3D 팝업북입니다. 종이 입체 장치, 폴더블 스마트폰 달력, 효과음과 오르골 멜로디가 들어 있으며 오프라인 단일 HTML 파일로 묶어 보낼 수 있습니다.',
     m1t: '빠르게 적용', m1d: '기념일 또는 생일 중 하나를 골라 이름·날짜·사진·짧은 문구와 테마만 바꿔 바로 패키징할 수 있습니다.',
     m2t: '원하는 대로 커스터마이징', m2d: '원하는 화풍과 배색을 고르고 실제 사진·채팅 스크린샷·반려동물 누끼를 넣으며, 인터랙션도 자유롭게 남기거나 추가할 수 있습니다.',
+    m3t: '실시간 미리보기 공방 열기 →', m3d: '테마·책상·시즌 스티커팩 전환, 직접 만든 스티커/사진 업로드, 설정 파일과 PNG 내보내기를 바로 체험할 수 있습니다.',
     vh: '데모 영상 먼저 보기',
     v1t: '템플릿 및 기능 요약 (48초)', v1d: '2종 템플릿 비교, 수정 위치 표시(?slots), 6가지 테마 전환, 인터랙션과 모바일 터치 시연.',
     v2t: '기념일 전체 시연 (76초)', v2d: '표지부터 뒷표지까지: 폴더블 달력, 8-bit 화면, 웃음 카운터, 폴라로이드, 발표, 촛불 불기, 오르골.',
@@ -306,7 +312,7 @@ const I18N = {
     open: '열어서 넘겨보기', slots: '수정 가능 필드 보기 (?slots)',
     demoNote: '※ 기본 데모 본문은 중국어 예시이며, content/*.js에서 한국어나 원하는 언어로 모두 바꿀 수 있습니다.',
     thh: '테마 바꿔보기', thd: '같은 내용 그대로 표지, 종이색, 낙하 효과, 스티커, 책상 분위기를 바꿀 수 있습니다.',
-    themes: { winter: '겨울', christmas: '크리스마스', spring: '봄', summer: '여름', autumn: '가을', travel: '여행' },
+    themes: { winter: '겨울', christmas: '크리스마스', newyear: '새해', spring: '봄', summer: '여름', autumn: '가을', travel: '여행' },
     howh: '나만의 책 만들기',
     steps: [
       '<code>content/anniversary.js</code> 또는 <code>content/birthday.js</code>를 복사해 이름·날짜·문구를 수정합니다.',
@@ -354,10 +360,11 @@ function applyLang(lang, updateUrl = false) {
   document.documentElement.lang = d.htmlLang;
   document.title = d.title;
   document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
-  for (const k of ['h1','lead','m1t','m1d','m2t','m2d','vh','v1t','v1d','v2t','v2d','bh','b1t','b1d','b2t','b2d','demoNote','thh','thd','howh','hosth','col1','col2','hostNote','credh','ccol1','ccol2','footer']) {
+  for (const k of ['h1','lead','m1t','m1d','m2t','m2d','m3t','m3d','vh','v1t','v1d','v2t','v2d','bh','b1t','b1d','b2t','b2d','demoNote','thh','thd','howh','hosth','col1','col2','hostNote','credh','ccol1','ccol2','footer']) {
     const el = document.getElementById('t-' + k);
     if (el) el.textContent = d[k];
   }
+  const sl = document.getElementById('studioLink'); if (sl) sl.href = 'studio.html?lang=' + lang;
   document.getElementById('t-open1').textContent = d.open;
   document.getElementById('t-open2').textContent = d.open;
   document.getElementById('t-slots1').textContent = d.slots;

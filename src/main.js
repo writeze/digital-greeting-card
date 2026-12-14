@@ -26,7 +26,7 @@ let VW = innerWidth, VH = innerHeight;
 const $ = (s) => document.querySelector(s);
 
 // ------------------------------------------------------------------ 资源
-const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); if (/^https?:/.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = src; });
 const ASSET = window.__ASSETS || { photo: B.assets.photo, phone: B.assets.phone };
 const IMG = {};
 // 让出主线程并允许浏览器完成一帧重绘，避免加载动画卡死（烘焙/虚拟时钟模式下直接跳过）
@@ -47,14 +47,18 @@ async function loadAll() {
     await Promise.all(['700 40px "Songti SC"', '600 40px "Songti SC"', 'italic 400 40px "Iowan Old Style"', '400 30px "PingFang SC"', '600 30px "PingFang SC"', '400 40px "Kaiti SC"'].map((f) => document.fonts.load(f).catch(() => 0)));
     const pics = { photo: ASSET.photo, phone: ASSET.phone, presenter: B.assets.presenter, cake: 'assets/props/cake.webp', gift: 'assets/props/gift.webp', balloonP: 'assets/props/balloon_pink.webp', balloonR: 'assets/props/balloon_red.webp', baubles: 'assets/props/baubles.webp' };
     const wishEntries = B.assets.wisher ? Object.entries(B.assets.wisher) : [];
-    const total = Object.values(pics).filter(Boolean).length + wishEntries.length;
+    const stkSrcs = C.stickerSources();
+    const total = Object.values(pics).filter(Boolean).length + wishEntries.length + stkSrcs.length;
     let done = 0; const bump = () => { done++; setProg(10 + Math.round(done / Math.max(1, total) * 22)); };
     if (B.assets.wisher) IMG.wisher = {};
+    IMG.stickers = [];
     await Promise.all([
       handJob,
       ...Object.entries(pics).map(async ([k, src]) => { if (src) { IMG[k] = await loadImg(src); bump(); } }),
       ...wishEntries.map(async ([k, src]) => { IMG.wisher[k] = await loadImg(src); bump(); }),
+      ...stkSrcs.map(async (src, idx) => { try { IMG.stickers[idx] = await loadImg(src); } catch (e) { /* 外部链接跨域或失效时忽略 */ } bump(); }),
     ]);
+    IMG.stickers = IMG.stickers.filter(Boolean);
   }
 }
 // 图片在后台线程解码（createImageBitmap），不占主线程。先试一下这个浏览器的上下翻转对不对，不对就用普通图片
@@ -94,7 +98,7 @@ function feed() {
 
 // ------------------------------------------------------------------ 渲染器、灯光
 const canvas = $('#gl');
-const renderer = new THREE.WebGLRenderer({ canvas, context: window.__gl, antialias: true, alpha: true, preserveDrawingBuffer: Q.has('shot') });
+const renderer = new THREE.WebGLRenderer({ canvas, context: window.__gl, antialias: true, alpha: true, preserveDrawingBuffer: Q.has('shot') || Q.has('studio') });
 // 没有显卡加速的电脑（用处理器算图）：一开始就用低一档的清晰度
 const SOFT = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { return false; } })();
 // 清晰度：最多 2 倍，总像素有上限（大屏幕不会拖慢）。只有连续几秒都慢，才往下降一档
@@ -124,7 +128,7 @@ sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 5;
 scene.add(sun, sun.target);
 const fill = new THREE.DirectionalLight(0xe6eeff, 0.3); fill.position.set(30, 18, -10); scene.add(fill);
-const desk = buildDesk({ scene, name: Q.get('desk') || C.TH.desk || 'oak', touch, W, D, sound: (o) => sfx.flap(o), renderer });
+const desk = buildDesk({ scene, name: Q.get('desk') || B.deskOverride || C.TH.desk || 'oak', touch, W, D, sound: (o) => sfx.flap(o), renderer });
 
 // 书下面的接触阴影
 function blobTex() {
@@ -1672,7 +1676,7 @@ export const started = (async function start() {
   scr.mesh = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.h), new THREE.MeshBasicMaterial({ map: scr.tex, toneMapped: false }));
   scr.mesh.position.set(S.x0 + S.w / 2 - cw / 2, mon.hC - S.y0 - S.h / 2, 0.012); mon.hinge.add(scr.mesh);
   { const kp = pieceById.keynote, K = C.KEYNOTE; kn.mesh = new THREE.Mesh(new THREE.PlaneGeometry(K.sx, K.sy), new THREE.MeshBasicMaterial({ map: kn.tex, toneMapped: false })); kn.mesh.position.set(0, kp.hC - (K.h - K.sy) / 2 - K.sy / 2, 0.012); kp.hinge.add(kn.mesh); keynoteDraw(); }
-  tray = buildTray({ root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick: (v) => sfx.flap({ size: v, up: false }) });
+  tray = buildTray({ root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick: (v) => sfx.flap({ size: v, up: false }), stickers: IMG.stickers || [] });
   await breathe();
   liquid = buildLiquid({ root, leaves, spreadPhi, leafPoint, pageTex: leaves[SP.launch - 1].meshes[1].material.map, pageTexR: leaves[SP.launch].meshes[0].material.map });
   flameInit(pieceById.cake); buddyInit();
@@ -1700,6 +1704,16 @@ export const started = (async function start() {
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   requestAnimationFrame((t) => { last = t; frame(t); });
   window.__book.ready = true; if (Q.has('bake')) bake();
+  // 支持 studio.html 实时控制跳页、摇贴纸、导出当前页截图
+  addEventListener('message', (e) => {
+    const d = e.data; if (!d || typeof d !== 'object') return;
+    if (d.type === 'jump' && typeof d.n === 'number') jumpTo(d.n);
+    if (d.type === 'shake') tray.shake(nTurned);
+    if (d.type === 'shot') {
+      renderer.render(scene, camera);
+      try { parent.postMessage({ type: 'shot', dataUrl: canvas.toDataURL('image/png'), spread: nTurned }, '*'); } catch (err) {}
+    }
+  });
 })();
 
 // 打包前在浏览器里跑一次（?bake）：把所有画布导出成图片，交给 tools/pack.mjs

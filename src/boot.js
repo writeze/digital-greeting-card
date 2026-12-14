@@ -14,7 +14,7 @@ import THEMES from '../themes/index.js';
   if (cp && !cp.roundRect) cp.roundRect = function (x, y, w, h, r) { // Safari 16 以前、旧的微信内核没有圆角矩形
     const q = Math.min(Array.isArray(r) ? r[0] : r || 0, w / 2, h / 2); this.moveTo(x + q, y); this.arcTo(x + w, y, x + w, y + h, q); this.arcTo(x + w, y + h, x, y + h, q); this.arcTo(x, y + h, x, y, q); this.arcTo(x, y, x + w, y, q); this.closePath();
   };
-  let gl = null; const o = { alpha: true, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: /[?&]shot/.test(location.search), powerPreference: 'high-performance' };
+  let gl = null; const o = { alpha: true, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: /[?&](shot|studio)/.test(location.search), powerPreference: 'high-performance' };
   try { gl = /[?&]plain/.test(location.search) ? null : document.getElementById('gl').getContext('webgl2', o); } catch (e) { gl = null; }
   if (!gl) { plain(); return; }
   window.__gl = gl;

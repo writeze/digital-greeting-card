@@ -6,7 +6,8 @@
 
 一本能在电脑和手机浏览器里翻开的 3D 立体书贺卡。翻开每一页都有立起来的纸艺机关、折叠屏日历、光影变化，以及浏览器现场合成的音效和八音盒音乐。
 
-- **在线体验（可看视频 + 直接翻书交互）**：<https://writeze.github.io/digital-greeting-card/start.html?lang=zh>
+- **在线体验（看演示视频 + 直接翻书）**：<https://writeze.github.io/digital-greeting-card/start.html?lang=zh>
+- **实时预览工坊（在线换主题/节日贴纸包/上传自定义贴纸与照片/导出配置）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=zh>
 - **演示视频**：[模板与功能总览（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [纪念日完整样片（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
 | 纪念日演示（圣诞主题） | 生日快乐演示（旅行主题） |
@@ -20,6 +21,15 @@
 - **不用自己写 3D 翻页**：纸张弯曲、立体件弹起、桌面光影、鼠标/触控板/手机触摸手势、音效和八音盒都已经写在 `src/` 里。
 - **改一个配置文件就能换内容**：名字、故事、合照、人物立绘、折叠屏日历日期、配色主题、结尾八音盒曲目都集中在 `content/*.js`。
 - **能打包成单个离线 HTML**：打完包约 8 MB，不依赖外网字体和音频文件，可以直接把文件发给对方，或者免费放到静态托管上发链接。
+
+## 节日限定与个人概念应用
+
+这套立体书不只用于固定模板，重点是可以通过主题、桌面、飘落物、贴纸包和内容组合出多种变化，应用到你自己的个人概念上：
+
+- **圣诞限定主题（`?theme=christmas&stickers=christmas`）**：深红烫金布面封面、冬青剪纸与雪花飘落、深木桌与红绿彩旗，搭配圣诞树、热可可、红丝带金铃铛 3 枚专属绘本贴纸，适合平安夜、圣诞或冬季纪念日。
+- **新年限定主题（`?theme=newyear&stickers=newyear`）**：正红配暖金布面与金星飘落，搭配红灯笼、金云纹红包、大橘子 3 枚专属绘本贴纸，适合跨年与春节祝福。
+- **更多贴纸包与自定义上传**：内置圣诞、新年、生日派对、日常可爱、节日混搭 5 套贴纸包，并支持在 [实时预览工坊](https://writeze.github.io/digital-greeting-card/studio.html?lang=zh) 上传本地贴纸（PNG/WebP/SVG）或直接贴入免版权素材站图片链接，自动加白色切纸边并保留物理揭起与滑动效果。
+- **个人概念延伸**：把内容、贴纸和互动自由组合，可以做成「情侣冷战暗号本」「异地欠债记账本」「家里宠物的年度汇报」「旅行纪念手帐」或「个人作品集小册子」。
 
 ## 可以做什么
 

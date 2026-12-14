@@ -7,6 +7,7 @@
 An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and Web Audio sound effects & music-box tunes synthesized on the fly.
 
 - **Live Demo (Watch Videos + Flip the 3D Book)**: <https://writeze.github.io/digital-greeting-card/start.html?lang=en>
+- **Live Customizer Studio (Themes, Seasonal Sticker Packs, Upload Stickers/Photos & Export)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=en>
 - **Demo Videos**: [Overview & Mobile Touch (48s)](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [Full Anniversary Walkthrough (76s)](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
 | Anniversary Demo (Christmas Theme) | Birthday Demo (Travel Theme) |
@@ -20,6 +21,15 @@ A front-end web card template split cleanly into three layers (**Engine + Themes
 - **No 3D setup needed**: Curved pages, pop-up hinges, desk lighting, mouse/trackpad/touch gestures, and Web Audio synthesis are all built into `src/`.
 - **Edit one file for your story**: Names, text, photos, character cutouts, foldable calendar date, color theme, and finale tune all live in `content/*.js`.
 - **Single-file offline HTML export**: Pack everything into one ~8 MB `.html` file with zero external font or audio dependencies. Send the file directly or host it on any static site.
+
+## Seasonal Editions & Personal Concepts
+
+Beyond fixed templates, themes, desks, falling particles, and sticker packs can be mixed freely for seasonal gifts or your own personal concepts:
+
+- **Christmas Edition (`?theme=christmas&stickers=christmas`)**: Deep crimson foil cover, falling snow, dark walnut desk, red-and-green bunting, plus 3 illustrated Christmas stickers (mini tree, hot cocoa, golden jingle bell).
+- **Lunar New Year Edition (`?theme=newyear&stickers=newyear`)**: Festive red-and-gold cloth cover with golden sparkles and 3 illustrated New Year stickers (lantern, lucky envelope, tangerines).
+- **Custom Sticker Packs & Live Studio**: Switch between 5 built-in sticker packs or upload your own PNG/WebP/SVG stickers (or paste image URLs from free asset sites) right in [studio.html](https://writeze.github.io/digital-greeting-card/studio.html?lang=en)—they automatically get white die-cut paper edges and peelable 3D physics.
+- **Personal Concept Ideas**: Turn it into a couple's inside-joke archive, a pet's annual keynote report, a travel Polaroid log, or a mini portfolio booklet.
 
 ## What You Can Make
 

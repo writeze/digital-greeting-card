@@ -5,9 +5,32 @@ import B from '../content/book.js';
 import THEMES from '../themes/index.js';
 const PG = B.pages;
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-// 主题：内容文件里的 theme，开发时 ?theme= 可以临时换
-export const TH = THEMES[QS.get('theme')] || THEMES[typeof window !== 'undefined' && window.__THEME] || THEMES[B.theme] || THEMES.winter;
+// 主题：内容文件里的 theme，开发时 ?theme= 可以临时换；?fall= 可单独换飘落物
+const BASE_TH = THEMES[QS.get('theme')] || THEMES[typeof window !== 'undefined' && window.__THEME] || THEMES[B.theme] || THEMES.winter;
+const FALL_OV = QS.get('fall') || B.fallOverride;
+export const TH = FALL_OV ? { ...BASE_TH, fall: FALL_OV } : BASE_TH;
 const TP = TH.pages;
+
+// 预制节日/主题绘本贴纸包（透明 WebP，MIT 许可），支持通过 ?stickers= 或 B.stickerPack 切换，也可叠加用户上传的 B.customStickers
+export const STICKER_PACKS = {
+  christmas: ['assets/stickers/christmas/tree.webp', 'assets/stickers/christmas/cocoa.webp', 'assets/stickers/christmas/bell.webp'],
+  newyear: ['assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp', 'assets/stickers/newyear/tangerine.webp'],
+  birthday: ['assets/stickers/birthday/hat.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/gift.webp'],
+  cute: ['assets/stickers/cute/camera.webp', 'assets/stickers/cute/bear.webp', 'assets/stickers/cute/letter.webp'],
+  mix: [
+    'assets/stickers/christmas/tree.webp', 'assets/stickers/christmas/bell.webp',
+    'assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp',
+    'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/hat.webp',
+    'assets/stickers/cute/camera.webp', 'assets/stickers/cute/bear.webp', 'assets/stickers/cute/letter.webp',
+  ],
+};
+export function stickerSources() {
+  const pack = QS.get('stickers') || B.stickerPack || (BASE_TH === THEMES.newyear ? 'newyear' : '');
+  const list = [];
+  if (Array.isArray(B.customStickers)) list.push(...B.customStickers.filter(Boolean));
+  if (pack && pack !== 'theme' && STICKER_PACKS[pack]) list.push(...STICKER_PACKS[pack]);
+  return list;
+}
 // ?slots：页面上用虚线框标出每段字对应内容文件里的哪一项，改字时对照用
 const SLOTS = QS.has('slots') ? new Map() : null;
 if (SLOTS) { const walk = (o, path) => { if (typeof o === 'string') { if (o.length > 1 && !SLOTS.has(o)) SLOTS.set(o, path); } else if (Array.isArray(o)) o.forEach((v, i) => walk(v, `${path}[${i}]`)); else if (o && typeof o === 'object') for (const k of Object.keys(o)) if (k !== 'assets' && k !== 'clawd') walk(o[k], path ? `${path}.${k}` : k); }; walk(B, ''); }
@@ -255,7 +278,7 @@ function confetti(g, x0, y0, x1, y1, n, seed, cols = TH.confetti) {
 }
 function sunburst(g, w, h, cx, cy, c1, c2, n = 22) { g.fillStyle = c1; g.fillRect(0, 0, w, h); g.fillStyle = c2; for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n, b = a + Math.PI / n; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * 3000, cy + Math.sin(a) * 3000); g.lineTo(cx + Math.cos(b) * 3000, cy + Math.sin(b) * 3000); g.fill(); } }
 // 主题图案（贴纸、封面烫金、桌上的剪纸都用它）：返回 [[形状, 颜色], …]，第一块是主色。s 是直径
-export const MOTIFS = ['flake', 'holly', 'blossom', 'leaf', 'shell', 'plane', 'tree', 'ticket', 'sun'];
+export const MOTIFS = ['flake', 'holly', 'blossom', 'leaf', 'shell', 'plane', 'tree', 'ticket', 'sun', 'spark'];
 export function motifParts(kind, s, color) {
   const P = new Path2D(), out = [[P, color]], poly = (Q, pts) => { pts.forEach(([a, b], i) => Q[i ? 'lineTo' : 'moveTo'](a * s, b * s)); Q.closePath(); };
   if (kind === 'holly') { // 两片冬青叶 + 三颗红果
@@ -280,6 +303,8 @@ export function motifParts(kind, s, color) {
     const L = new Path2D(); for (let y = -0.2; y < 0.2; y += 0.08) L.rect(0.18 * s, y * s, 0.025 * s, 0.045 * s); L.rect(-0.38 * s, -0.12 * s, 0.4 * s, 0.05 * s); L.rect(-0.38 * s, 0.0, 0.28 * s, 0.05 * s); out.push([L, 'rgba(255,255,255,0.8)']);
   } else if (kind === 'sun') { // 太阳
     P.arc(0, 0, 0.26 * s, 0, 6.29); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; P.moveTo(Math.cos(a - 0.14) * 0.32 * s, Math.sin(a - 0.14) * 0.32 * s); P.lineTo(Math.cos(a) * 0.5 * s, Math.sin(a) * 0.5 * s); P.lineTo(Math.cos(a + 0.14) * 0.32 * s, Math.sin(a + 0.14) * 0.32 * s); P.closePath(); }
+  } else if (kind === 'spark') { // 八角金星
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, r = (i % 2 ? 0.16 : 0.46) * s; P[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } P.closePath();
   } else return null;
   return out;
 }
@@ -369,9 +394,21 @@ export const LOOSE = [
     const [kind, c] = t.split('#'), face = i % 2 ? 14 : 13; return { face, kind, color: c && '#' + c, x: 110 + ((i * 383) % 800), y: 380 + (i * 137) % 420, s: 136 + (i * 29) % 30, rot: (i * 1.7) % 2 - 1, fall: 0.5 + ((i * 7) % 20) * 0.11 };
   }),
 ];
+// 给装饰类贴纸编槽位号：切到节日贴纸包或用户上传贴纸时，这些位置自动换成对应贴纸图，依然支持揭起和重力滑落
+{ let slot = 0; for (const o of LOOSE) if (o.kind === 'star' || o.kind === 'heart' || o.kind === 'flake') o.slot = slot++; }
 // 生日页的字占的位置（世界坐标 x0, z0, x1, z1）：落下来的贴纸围在字的四周
 export const TEXT_BOX = { [SP.finale]: [[-17.4, 1.3, -6.2, 9.5], [1.1, 5.4, 10.0, 9.3]] };
-export function looseArt(o) {
+export function looseArt(o, stickers = []) {
+  if (o.slot != null && stickers && stickers.length) {
+    const idx = o.slot % stickers.length, im = stickers[idx], S = 240;
+    return art('loose:img:' + idx, S, S, (g) => {
+      const A = cv(S, S), a = A.getContext('2d'), pad = 26, max = S - pad * 2;
+      const sc = Math.min(max / (im.naturalWidth || im.width || max), max / (im.naturalHeight || im.height || max));
+      const dw = (im.naturalWidth || im.width || max) * sc, dh = (im.naturalHeight || im.height || max) * sc;
+      a.drawImage(im, (S - dw) / 2, (S - dh) / 2, dw, dh);
+      g.save(); g.shadowColor = 'rgba(50,30,20,0.34)'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.drawImage(silhouette(A, 9, '#fffdf8'), 0, 0); g.restore(); g.drawImage(A, 0, 0);
+    });
+  }
   if (o.kind === 'flake' && TH.motif !== 'flake') o = { ...o, kind: TH.motif, color: TH.motifColor }; // 雪花贴纸跟着主题换图案
   const S = 240; return art('loose:' + o.kind + (o.color || ''), S, S, (g) => {
     const c = S / 2;

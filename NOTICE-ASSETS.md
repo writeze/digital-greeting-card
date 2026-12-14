@@ -8,6 +8,7 @@
 | `assets/props/*.webp`（蛋糕、礼物、两个气球、彩球） | StockSnap.io 上的照片，抠图后缩小 | CC0。原始页面链接没有记录 |
 | `assets/characters/boy.webp`、`assets/characters/girl/*.webp` | 原创绘本风通用男生/女生占位立绘（完全虚构，无真人肖像） | 和代码一样，MIT |
 | `assets/demo/photo.jpg` | 原创绘本风通用占位合照（完全虚构，无真人肖像） | 和代码一样，MIT |
+| `assets/stickers/*/*.webp` | 原创节日与主题绘本贴纸包（圣诞、新年、生日、日常可爱共 12 枚） | 和代码一样，MIT |
 | 背景音乐、八音盒小曲、屏幕页的 8-bit 音乐 | 运行时用 Web Audio 现场合成，仓库里没有音频文件 | 曲子是本项目写的。《生日快乐》的旋律属于公有领域 |
 | Clawd（像素小螃蟹） | Anthropic 的吉祥物形象，这里是用像素重新画的 | 本项目是非官方的个人作品，和 Anthropic 没有关系。要商用，请换成你自己的角色 |
 

@@ -135,5 +135,26 @@ const travel = {
   pixel: { sky: ['#1f3550', '#172a40', '#2a4668'], ground: '#d9e4ea', tree: '#3c7a64', fall: 'star', fallColor: '#fff3c4' },
 };
 
-export const THEMES = { winter, christmas, spring, summer, autumn, travel };
+// 新年：正红配暖金布面，灯笼红与暖金彩条，深木桌，金星飘落
+const newyear = {
+  label: '新年',
+  cover: { cloth: '#c42b2b', dark: '#540d0d', foil: 'gold', sky: ['#2e1624', '#5c2030'], ground: '#f8ebd6', dots: 'rgba(255,232,168,0.9)', motif: 'spark', eye: '#681414', backInk: '#fff1d6' },
+  fall: 'star', motif: 'spark', motifColor: '#e5a93c',
+  tabs: ['#c42b2b', '#e5a93c', '#f4a37a', '#d9533a', '#ffd36a', '#fdf2dc'],
+  pages: {
+    intro: { paper: '#fdf3e2', band: '#c42b2b', foot: '#fcf0dc', check: 'rgba(229,169,60,0.36)', ink: '#fff6e4' },
+    screen: { paper: '#f5e7dc', night: '#3a1420', ground: ['#f7e8d4', '#fff6ea'], small: '#5c332d', tree: ['#c42b2b', '#df5a44', '#ffd36a'] },
+    laugh: { paper: '#f9d48c', ray: ['#f5ca78', '#fbe0a8'], band: '#c42b2b', small: '#6b2416' },
+    photo: { paper: '#fbf0e2', band: '#a82222', ink: '#fff6e4', soft: '#f6d6c6', red: '#ffd36a', key: '#a82222', sky: '#f2c6a6', layers: ['#f5d4b6', '#fae4ce', '#fff5e8'], ground: ['#f6e3cb', '#faf0e0', '#fff9f0'], trail: 'rgba(180,80,50,0.38)', caption: '#6a3828' },
+    launch: { paper: '#fbf6ee', rainbow: ['#c42b2b', '#e0583c', '#e5a93c', '#f2cf6d', '#e88b7a', '#8c1d24'] },
+    wish: { paper: '#fae0a8', ray: ['#f6d492', '#fcebc4'], foot: '#fcf2e2' },
+    finale: { paper: '#f3b8ae', foot: '#fff6e4' },
+  },
+  confetti: ['#c42b2b', '#e5a93c', '#ffd36a', '#ffffff', '#f4a37a', '#8c1d24'],
+  desk: 'walnut',
+  flags: ['dot:#c42b2b', '#e5a93c', 'stripe:#c42b2b', '#fff5e0', 'dot:#e5a93c', '#d9533a', 'gingham'],
+  pixel: { sky: ['#2e1422', '#1e0c16', '#461e32'], ground: '#f5e6d0', tree: '#c42b2b', fall: 'star', fallColor: '#ffe07a', lights: true },
+};
+
+export const THEMES = { winter, christmas, newyear, spring, summer, autumn, travel };
 export default THEMES;

@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实时预览工坊 · Digital Greeting Card Studio</title>
+<style>
+:root { --paper: #fbf6ec; --card: #fffdf8; --ink: #2b2622; --mute: #6f655b; --line: #e4dac9; --red: #c8323a; --soft: #f3ead9; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Segoe UI", sans-serif; }
+.app { display: grid; grid-template-columns: 370px 1fr; height: 100vh; overflow: hidden; }
+.side { background: var(--paper); border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+.side-hd { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); }
+.side-hd h1 { margin: 0; font: 700 18px/1.2 "Songti SC", Georgia, serif; }
+.side-hd a { font-size: 12px; color: var(--mute); text-decoration: none; }
+.side-hd a:hover { color: var(--red); }
+.langs { display: inline-flex; gap: 3px; background: var(--soft); border-radius: 999px; padding: 2px; }
+.langs button { border: 0; background: none; font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; color: var(--mute); cursor: pointer; }
+.langs button.on { background: var(--ink); color: #fff; }
+.scroll { flex: 1; overflow-y: auto; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
+.sec { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.sec h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+.sec h2 small { font-weight: 400; color: var(--mute); font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s; }
+.chip:hover { border-color: var(--ink); }
+.chip.on { background: var(--ink); color: #fffdf8; border-color: var(--ink); }
+.chip .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.field:first-child { margin-top: 0; }
+.field label { font-size: 12px; color: var(--mute); }
+.field input[type="text"], .field select { width: 100%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 8px; padding: 6px 9px; font: inherit; font-size: 13px; }
+.field input[type="text"]:focus, .field select:focus { outline: none; border-color: var(--red); }
+.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 8px; cursor: pointer; }
+.stk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.stk-item { position: relative; aspect-ratio: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; padding: 6px; }
+.stk-item img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.stk-item .del { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--red); color: #fff; font-size: 11px; line-height: 18px; cursor: pointer; padding: 0; }
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 12px; padding: 6px 11px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.btn:hover { border-color: var(--ink); }
+.btn.pri { background: var(--red); color: #fff; border-color: var(--red); }
+.btn.pri:hover { filter: brightness(.94); }
+.btn.sm { padding: 4px 9px; font-size: 12px; }
+.url-row { display: flex; gap: 6px; margin-top: 8px; }
+.url-row input { flex: 1; border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 12px; }
+.sites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sites a { font-size: 12px; color: var(--ink); text-decoration: none; background: var(--soft); padding: 3px 9px; border-radius: 6px; }
+.sites a:hover { background: var(--red); color: #fff; }
+.up-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.up-row label { display: inline-flex; align-items: center; gap: 5px; border: 1px dashed #c8bba6; background: var(--paper); padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+.up-row label:hover { border-color: var(--red); color: var(--red); }
+.up-row input[type="file"] { display: none; }
+.side-ft { padding: 10px 14px; border-top: 1px solid var(--line); background: var(--card); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stage { display: flex; flex-direction: column; height: 100%; background: #d6c3a5; position: relative; }
+.bar { padding: 8px 14px; background: rgba(251,246,236,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; z-index: 2; }
+.jumps { display: flex; flex-wrap: wrap; gap: 4px; }
+.jumps button { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; cursor: pointer; }
+.jumps button:hover, .jumps button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.stage iframe { flex: 1; width: 100%; border: 0; display: block; }
+.toast { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fffdf8; padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: .22s; pointer-events: none; z-index: 99; }
+.toast.show { opacity: 1; transform: none; }
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 52vh 48vh; }
+  .stage { order: -1; border-bottom: 1px solid var(--line); }
+  .side { border-right: 0; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="side-hd">
+      <div>
+        <h1 id="u-title">实时预览工坊</h1>
+        <a href="start.html" id="u-back">← 返回总览页</a>
+      </div>
+      <div class="langs">
+        <button type="button" data-lang="zh">中</button>
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="ja">日</button>
+        <button type="button" data-lang="ko">한</button>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="sec">
+        <h2><span id="u-s0">0. 先说说喜欢什么</span><small id="u-s0s">提取喜好自动配方案</small></h2>
+        <div class="chips" id="likeChips"></div>
+        <div class="field">
+          <input type="text" id="likeInput" placeholder="例如：喜欢圣诞热可可和猫，12-25 纪念日，想写明年一起看雪，保留吹蜡烛">
+        </div>
+        <div class="url-row">
+          <button type="button" class="btn pri sm" id="matchLikeBtn" style="flex:1">提取喜好并实时预览</button>
+          <button type="button" class="btn sm" id="copyBriefBtn">复制 AI 定制说明</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2 id="u-s1">1. 底板与主题</h2>
+        <div class="chips" id="bookChips"></div>
+        <div class="chips" id="themeChips" style="margin-top:8px"></div>
+        <div class="row">
+          <div class="field"><label id="u-deskL">桌面材质</label><select id="deskSel"></select></div>
+          <div class="field"><label id="u-fallL">飘落物</label><select id="fallSel"></select></div>
+        </div>
+        <div class="field"><label id="u-winL">封面圆窗</label><select id="winSel"></select></div>
+      </div>
+
+      <div class="sec">
+        <h2><span id="u-s2">2. 节日贴纸包 & 上传贴纸</span><small id="u-s2s">书里可揭下拖动</small></h2>
+        <div class="chips" id="packChips"></div>
+        <div class="stk-grid" id="stkGrid"></div>
+        <div class="up-row">
+          <label><span id="u-upStk">+ 上传贴纸图 (PNG/WebP/SVG)</span><input type="file" id="stkFile" accept="image/*" multiple></label>
+          <button type="button" class="btn sm" id="clearStkBtn">清空自传</button>
+        </div>
+        <div class="url-row">
+          <input type="text" id="stkUrl" placeholder="粘贴透明贴纸图片 URL（支持免费素材站）">
+          <button type="button" class="btn sm" id="addUrlBtn">贴入</button>
+        </div>
+        <div class="sites">
+          <a href="https://openmoji.org/library/" target="_blank" rel="noopener">OpenMoji 贴纸</a>
+          <a href="https://kenney.nl/assets" target="_blank" rel="noopener">Kenney CC0</a>
+          <a href="https://lucide.dev/icons/" target="_blank" rel="noopener">Lucide 图标</a>
+          <a href="https://coolors.co/" target="_blank" rel="noopener">Coolors 配色</a>
+          <a href="https://nipponcolors.com/" target="_blank" rel="noopener">日本传统色</a>
+          <a href="https://www.zhongguose.com/" target="_blank" rel="noopener">中国色</a>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2 id="u-s3">3. 照片与折叠屏</h2>
+        <div class="up-row">
+          <label><span id="u-upPhoto">+ 换合照 (3:4)</span><input type="file" id="photoFile" accept="image/*"></label>
+          <label><span id="u-upPhone">+ 换折叠屏截图</span><input type="file" id="phoneFile" accept="image/*"></label>
+          <label><span id="u-upPres">+ 换主讲人</span><input type="file" id="presFile" accept="image/*"></label>
+          <label><span id="u-upWish">+ 换许愿人物</span><input type="file" id="wishFile" accept="image/*"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="phoneOn" checked><span id="u-phoneOn">显示目录页折叠屏手机</span></label>
+        <div class="row">
+          <div class="field"><label id="u-pDate">重要日期 (MM-DD)</label><input type="text" id="phoneDate" placeholder="12-24"></div>
+          <div class="field"><label id="u-pMark">日历标签</label><input type="text" id="phoneMark" placeholder="纪念日"></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2 id="u-s4">4. 文字快速修改</h2>
+        <div class="row">
+          <div class="field"><label id="u-cScript">封面英文</label><input type="text" id="coverScript"></div>
+          <div class="field"><label id="u-cName">封面名字</label><input type="text" id="coverName"></div>
+        </div>
+        <div class="field"><label id="u-cVol">封面卷号</label><input type="text" id="coverVol"></div>
+        <div class="field"><label id="u-fBig">结尾祝福</label><input type="text" id="finaleBig"></div>
+        <div class="field"><label id="u-fTune">结尾八音盒</label><select id="tuneSel"></select></div>
+        <label class="chk"><input type="checkbox" id="slotsOn"><span id="u-slotsOn">开启 ?slots 标出每段字字段名</span></label>
+      </div>
+    </div>
+
+    <div class="side-ft">
+      <button type="button" class="btn pri" id="applyBtn">刷新右侧预览</button>
+      <button type="button" class="btn" id="expJsBtn">导出 my-book.js</button>
+      <button type="button" class="btn" id="expJsonBtn">导出方案 JSON</button>
+      <label class="btn" style="margin:0"><span id="u-impJson">导入方案 JSON</span><input type="file" id="impJsonFile" accept=".json" style="display:none"></label>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="bar">
+      <div class="jumps" id="jumpBar"></div>
+      <div class="acts">
+        <button type="button" class="btn sm" id="shakeBtn">摇一摇贴纸</button>
+        <button type="button" class="btn sm" id="shotBtn">保存当前页 PNG</button>
+        <button type="button" class="btn sm" id="shareBtn">复制搭配链接</button>
+      </div>
+    </div>
+    <iframe id="frame" title="3D Pop-up Book Preview"></iframe>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PACKS = {
+  theme: { zh: '跟随主题', en: 'Theme Default', ja: 'テーマ連動', ko: '테마 기본', imgs: [] },
+  christmas: { zh: '圣诞限定', en: 'Christmas', ja: 'クリスマス', ko: '크리스마스', imgs: ['assets/stickers/christmas/tree.webp', 'assets/stickers/christmas/cocoa.webp', 'assets/stickers/christmas/bell.webp'] },
+  newyear: { zh: '新年限定', en: 'New Year', ja: '新年', ko: '새해', imgs: ['assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp', 'assets/stickers/newyear/tangerine.webp'] },
+  birthday: { zh: '生日派对', en: 'Birthday', ja: 'バースデー', ko: '생일 파티', imgs: ['assets/stickers/birthday/hat.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/gift.webp'] },
+  cute: { zh: '日常可爱', en: 'Cozy Cute', ja: 'かわいい', ko: '일상 귀여움', imgs: ['assets/stickers/cute/camera.webp', 'assets/stickers/cute/bear.webp', 'assets/stickers/cute/letter.webp'] },
+  mix: { zh: '节日混搭', en: 'All Mix', ja: 'ミックス', ko: '모두 섞기', imgs: ['assets/stickers/christmas/tree.webp', 'assets/stickers/newyear/lantern.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/cute/bear.webp'] },
+};
+
+const THEMES_META = [
+  ['christmas', '#b3262e', { zh: '圣诞', en: 'Christmas', ja: 'クリスマス', ko: '크리스마스' }],
+  ['newyear', '#c42b2b', { zh: '新年', en: 'New Year', ja: '新年', ko: '새해' }],
+  ['winter', '#f0a5b3', { zh: '冬日', en: 'Winter', ja: '冬', ko: '겨울' }],
+  ['spring', '#9cc39a', { zh: '春', en: 'Spring', ja: '春', ko: '봄' }],
+  ['summer', '#3f9cc2', { zh: '夏', en: 'Summer', ja: '夏', ko: '여름' }],
+  ['autumn', '#c2672f', { zh: '秋', en: 'Autumn', ja: '秋', ko: '가을' }],
+  ['travel', '#2f5d7c', { zh: '旅行', en: 'Travel', ja: 'トラベル', ko: '여행' }],
+];
+
+const UI = {
+  zh: {
+    title: '实时预览工坊', back: '← 返回总览页', s0: '0. 先说说喜欢什么', s0s: '提取喜好自动配方案',
+    likePh: '例如：喜欢圣诞热可可和猫，12-25 纪念日，想写明年一起看雪，保留吹蜡烛',
+    matchLike: '提取喜好并实时预览', copyBrief: '复制 AI 定制说明', tMatched: '已按喜好配好主题与贴纸，正在刷新 3D 预览', tBrief: '已复制给 AI 的完整定制说明',
+    likes: [['圣诞热可可', '圣诞'], ['新年红灯笼', '新年'], ['小熊/宠物', '宠物'], ['海边旅行', '旅行'], ['樱花春天', '春'], ['生日派对', '生日'], ['极简温柔', '冬日']],
+    s1: '1. 底板与主题', s2: '2. 节日贴纸包 & 上传贴纸', s2s: '书里可揭下拖动',
+    s3: '3. 照片与折叠屏', s4: '4. 文字快速修改', deskL: '桌面材质', fallL: '飘落物', winL: '封面圆窗',
+    upStk: '+ 上传贴纸图 (PNG/WebP/SVG)', clearStk: '清空自传', addUrl: '贴入', urlPh: '粘贴透明贴纸图片 URL（支持免费素材站）',
+    upPhoto: '+ 换合照 (3:4)', upPhone: '+ 换折叠屏截图', upPres: '+ 换主讲人', upWish: '+ 换许愿人物',
+    phoneOn: '显示目录页折叠屏手机', pDate: '重要日期 (MM-DD)', pMark: '日历标签',
+    cScript: '封面英文', cName: '封面名字', cVol: '封面卷号', fBig: '结尾祝福', fTune: '结尾八音盒',
+    slotsOn: '开启 ?slots 标出每段字字段名', apply: '刷新右侧预览', expJs: '导出 my-book.js', expJson: '导出方案 JSON', impJson: '导入方案 JSON',
+    shake: '摇一摇贴纸', shot: '保存当前页 PNG', share: '复制搭配链接',
+    books: [['anniversary', '纪念日底板'], ['birthday', '生日快乐底板']],
+    jumps: ['封面', '目录', '屏幕', '笑点', '合照', '发布会', '许愿', '礼物', '封底'],
+    desks: [['', '跟随主题'], ['oak', '浅木桌'], ['walnut', '深木桌'], ['linen', '绿格布'], ['aqua', '蓝格布'], ['map', '航图垫'], ['snow', '浅蓝格'], ['butter', '黄格布'], ['pine', '绿切割垫']],
+    falls: [['', '跟随主题'], ['snow', '雪花'], ['petal', '樱花瓣'], ['leaf', '落叶'], ['bubble', '泡泡'], ['star', '小星星'], ['none', '不飘']],
+    wins: [['', '默认'], ['both', '双人立绘'], ['wisher', '单人立绘'], ['photo', '显示合照']],
+    tunes: [['', '跟随底板'], ['anniversary', '纪念日原创曲'], ['birthday', '生日快乐歌'], ['none', '不放小曲']],
+    tApplied: '已刷新 3D 预览', tCopied: '已复制搭配预览链接', tJs: '已导出 my-book.js（放进 content/ 即可打包）',
+    tJson: '已导出方案 JSON', tImp: '已导入方案并刷新预览', tShot: '已保存当前页 PNG', tStk: '已加入贴纸，刷新预览即可在书页里拖动',
+  },
+  en: {
+    title: 'Live Customizer Studio', back: '← Back to Overview', s0: '0. What Do They Like?', s0s: 'Auto-match theme & stickers',
+    likePh: 'e.g. Christmas cocoa & cozy bear, 12-25 anniversary, keep candles, wish: travel together',
+    matchLike: 'Match Style & Preview', copyBrief: 'Copy AI Brief', tMatched: 'Matched theme & stickers from your preferences', tBrief: 'Copied structured brief for AI assistant',
+    likes: [['Christmas & Cocoa', 'christmas'], ['Lunar New Year', 'newyear'], ['Pets & Cozy Bear', 'cute'], ['Travel & Sea', 'travel'], ['Spring Sakura', 'spring'], ['Birthday Party', 'birthday'], ['Soft Winter', 'winter']],
+    s1: '1. Template & Theme', s2: '2. Sticker Packs & Upload', s2s: 'Peelable in 3D book',
+    s3: '3. Photos & Foldable Phone', s4: '4. Quick Text Edits', deskL: 'Desk Surface', fallL: 'Falling Particles', winL: 'Cover Window',
+    upStk: '+ Upload Stickers (PNG/WebP/SVG)', clearStk: 'Clear Uploads', addUrl: 'Add', urlPh: 'Paste transparent sticker image URL',
+    upPhoto: '+ Swap Photo', upPhone: '+ Phone Screenshot', upPres: '+ Presenter', upWish: '+ Wisher',
+    phoneOn: 'Show foldable phone on TOC', pDate: 'Date (MM-DD)', pMark: 'Calendar Label',
+    cScript: 'Cover Script', cName: 'Cover Name', cVol: 'Cover Volume', fBig: 'Finale Greeting', fTune: 'Music Box Tune',
+    slotsOn: 'Show editable field keys (?slots)', apply: 'Refresh 3D Preview', expJs: 'Export my-book.js', expJson: 'Export JSON', impJson: 'Import JSON',
+    shake: 'Shake Stickers', shot: 'Save Page PNG', share: 'Copy Share Link',
+    books: [['anniversary', 'Anniversary'], ['birthday', 'Birthday']],
+    jumps: ['Cover', 'TOC', 'Screen', 'Laugh', 'Photo', 'Keynote', 'Wish', 'Gift', 'Back'],
+    desks: [['', 'Theme Default'], ['oak', 'Light Oak'], ['walnut', 'Dark Walnut'], ['linen', 'Green Check'], ['aqua', 'Blue Check'], ['map', 'Cutting Mat'], ['snow', 'Ice Check'], ['butter', 'Butter Check'], ['pine', 'Pine Mat']],
+    falls: [['', 'Theme Default'], ['snow', 'Snow'], ['petal', 'Petals'], ['leaf', 'Leaves'], ['bubble', 'Bubbles'], ['star', 'Stars'], ['none', 'None']],
+    wins: [['', 'Default'], ['both', 'Two Characters'], ['wisher', 'One Character'], ['photo', 'Photo']],
+    tunes: [['', 'Template Default'], ['anniversary', 'Original Anniversary'], ['birthday', 'Happy Birthday'], ['none', 'Silent']],
+    tApplied: '3D preview refreshed', tCopied: 'Share link copied', tJs: 'Downloaded my-book.js (drop into content/)',
+    tJson: 'Preset JSON downloaded', tImp: 'Preset imported & preview refreshed', tShot: 'Saved current page PNG', tStk: 'Sticker added — refresh to peel & drag',
+  },
+  ja: {
+    title: 'ライブプレビュー工房', back: '← トップへ戻る', s0: '0. 好きなものを入力', s0s: '好みから自動提案',
+    likePh: '例：クリスマスとココア、猫が好き、12-25 記念日、ろうそく演出を残したい',
+    matchLike: '好みに合わせてプレビュー', copyBrief: 'AI 用メモをコピー', tMatched: '好みに合わせてテーマとステッカーを設定しました', tBrief: 'AI 用の制作メモをコピーしました',
+    likes: [['クリスマス', 'christmas'], ['お正月・新年', 'newyear'], ['くま・ペット', 'cute'], ['海・旅行', 'travel'], ['春・桜', 'spring'], ['誕生日', 'birthday'], ['冬の絵本', 'winter']],
+    s1: '1. ベースとテーマ', s2: '2. 季節ステッカー＆アップロード', s2s: '本の中で剥がせます',
+    s3: '3. 写真と折りたたみスマホ', s4: '4. テキスト編集', deskL: '机の質感', fallL: '落下エフェクト', winL: '表紙の丸窓',
+    upStk: '+ ステッカー画像を追加', clearStk: '自作をクリア', addUrl: '追加', urlPh: '透過ステッカー画像 URL を貼り付け',
+    upPhoto: '+ 写真を変更', upPhone: '+ スマホ画面', upPres: '+ 発表者', upWish: '+ 願い事キャラ',
+    phoneOn: '目次に折りたたみスマホを表示', pDate: '記念日 (MM-DD)', pMark: 'カレンダー表記',
+    cScript: '表紙英語タイトル', cName: '表紙の名前', cVol: '巻号', fBig: '最後のメッセージ', fTune: 'オルゴール曲',
+    slotsOn: '?slots 編集キーを表示', apply: '3D プレビュー更新', expJs: 'my-book.js 出力', expJson: 'JSON 保存', impJson: 'JSON 読込',
+    shake: 'ステッカーを揺らす', shot: '現在ページを PNG 保存', share: '共有リンクをコピー',
+    books: [['anniversary', '記念日ベース'], ['birthday', '誕生日ベース']],
+    jumps: ['表紙', '目次', '画面', '笑い', '写真', '発表', '願い', 'ギフト', '裏表紙'],
+    desks: [['', 'テーマ連動'], ['oak', '明るい木'], ['walnut', '濃い木'], ['linen', '緑チェック'], ['aqua', '青チェック'], ['map', 'カッターマット'], ['snow', '薄青チェック'], ['butter', '黄チェック'], ['pine', '緑マット']],
+    falls: [['', 'テーマ連動'], ['snow', '雪'], ['petal', '花びら'], ['leaf', '落ち葉'], ['bubble', 'シャボン玉'], ['star', '星'], ['none', 'なし']],
+    wins: [['', 'デフォルト'], ['both', '2 人'], ['wisher', '1 人'], ['photo', '写真']],
+    tunes: [['', 'ベース連動'], ['anniversary', '記念日オリジナル'], ['birthday', 'ハッピーバースデー'], ['none', 'なし']],
+    tApplied: '3D プレビューを更新しました', tCopied: '共有リンクをコピーしました', tJs: 'my-book.js を保存しました',
+    tJson: 'JSON を保存しました', tImp: 'JSON を読み込みました', tShot: 'PNG を保存しました', tStk: 'ステッカーを追加しました',
+  },
+  ko: {
+    title: '실시간 미리보기 공방', back: '← 개요로 돌아가기', s0: '0. 좋아하는 것 적기', s0s: '취향 추출 자동 조합',
+    likePh: '예: 크리스마스 코코아, 고양이 좋아함, 12-25 기념일, 촛불 불기 유지',
+    matchLike: '취향 맞춤 미리보기', copyBrief: 'AI 요청서 복사', tMatched: '취향에 맞춰 테마와 스티커를 적용했습니다', tBrief: 'AI 맞춤 제작 요청서를 복사했습니다',
+    likes: [['크리스마스', 'christmas'], ['새해·설날', 'newyear'], ['곰돌이·반려동물', 'cute'], ['여행·바다', 'travel'], ['봄·벚꽃', 'spring'], ['생일 파티', 'birthday'], ['포근한 겨울', 'winter']],
+    s1: '1. 템플릿 및 테마', s2: '2. 시즌 스티커팩 & 업로드', s2s: '책 안에서 떼고 드래그 가능',
+    s3: '3. 사진 및 폴더블 폰', s4: '4. 빠른 텍스트 수정', deskL: '책상 재질', fallL: '낙하 효과', winL: '표지 원형 창',
+    upStk: '+ 스티커 업로드 (PNG/WebP/SVG)', clearStk: '업로드 비우기', addUrl: '추가', urlPh: '투명 스티커 이미지 URL 붙여넣기',
+    upPhoto: '+ 사진 바꾸기', upPhone: '+ 폰 스크린샷', upPres: '+ 발표자', upWish: '+ 소원 캐릭터',
+    phoneOn: '목차에 폴더블 폰 표시', pDate: '기념일 (MM-DD)', pMark: '달력 라벨',
+    cScript: '표지 영문', cName: '표지 이름', cVol: '권호', fBig: '마지막 인사', fTune: '오르골 곡',
+    slotsOn: '?slots 필드명 표시', apply: '3D 미리보기 새로고침', expJs: 'my-book.js 내보내기', expJson: 'JSON 저장', impJson: 'JSON 불러오기',
+    shake: '스티커 흔들기', shot: '현재 페이지 PNG 저장', share: '공유 링크 복사',
+    books: [['anniversary', '기념일 기본'], ['birthday', '생일 기본']],
+    jumps: ['표지', '목차', '화면', '웃음', '사진', '발표', '소원', '선물', '뒷표지'],
+    desks: [['', '테마 기본'], ['oak', '밝은 원목'], ['walnut', '진한 원목'], ['linen', '초록 체크'], ['aqua', '파랑 체크'], ['map', '커팅 매트'], ['snow', '연파랑 체크'], ['butter', '노랑 체크'], ['pine', '초록 매트']],
+    falls: [['', '테마 기본'], ['snow', '눈송이'], ['petal', '꽃잎'], ['leaf', '단풍잎'], ['bubble', '비눗방울'], ['star', '별'], ['none', '없음']],
+    wins: [['', '기본'], ['both', '두 사람'], ['wisher', '한 사람'], ['photo', '사진']],
+    tunes: [['', '템플릿 기본'], ['anniversary', '기념일 오리지널'], ['birthday', '생일 축하 노래'], ['none', '무음']],
+    tApplied: '3D 미리보기를 갱신했습니다', tCopied: '공유 링크를 복사했습니다', tJs: 'my-book.js를 저장했습니다',
+    tJson: 'JSON을 저장했습니다', tImp: '설정을 불러왔습니다', tShot: '현재 페이지 PNG를 저장했습니다', tStk: '스티커가 추가되었습니다',
+  },
+};
+
+const qs = new URLSearchParams(location.search);
+let lang = UI[qs.get('lang')] ? qs.get('lang') : ((navigator.language || 'zh').toLowerCase().startsWith('ja') ? 'ja' : (navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'zh');
+let curSpread = 1; // 默认打开目录页方便直接看到贴纸和折叠屏
+
+const state = {
+  book: qs.get('book') === 'birthday' ? 'birthday' : 'anniversary',
+  theme: qs.get('theme') || 'christmas',
+  deskOverride: qs.get('desk') || '',
+  fallOverride: qs.get('fall') || '',
+  stickerPack: qs.get('stickers') || 'christmas',
+  customStickers: [],
+  coverWindow: '',
+  coverScript: '',
+  coverName: '',
+  coverVol: '',
+  phoneEnabled: true,
+  phoneDate: '',
+  phoneMark: '',
+  finaleBig: '',
+  finaleTune: '',
+  slots: false,
+  photoDataUrl: '',
+  phoneDataUrl: '',
+  presenterDataUrl: '',
+  wisherDataUrl: '',
+};
+
+const $ = (id) => document.getElementById(id);
+let toastTimer;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function readImageResized(file, maxSide = 640, asPng = false) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = rej;
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const sc = Math.min(1, maxSide / Math.max(im.width, im.height));
+        const w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(im, 0, 0, w, h);
+        res(asPng ? c.toDataURL('image/png') : c.toDataURL('image/webp', 0.9));
+      };
+      im.onerror = () => res(fr.result);
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function renderStickerGrid() {
+  const grid = $('stkGrid'); grid.innerHTML = '';
+  state.customStickers.forEach((src, i) => {
+    const d = document.createElement('div'); d.className = 'stk-item';
+    d.innerHTML = `<img src="${src}" alt=""><button class="del" title="remove">×</button>`;
+    d.querySelector('.del').onclick = () => { state.customStickers.splice(i, 1); renderStickerGrid(); applyPreview(); };
+    grid.appendChild(d);
+  });
+  (PACKS[state.stickerPack]?.imgs || []).forEach((src) => {
+    const d = document.createElement('div'); d.className = 'stk-item';
+    d.innerHTML = `<img src="${src}" alt="">`;
+    grid.appendChild(d);
+  });
+}
+
+function fillSelect(el, opts, val) {
+  el.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+  el.value = val;
+}
+
+function renderUI() {
+  const u = UI[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+  $('u-title').textContent = u.title;
+  $('u-back').textContent = u.back; $('u-back').href = 'start.html?lang=' + lang;
+  for (const k of ['s0','s0s','s1','s2','s2s','s3','s4','deskL','fallL','winL','upStk','phoneOn','pDate','pMark','cScript','cName','cVol','fBig','fTune','slotsOn','upPhoto','upPhone','upPres','upWish','impJson']) {
+    const el = $('u-' + k); if (el) el.textContent = u[k];
+  }
+  $('likeInput').placeholder = u.likePh; $('matchLikeBtn').textContent = u.matchLike; $('copyBriefBtn').textContent = u.copyBrief;
+  $('likeChips').innerHTML = u.likes.map(([label, tag]) => `<button type="button" class="chip" data-tag="${tag}">${label}</button>`).join('');
+  $('likeChips').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    const inp = $('likeInput'), cur = inp.value.trim();
+    if (!cur.includes(b.textContent)) inp.value = cur ? cur + '，' + b.textContent : b.textContent;
+    matchPreferences();
+  });
+  $('clearStkBtn').textContent = u.clearStk; $('addUrlBtn').textContent = u.addUrl; $('stkUrl').placeholder = u.urlPh;
+  $('applyBtn').textContent = u.apply; $('expJsBtn').textContent = u.expJs; $('expJsonBtn').textContent = u.expJson;
+  $('shakeBtn').textContent = u.shake; $('shotBtn').textContent = u.shot; $('shareBtn').textContent = u.share;
+
+  $('bookChips').innerHTML = u.books.map(([k, l]) => `<button type="button" class="chip${state.book === k ? ' on' : ''}" data-book="${k}">${l}</button>`).join('');
+  $('bookChips').querySelectorAll('button').forEach((b) => b.onclick = () => { state.book = b.dataset.book; if (state.book === 'birthday' && state.theme === 'christmas') state.theme = 'travel'; renderUI(); applyPreview(); });
+
+  $('themeChips').innerHTML = THEMES_META.map(([k, col, labels]) => `<button type="button" class="chip${state.theme === k ? ' on' : ''}" data-th="${k}"><span class="dot" style="background:${col}"></span>${labels[lang]}</button>`).join('');
+  $('themeChips').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    state.theme = b.dataset.th;
+    if (state.theme === 'newyear') state.stickerPack = 'newyear';
+    else if (state.theme === 'christmas') state.stickerPack = 'christmas';
+    renderUI(); applyPreview();
+  });
+
+  $('packChips').innerHTML = Object.entries(PACKS).map(([k, p]) => `<button type="button" class="chip${state.stickerPack === k ? ' on' : ''}" data-pk="${k}">${p[lang]}</button>`).join('');
+  $('packChips').querySelectorAll('button').forEach((b) => b.onclick = () => { state.stickerPack = b.dataset.pk; renderUI(); applyPreview(); });
+
+  fillSelect($('deskSel'), u.desks, state.deskOverride);
+  fillSelect($('fallSel'), u.falls, state.fallOverride);
+  fillSelect($('winSel'), u.wins, state.coverWindow);
+  fillSelect($('tuneSel'), u.tunes, state.finaleTune);
+
+  $('jumpBar').innerHTML = u.jumps.map((label, i) => `<button type="button" class="${curSpread === i ? 'on' : ''}" data-n="${i}">${label}</button>`).join('');
+  $('jumpBar').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    curSpread = +b.dataset.n;
+    $('jumpBar').querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.n === curSpread));
+    $('frame').contentWindow?.postMessage({ type: 'jump', n: curSpread }, '*');
+  });
+  renderStickerGrid();
+}
+
+function collectPayload() {
+  const winMap = { both: ['wisher', 'presenter'], wisher: ['wisher'], photo: 'photo' };
+  const p = {
+    theme: state.theme,
+    deskOverride: state.deskOverride || undefined,
+    fallOverride: state.fallOverride || undefined,
+    stickerPack: state.stickerPack,
+    customStickers: state.customStickers,
+    coverWindow: winMap[state.coverWindow] || undefined,
+    coverScript: $('coverScript').value.trim() || undefined,
+    coverName: $('coverName').value.trim() || undefined,
+    coverVol: $('coverVol').value.trim() || undefined,
+    phoneEnabled: $('phoneOn').checked,
+    phoneDate: $('phoneDate').value.trim() || undefined,
+    phoneMark: $('phoneMark').value.trim() || undefined,
+    finaleBig: $('finaleBig').value.trim() ? $('finaleBig').value.trim().replace(/\\n/g, '\n') : undefined,
+    finaleTune: state.finaleTune === 'none' ? null : (state.finaleTune || undefined),
+    photoDataUrl: state.photoDataUrl || undefined,
+    phoneDataUrl: state.phoneDataUrl || undefined,
+    presenterDataUrl: state.presenterDataUrl || undefined,
+    wisherDataUrl: state.wisherDataUrl || undefined,
+  };
+  return p;
+}
+
+function applyPreview(showMsg = false) {
+  const payload = collectPayload();
+  try { sessionStorage.setItem('dgc_studio_cfg', JSON.stringify(payload)); } catch (e) {}
+  const params = new URLSearchParams();
+  params.set('studio', '1');
+  params.set('book', state.book);
+  params.set('theme', state.theme);
+  params.set('n', String(curSpread));
+  if (state.deskOverride) params.set('desk', state.deskOverride);
+  if (state.fallOverride) params.set('fall', state.fallOverride);
+  if (state.stickerPack) params.set('stickers', state.stickerPack);
+  if ($('slotsOn').checked) params.set('slots', '1');
+  params.set('_t', String(Date.now()));
+  $('frame').src = 'index.html?' + params.toString();
+  if (showMsg) toast(UI[lang].tApplied);
+}
+
+function matchPreferences() {
+  const txt = ($('likeInput').value || '').toLowerCase();
+  if (!txt) return;
+  if (/新年|春节|过年|灯笼|红包|new year|lunar|正月|설날|새해/.test(txt)) { state.theme = 'newyear'; state.stickerPack = 'newyear'; state.fallOverride = 'star'; state.deskOverride = 'walnut'; }
+  else if (/圣诞|平安夜|可可|christmas|xmas|クリスマス|크리스마스/.test(txt)) { state.theme = 'christmas'; state.stickerPack = 'christmas'; state.fallOverride = 'snow'; state.deskOverride = 'walnut'; }
+  else if (/生日|派对|蛋糕|birthday|誕生|생일/.test(txt)) { state.book = 'birthday'; state.theme = 'summer'; state.stickerPack = 'birthday'; state.fallOverride = 'bubble'; }
+  else if (/猫|狗|熊|宠物|可爱|pet|cat|dog|bear|cute|猫|くま|고양이|반려/.test(txt)) { state.theme = 'winter'; state.stickerPack = 'cute'; state.deskOverride = 'oak'; }
+  else if (/旅行|海|出差|飞机|travel|sea|beach|旅|海|여행|바다/.test(txt)) { state.theme = 'travel'; state.stickerPack = 'cute'; state.deskOverride = 'map'; state.fallOverride = 'star'; }
+  else if (/春|樱花|毕业|spring|sakura|桜|봄|벚꽃/.test(txt)) { state.theme = 'spring'; state.stickerPack = 'theme'; state.fallOverride = 'petal'; state.deskOverride = 'linen'; }
+  else if (/秋|枫|落叶|autumn|fall|秋|가을/.test(txt)) { state.theme = 'autumn'; state.stickerPack = 'cute'; state.fallOverride = 'leaf'; state.deskOverride = 'walnut'; }
+  // 自动提取日期 MM-DD
+  const dm = txt.match(/(\d{1,2})\s*[-/月.]\s*(\d{1,2})/);
+  if (dm) $('phoneDate').value = String(+dm[1]).padStart(2, '0') + '-' + String(+dm[2]).padStart(2, '0');
+  renderUI(); applyPreview(); toast(UI[lang].tMatched);
+}
+
+$('matchLikeBtn').onclick = matchPreferences;
+$('copyBriefBtn').onclick = async () => {
+  const p = collectPayload();
+  const brief = [
+    '请先阅读仓库里的 AGENTS.md 和 docs/风格与配色参考.md，按下面提取的喜好帮我定制一本数字贺卡：',
+    `- 对方喜欢的元素与想说的话：${$('likeInput').value.trim() || '（待补充）'}`,
+    `- 底板：${state.book} | 主题：${p.theme} | 桌面：${p.deskOverride || '默认'} | 飘落物：${p.fallOverride || '默认'}`,
+    `- 贴纸包：${p.stickerPack}${p.customStickers.length ? ` + 已选 ${p.customStickers.length} 张自定义贴纸` : ''}`,
+    `- 折叠屏日历：${p.phoneEnabled ? `开启（日期 ${p.phoneDate || '默认'}，标签 ${p.phoneMark || '默认'}）` : '关闭'}`,
+    `- 封面：${p.coverScript || '默认'} / ${p.coverName || '默认'} | 结尾祝福：${p.finaleBig || '默认'}`,
+    '- 互动需求：请根据上面的内容，帮我保留或增减合适页面的互动机关，改完后检查桌面与手机显示并打包成单个离线 HTML。',
+  ].join('\n');
+  try { await navigator.clipboard.writeText(brief); toast(UI[lang].tBrief); } catch (e) { prompt('Brief:', brief); }
+};
+
+// 控件绑定
+document.querySelectorAll('.langs button').forEach((b) => b.onclick = () => { lang = b.dataset.lang; renderUI(); });
+$('deskSel').onchange = (e) => { state.deskOverride = e.target.value; applyPreview(); };
+$('fallSel').onchange = (e) => { state.fallOverride = e.target.value; applyPreview(); };
+$('winSel').onchange = (e) => { state.coverWindow = e.target.value; applyPreview(); };
+$('tuneSel').onchange = (e) => { state.finaleTune = e.target.value; applyPreview(); };
+$('phoneOn').onchange = () => { state.phoneEnabled = $('phoneOn').checked; applyPreview(); };
+$('slotsOn').onchange = () => { state.slots = $('slotsOn').checked; applyPreview(); };
+$('applyBtn').onclick = () => applyPreview(true);
+
+$('stkFile').onchange = async (e) => {
+  for (const f of [...e.target.files]) {
+    const url = await readImageResized(f, 256, false);
+    state.customStickers.push(url);
+  }
+  e.target.value = '';
+  renderStickerGrid(); applyPreview(); toast(UI[lang].tStk);
+};
+$('clearStkBtn').onclick = () => { state.customStickers = []; renderStickerGrid(); applyPreview(); };
+$('addUrlBtn').onclick = () => {
+  const u = $('stkUrl').value.trim(); if (!u) return;
+  state.customStickers.push(u); $('stkUrl').value = '';
+  renderStickerGrid(); applyPreview(); toast(UI[lang].tStk);
+};
+$('photoFile').onchange = async (e) => { if (!e.target.files[0]) return; state.photoDataUrl = await readImageResized(e.target.files[0], 1000, false); applyPreview(true); };
+$('phoneFile').onchange = async (e) => { if (!e.target.files[0]) return; state.phoneDataUrl = await readImageResized(e.target.files[0], 1000, false); applyPreview(true); };
+$('presFile').onchange = async (e) => { if (!e.target.files[0]) return; state.presenterDataUrl = await readImageResized(e.target.files[0], 900, true); applyPreview(true); };
+$('wishFile').onchange = async (e) => { if (!e.target.files[0]) return; state.wisherDataUrl = await readImageResized(e.target.files[0], 900, true); applyPreview(true); };
+
+$('shakeBtn').onclick = () => $('frame').contentWindow?.postMessage({ type: 'shake' }, '*');
+$('shotBtn').onclick = () => $('frame').contentWindow?.postMessage({ type: 'shot' }, '*');
+addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'shot' && e.data.dataUrl) {
+    const a = document.createElement('a'); a.href = e.data.dataUrl; a.download = `greeting-card-page-${e.data.spread ?? curSpread}.png`; a.click();
+    toast(UI[lang].tShot);
+  }
+});
+
+$('shareBtn').onclick = async () => {
+  const u = new URL('index.html', location.href);
+  u.searchParams.set('book', state.book);
+  u.searchParams.set('theme', state.theme);
+  if (state.deskOverride) u.searchParams.set('desk', state.deskOverride);
+  if (state.fallOverride) u.searchParams.set('fall', state.fallOverride);
+  if (state.stickerPack) u.searchParams.set('stickers', state.stickerPack);
+  try { await navigator.clipboard.writeText(u.href); toast(UI[lang].tCopied); } catch (e) { prompt('Link:', u.href); }
+};
+
+function downloadText(filename, text, type = 'application/octet-stream') {
+  const blob = new Blob([text], { type }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('expJsBtn').onclick = () => {
+  const p = collectPayload();
+  const baseName = state.book === 'birthday' ? './birthday.js' : './anniversary.js';
+  const js = `// 由 studio.html 导出：放进 content/my-book.js，并在 content/book.js 里把 DEFAULT 改成 'my-book' 即可烘焙打包\n` +
+    `import base from '${baseName}';\n\n` +
+    `const book = structuredClone ? structuredClone(base) : JSON.parse(JSON.stringify(base));\n` +
+    `book.theme = ${JSON.stringify(p.theme)};\n` +
+    (p.deskOverride ? `book.deskOverride = ${JSON.stringify(p.deskOverride)};\n` : '') +
+    (p.fallOverride ? `book.fallOverride = ${JSON.stringify(p.fallOverride)};\n` : '') +
+    (p.stickerPack ? `book.stickerPack = ${JSON.stringify(p.stickerPack)};\n` : '') +
+    (p.customStickers.length ? `book.customStickers = ${JSON.stringify(p.customStickers, null, 2)};\n` : '') +
+    (p.coverScript ? `book.cover.script = ${JSON.stringify(p.coverScript)};\n` : '') +
+    (p.coverName ? `book.cover.name = ${JSON.stringify(p.coverName)};\n` : '') +
+    (p.coverVol ? `book.cover.vol = ${JSON.stringify(p.coverVol)};\n` : '') +
+    (p.coverWindow ? `book.cover.window = ${JSON.stringify(p.coverWindow)};\n` : '') +
+    (!p.phoneEnabled ? `book.pages.intro.phone = null;\n` : (p.phoneDate ? `book.pages.intro.phone.date = ${JSON.stringify(p.phoneDate)};\n` : '') + (p.phoneMark ? `book.pages.intro.phone.mark = ${JSON.stringify(p.phoneMark)};\n` : '')) +
+    (p.finaleBig ? `book.pages.finale.big = ${JSON.stringify(p.finaleBig)};\n` : '') +
+    (p.finaleTune !== undefined ? `book.pages.finale.tune = ${JSON.stringify(p.finaleTune)};\n` : '') +
+    `\nexport default book;\n`;
+  downloadText('my-book.js', js, 'text/javascript;charset=utf-8');
+  toast(UI[lang].tJs);
+};
+
+$('expJsonBtn').onclick = () => {
+  const snap = { book: state.book, ...collectPayload() };
+  downloadText('digital-greeting-card-preset.json', JSON.stringify(snap, null, 2), 'application/json;charset=utf-8');
+  toast(UI[lang].tJson);
+};
+
+$('impJsonFile').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.book) state.book = d.book;
+    if (d.theme) state.theme = d.theme;
+    state.deskOverride = d.deskOverride || '';
+    state.fallOverride = d.fallOverride || '';
+    state.stickerPack = d.stickerPack || 'theme';
+    state.customStickers = Array.isArray(d.customStickers) ? d.customStickers : [];
+    state.photoDataUrl = d.photoDataUrl || '';
+    state.phoneDataUrl = d.phoneDataUrl || '';
+    state.presenterDataUrl = d.presenterDataUrl || '';
+    state.wisherDataUrl = d.wisherDataUrl || '';
+    $('coverScript').value = d.coverScript || '';
+    $('coverName').value = d.coverName || '';
+    $('coverVol').value = d.coverVol || '';
+    $('phoneOn').checked = d.phoneEnabled !== false;
+    $('phoneDate').value = d.phoneDate || '';
+    $('phoneMark').value = d.phoneMark || '';
+    $('finaleBig').value = (d.finaleBig || '').replace(/\n/g, '\\n');
+    renderUI(); applyPreview(); toast(UI[lang].tImp);
+  } catch (err) { toast('JSON error'); }
+  e.target.value = '';
+};
+
+renderUI();
+applyPreview();
+</script>
+</body>
+</html>
