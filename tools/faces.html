@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>16 面一览</title>
+<!-- 开发用：把 16 个页面平铺出来看。先开 tools/serve.py，再打开 /tools/faces.html?book=birthday&theme=spring -->
+<body style="margin:0;background:#777;display:flex;flex-wrap:wrap;gap:6px;padding:6px"><script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
+<script type="module">
+import * as C from '../src/content.js';
+import B from '../content/book.js';
+const li = (s) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = '../' + s; });
+const IMG = { photo: await li(B.assets.photo), presenter: await li(B.assets.presenter) };
+for (let i = 0; i < 16; i++) { const c = C.faceArt(i, IMG); c.style.cssText = 'height:340px'; document.body.append(c); }
+document.title = 'faces ready';
+</script>

@@ -1,0 +1,24 @@
+// 入口：看看这个浏览器能不能画 3D。能就打开书，不能就换成一页一页的图。
+import B from '../content/book.js';
+import THEMES from '../themes/index.js';
+{ // 等待页、标签页标题先换成这本书的字
+  const q = (s) => document.querySelector(s), set = (s, v) => { const e = q(s); if (e) e.textContent = v; };
+  document.title = B.meta.title; set('#loading .lb em', B.cover.script); set('#loading .lb b', B.cover.name); set('#loading .lb span', B.cover.vol.replace(/\s+/g, ' ')); set('#title', B.bookName);
+  const T = THEMES[new URLSearchParams(location.search).get('theme')] || THEMES[window.__THEME] || THEMES[B.theme] || THEMES.winter, st = document.documentElement.style;
+  st.setProperty('--cloth', T.cover.cloth); st.setProperty('--sky1', T.cover.sky[0]); st.setProperty('--sky2', T.cover.sky[1]);
+  const br = q('#brand'); if (br) br.innerHTML = B.bookName + '<br>第一册 · 2026';
+}
+(function () {
+  const plain = window.__plain || (() => {});
+  const cp = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (cp && !cp.roundRect) cp.roundRect = function (x, y, w, h, r) { // Safari 16 以前、旧的微信内核没有圆角矩形
+    const q = Math.min(Array.isArray(r) ? r[0] : r || 0, w / 2, h / 2); this.moveTo(x + q, y); this.arcTo(x + w, y, x + w, y + h, q); this.arcTo(x + w, y + h, x, y + h, q); this.arcTo(x, y + h, x, y, q); this.arcTo(x, y, x + w, y, q); this.closePath();
+  };
+  let gl = null; const o = { alpha: true, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: /[?&]shot/.test(location.search), powerPreference: 'high-performance' };
+  try { gl = /[?&]plain/.test(location.search) ? null : document.getElementById('gl').getContext('webgl2', o); } catch (e) { gl = null; }
+  if (!gl) { plain(); return; }
+  window.__gl = gl;
+  // 先让占位动画画出来，再开始忙
+  const go = () => import('./main.js').then((m) => m.started).catch((e) => { console.error(e); plain(); });
+  let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once, 30)); setTimeout(once, 600);
+})();
