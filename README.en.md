@@ -6,7 +6,7 @@
 
 An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and Web Audio sound effects & music-box tunes synthesized on the fly.
 
-- **Live Demo (Watch Videos + Flip the 3D Book)**: <https://writeze.github.io/digital-greeting-card/start.html>
+- **Live Demo (Watch Videos + Flip the 3D Book)**: <https://writeze.github.io/digital-greeting-card/start.html?lang=en>
 - **Demo Videos**: [Overview & Mobile Touch (48s)](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [Full Anniversary Walkthrough (76s)](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
 | Anniversary Demo (Christmas Theme) | Birthday Demo (Travel Theme) |

@@ -6,7 +6,7 @@
 
 一本能在电脑和手机浏览器里翻开的 3D 立体书贺卡。翻开每一页都有立起来的纸艺机关、折叠屏日历、光影变化，以及浏览器现场合成的音效和八音盒音乐。
 
-- **在线体验（可看视频 + 直接翻书交互）**：<https://writeze.github.io/digital-greeting-card/start.html>
+- **在线体验（可看视频 + 直接翻书交互）**：<https://writeze.github.io/digital-greeting-card/start.html?lang=zh>
 - **演示视频**：[模板与功能总览（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [纪念日完整样片（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
 | 纪念日演示（圣诞主题） | 生日快乐演示（旅行主题） |

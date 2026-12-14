@@ -3,16 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>数字贺卡 · 立体小书</title>
+<title>数字贺卡 · Digital Greeting Card</title>
 <style>
 :root { --paper: #fbf6ec; --ink: #2b2622; --mute: #6f655b; --line: #e6dccb; --red: #c8323a; --card: #fffdf8; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.75 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
-main { max-width: 860px; margin: 0 auto; padding: 52px 24px 80px; }
-h1 { font: 700 38px/1.2 "Songti SC", "Noto Serif SC", serif; margin: 0 0 12px; }
-h2 { font: 700 22px/1.3 "Songti SC", "Noto Serif SC", serif; margin: 46px 0 14px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.75 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 36px 24px 80px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+.repo-link { font-size: 14px; color: var(--mute); text-decoration: none; }
+.repo-link:hover { color: var(--red); }
+.langs { display: inline-flex; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+.langs button { border: 0; background: none; color: var(--mute); font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.langs button.on { background: var(--ink); color: #fffdf8; }
+h1 { font: 700 38px/1.2 "Songti SC", "Noto Serif SC", Georgia, serif; margin: 0 0 12px; }
+h2 { font: 700 22px/1.3 "Songti SC", "Noto Serif SC", Georgia, serif; margin: 46px 0 14px; }
 p { margin: 0 0 12px; }
-.lead { color: var(--mute); font-size: 17px; max-width: 680px; }
+.lead { color: var(--mute); font-size: 17px; max-width: 700px; }
 a { color: var(--red); }
 .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 22px 0 10px; }
 .mode { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
@@ -29,10 +35,11 @@ a { color: var(--red); }
 .cover { aspect-ratio: 3 / 4; border-radius: 4px 10px 10px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #e8c672; box-shadow: inset 6px 0 0 rgba(0,0,0,.12); margin-bottom: 14px; }
 .cover em { font: italic 700 22px "Snell Roundhand", "Apple Chancery", cursive; }
 .cover i { width: 46%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #e8c672; }
-.cover b { font: 600 26px "Songti SC", serif; }
+.cover b { font: 600 26px "Songti SC", Georgia, serif; }
 .book h3 { margin: 0 0 4px; font-size: 18px; }
 .book p { color: var(--mute); font-size: 14px; margin: 0; }
-.book .links { margin-top: 10px; display: flex; gap: 12px; font-size: 13px; }
+.book .links { margin-top: 10px; display: flex; gap: 12px; font-size: 13px; flex-wrap: wrap; }
+.note-sm { font-size: 13px; color: var(--mute); margin-top: 10px; }
 .themes { display: flex; flex-wrap: wrap; gap: 10px; }
 .themes a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-size: 15px; }
 .themes a span { width: 14px; height: 14px; border-radius: 50%; }
@@ -49,98 +56,328 @@ footer { margin-top: 56px; color: var(--mute); font-size: 14px; }
 </head>
 <body>
 <main>
-  <h1>数字贺卡 · 立体小书</h1>
-  <p class="lead">一本可以在电脑和手机浏览器里翻开的 3D 立体书。里面有立起来的纸艺小机关、折叠屏日历、音效和八音盒音乐，改完字和照片可以打包成一个独立的 HTML 文件发给对方。</p>
-
-  <div class="modes">
-    <div class="mode"><b>快速套用</b><span>从纪念日或生日里挑一本，改掉名字、日期、照片和几句话，选个喜欢的配色就能打包。</span></div>
-    <div class="mode"><b>按自己想法改</b><span>先定好喜欢的画风和配色，放进自己的照片、聊天截图或宠物立绘，再按需要保留、删掉或加上新互动。</span></div>
+  <div class="topbar">
+    <a class="repo-link" id="repoLink" href="https://github.com/writeze/digital-greeting-card">GitHub · writeze/digital-greeting-card</a>
+    <div class="langs" role="tablist" aria-label="Language">
+      <button type="button" data-lang="zh">简体中文</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="ja">日本語</button>
+      <button type="button" data-lang="ko">한국어</button>
+    </div>
   </div>
 
-  <h2>先看视频效果</h2>
+  <h1 id="t-h1">数字贺卡 · 立体小书</h1>
+  <p class="lead" id="t-lead">一本可以在电脑和手机浏览器里翻开的 3D 立体书。里面有立起来的纸艺小机关、折叠屏日历、音效和八音盒音乐，改完字和照片可以打包成一个独立的 HTML 文件发给对方。</p>
+
+  <div class="modes">
+    <div class="mode"><b id="t-m1t">快速套用</b><span id="t-m1d">从纪念日或生日里挑一本，改掉名字、日期、照片和几句话，选个喜欢的配色就能打包。</span></div>
+    <div class="mode"><b id="t-m2t">按自己想法改</b><span id="t-m2d">先定好喜欢的画风和配色，放进自己的照片、聊天截图或宠物立绘，再按需要保留、删掉或加上新互动。</span></div>
+  </div>
+
+  <h2 id="t-vh">先看视频效果</h2>
   <div class="videos">
     <div class="vcard">
       <video controls playsinline preload="metadata" poster="docs/preview-birthday.jpg" src="docs/demo-overview.mp4"></video>
-      <h3>模板与功能总览（48 秒）</h3>
-      <p>看两套模板对比、可改字段标注、6 套主题切换、互动机关与手机触摸演示。</p>
+      <h3 id="t-v1t">模板与功能总览（48 秒）</h3>
+      <p id="t-v1d">看两套模板对比、可改字段标注、6 套主题切换、互动机关与手机触摸演示。</p>
     </div>
     <div class="vcard">
       <video controls playsinline preload="metadata" poster="docs/preview-anniversary.jpg" src="docs/demo-anniversary.mp4"></video>
-      <h3>纪念日完整样片（76 秒）</h3>
-      <p>从封面翻到封底：折叠屏日历、8-bit 屏幕、挠笑脸、合照、发布会、吹蜡烛与八音盒。</p>
+      <h3 id="t-v2t">纪念日完整样片（76 秒）</h3>
+      <p id="t-v2d">从封面翻到封底：折叠屏日历、8-bit 屏幕、挠笑脸、合照、发布会、吹蜡烛与八音盒。</p>
     </div>
   </div>
 
-  <h2>直接翻开试试（两套在线交互）</h2>
+  <h2 id="t-bh">直接翻开试试（两套在线交互）</h2>
   <div class="books">
     <div class="book">
       <a href="index.html?book=anniversary" style="text-decoration:none;color:inherit">
         <div class="cover" style="background:#b3262e"><em>Happy Anniversary</em><i style="background:linear-gradient(#22346e,#3b5196)"></i><b>给小满</b></div>
-        <h3>纪念日 · 圣诞主题</h3>
-        <p>虚构的一周年故事：折叠屏日历倒数、聊天暗号、合照参数表、发布会、吹蜡烛和原创八音盒。</p>
+        <h3 id="t-b1t">纪念日 · 圣诞主题</h3>
+        <p id="t-b1d">虚构的一周年故事：折叠屏日历倒数、聊天暗号、合照参数表、发布会、吹蜡烛和原创八音盒。</p>
       </a>
       <div class="links">
-        <a href="index.html?book=anniversary">打开翻看</a>
-        <a href="index.html?book=anniversary&slots">标出可改字段 (?slots)</a>
+        <a href="index.html?book=anniversary" id="t-open1">打开翻看</a>
+        <a href="index.html?book=anniversary&slots" id="t-slots1">标出可改字段 (?slots)</a>
       </div>
     </div>
     <div class="book">
       <a href="index.html?book=birthday" style="text-decoration:none;color:inherit">
         <div class="cover" style="background:#2f5d7c"><em>Happy Birthday</em><i style="background:linear-gradient(#e9f4f8,#c4e0ec)"></i><b>给小禾</b></div>
-        <h3>生日快乐 · 旅行主题</h3>
-        <p>虚构的朋友生日故事：生日日历、共同老梗、合照、生日发布会、吹蜡烛和生日歌八音盒。</p>
+        <h3 id="t-b2t">生日快乐 · 旅行主题</h3>
+        <p id="t-b2d">虚构的朋友生日故事：生日日历、共同老梗、合照、生日发布会、吹蜡烛和生日歌八音盒。</p>
       </a>
       <div class="links">
-        <a href="index.html?book=birthday">打开翻看</a>
-        <a href="index.html?book=birthday&slots">标出可改字段 (?slots)</a>
+        <a href="index.html?book=birthday" id="t-open2">打开翻看</a>
+        <a href="index.html?book=birthday&slots" id="t-slots2">标出可改字段 (?slots)</a>
       </div>
     </div>
   </div>
+  <p class="note-sm" id="t-demoNote"></p>
 
-  <h2>换套颜色看看</h2>
-  <p>同一本内容可以换不同主题，封面、纸色、飘落物、贴纸和桌面会跟着一起变。</p>
+  <h2 id="t-thh">换套颜色看看</h2>
+  <p id="t-thd">同一本内容可以换不同主题，封面、纸色、飘落物、贴纸和桌面会跟着一起变。</p>
   <div class="themes">
-    <a href="index.html?theme=winter"><span style="background:#f0a5b3"></span>冬日</a>
-    <a href="index.html?theme=christmas"><span style="background:#b3262e"></span>圣诞</a>
-    <a href="index.html?theme=spring"><span style="background:#9cc39a"></span>春</a>
-    <a href="index.html?theme=summer"><span style="background:#3f9cc2"></span>夏</a>
-    <a href="index.html?theme=autumn"><span style="background:#c2672f"></span>秋</a>
-    <a href="index.html?theme=travel"><span style="background:#2f5d7c"></span>旅行</a>
+    <a href="index.html?theme=winter"><span style="background:#f0a5b3"></span><i style="font-style:normal" id="t-th-winter">冬日</i></a>
+    <a href="index.html?theme=christmas"><span style="background:#b3262e"></span><i style="font-style:normal" id="t-th-christmas">圣诞</i></a>
+    <a href="index.html?theme=spring"><span style="background:#9cc39a"></span><i style="font-style:normal" id="t-th-spring">春</i></a>
+    <a href="index.html?theme=summer"><span style="background:#3f9cc2"></span><i style="font-style:normal" id="t-th-summer">夏</i></a>
+    <a href="index.html?theme=autumn"><span style="background:#c2672f"></span><i style="font-style:normal" id="t-th-autumn">秋</i></a>
+    <a href="index.html?theme=travel"><span style="background:#2f5d7c"></span><i style="font-style:normal" id="t-th-travel">旅行</i></a>
   </div>
 
-  <h2>怎么做一本自己的</h2>
-  <ol>
-    <li>复制 <code>content/anniversary.js</code> 或 <code>content/birthday.js</code>，改成你们的名字、日期和故事。每项后面的注释标了字数建议。</li>
-    <li>把合照、人物立绘或横屏手机截图放进 <code>assets/</code>，改一下内容文件里的路径。</li>
-    <li>改 <code>theme</code> 挑一套配色，或者照着 <code>themes/index.js</code> 自己写一套。</li>
-    <li>运行 <code>node tools/bake.mjs</code> 和 <code>node tools/pack.mjs</code>，生成一个离线也能打开的 HTML 文件。</li>
-  </ol>
-  <p>具体能改什么看 <a href="docs/可替换清单.md">docs/可替换清单.md</a>；想挑风格、配色、交互写法或看免费素材网站，见 <a href="docs/风格与配色参考.md">docs/风格与配色参考.md</a>。</p>
+  <h2 id="t-howh">怎么做一本自己的</h2>
+  <ol id="t-steps"></ol>
+  <p id="t-docLinks"></p>
 
-  <div class="tip"><b>开着 ?slots 对着改字</b>网址后面加上 <code>?slots</code>，每段文字会出现蓝色虚线框，写着它在配置文件里的字段名。</div>
-  <div class="tip"><b>折叠屏能画日历，也能放真截图</b>填 <code>pages.intro.phone.date</code> 会自动画月历和倒数；填了 <code>assets.phone</code> 就会直接显示你的横屏截图。不需要就设为 <code>null</code>。</div>
-  <div class="tip"><b>发给手机看，用打包后的单文件</b>打包时会把所有书页转成图，不依赖系统字体，手机打开更快；支持单指左滑翻页、双指捏合放大和拖动。</div>
-  <div class="tip"><b>吹蜡烛可以吹麦克风，也能长按</b>浏览器没给麦克风权限时，按住蛋糕一样能把蜡烛吹灭。</div>
+  <div id="t-tips"></div>
 
-  <h2>放到网上分享</h2>
+  <h2 id="t-hosth">放到网上分享</h2>
   <table>
-    <tr><th>托管</th><th>怎么放</th></tr>
-    <tr><td>GitHub Pages</td><td>在仓库设置里打开 Pages。可以直接发布整个目录，也可以只上传打包好的文件并改名成 <code>index.html</code>。</td></tr>
-    <tr><td>Cloudflare Pages</td><td>新建项目选「直接上传」，把打包好的 HTML 传上去。</td></tr>
-    <tr><td>Netlify</td><td>把放着这个文件的文件夹拖到 Netlify 网页的 Drop 区域。</td></tr>
-    <tr><td>Vercel</td><td>用 <code>vercel</code> 命令行部署这个文件夹。</td></tr>
+    <thead><tr><th id="t-col1">托管</th><th id="t-col2">怎么放</th></tr></thead>
+    <tbody id="t-hosts"></tbody>
   </table>
-  <p style="margin-top:10px;color:var(--mute);font-size:14px">不想托管的话，也可以直接把单个 HTML 文件发给对方，用浏览器打开。</p>
+  <p id="t-hostNote" style="margin-top:10px;color:var(--mute);font-size:14px"></p>
 
-  <h2>用到的开源与公共素材</h2>
+  <h2 id="t-credh">用到的开源与公共素材</h2>
   <table>
-    <tr><th>名字</th><th>用在哪</th></tr>
-    <tr><td><a href="https://threejs.org/">three.js</a></td><td>翻页、立体件、光影（MIT）。</td></tr>
-    <tr><td><a href="https://github.com/lxgw/LxgwWenKai">霞鹜文楷</a></td><td>推荐的手写字体（OFL）。仓库里没带，下载后放到 <code>fonts/hand.woff2</code>。</td></tr>
-    <tr><td><a href="https://stocksnap.io/">StockSnap</a></td><td>蛋糕、礼物、气球、彩球的照片（CC0）。</td></tr>
+    <thead><tr><th id="t-ccol1">名字</th><th id="t-ccol2">用在哪</th></tr></thead>
+    <tbody id="t-creds"></tbody>
   </table>
 
-  <footer>代码、占位人物与占位合照采用 MIT 许可。其余素材说明见 NOTICE-ASSETS.md。Clawd 是 Anthropic 的形象，本项目为非官方个人作品。</footer>
+  <footer id="t-footer"></footer>
 </main>
+<script>
+const I18N = {
+  zh: {
+    htmlLang: 'zh-CN',
+    title: '数字贺卡 · 立体小书',
+    h1: '数字贺卡 · 立体小书',
+    lead: '一本可以在电脑和手机浏览器里翻开的 3D 立体书。里面有立起来的纸艺小机关、折叠屏日历、音效和八音盒音乐，改完字和照片可以打包成一个独立的 HTML 文件发给对方。',
+    m1t: '快速套用', m1d: '从纪念日或生日里挑一本，改掉名字、日期、照片和几句话，选个喜欢的配色就能打包。',
+    m2t: '按自己想法改', m2d: '先定好喜欢的画风和配色，放进自己的照片、聊天截图或宠物立绘，再按需要保留、删掉或加上新互动。',
+    vh: '先看视频效果',
+    v1t: '模板与功能总览（48 秒）', v1d: '看两套模板对比、可改字段标注、6 套主题切换、互动机关与手机触摸演示。',
+    v2t: '纪念日完整样片（76 秒）', v2d: '从封面翻到封底：折叠屏日历、8-bit 屏幕、挠笑脸、合照、发布会、吹蜡烛与八音盒。',
+    bh: '直接翻开试试（两套在线交互）',
+    b1t: '纪念日 · 圣诞主题', b1d: '虚构的一周年故事：折叠屏日历倒数、聊天暗号、合照参数表、发布会、吹蜡烛和原创八音盒。',
+    b2t: '生日快乐 · 旅行主题', b2d: '虚构的朋友生日故事：生日日历、共同老梗、合照、生日发布会、吹蜡烛和生日歌八音盒。',
+    open: '打开翻看', slots: '标出可改字段 (?slots)',
+    demoNote: '',
+    thh: '换套颜色看看', thd: '同一本内容可以换不同主题，封面、纸色、飘落物、贴纸和桌面会跟着一起变。',
+    themes: { winter: '冬日', christmas: '圣诞', spring: '春', summer: '夏', autumn: '秋', travel: '旅行' },
+    howh: '怎么做一本自己的',
+    steps: [
+      '复制 <code>content/anniversary.js</code> 或 <code>content/birthday.js</code>，改成你们的名字、日期和故事。每项后面的注释标了字数建议。',
+      '把合照、人物立绘或横屏手机截图放进 <code>assets/</code>，改一下内容文件里的路径。',
+      '改 <code>theme</code> 挑一套配色，或者照着 <code>themes/index.js</code> 自己写一套。',
+      '运行 <code>node tools/bake.mjs</code> 和 <code>node tools/pack.mjs</code>，生成一个离线也能打开的 HTML 文件。',
+    ],
+    docLinks: '具体能改什么看 <a href="https://github.com/writeze/digital-greeting-card/blob/main/docs/%E5%8F%AF%E6%9B%BF%E6%8D%A2%E6%B8%85%E5%8D%95.md">docs/可替换清单.md</a>；想挑风格、配色、交互写法或看免费素材网站，见 <a href="https://github.com/writeze/digital-greeting-card/blob/main/docs/%E9%A3%8E%E6%A0%BC%E4%B8%8E%E9%85%8D%E8%89%B2%E5%8F%82%E8%80%83.md">docs/风格与配色参考.md</a>。',
+    tips: [
+      ['开着 ?slots 对着改字', '网址后面加上 <code>?slots</code>，每段文字会出现蓝色虚线框，写着它在配置文件里的字段名。'],
+      ['折叠屏能画日历，也能放真截图', '填 <code>pages.intro.phone.date</code> 会自动画月历和倒数；填了 <code>assets.phone</code> 就会直接显示你的横屏截图。不需要就设为 <code>null</code>。'],
+      ['发给手机看，用打包后的单文件', '打包时会把所有书页转成图，不依赖系统字体，手机打开更快；支持单指左滑翻页、双指捏合放大和拖动。'],
+      ['吹蜡烛可以吹麦克风，也能长按', '浏览器没给麦克风权限时，按住蛋糕一样能把蜡烛吹灭。'],
+    ],
+    hosth: '放到网上分享', col1: '托管', col2: '怎么放',
+    hosts: [
+      ['GitHub Pages', '在仓库设置里打开 Pages。可以直接发布整个目录，也可以只上传打包好的文件并改名成 <code>index.html</code>。'],
+      ['Cloudflare Pages', '新建项目选「直接上传」，把打包好的 HTML 传上去。'],
+      ['Netlify', '把放着这个文件的文件夹拖到 Netlify 网页的 Drop 区域。'],
+      ['Vercel', '用 <code>vercel</code> 命令行部署这个文件夹。'],
+    ],
+    hostNote: '不想托管的话，也可以直接把单个 HTML 文件发给对方，用浏览器打开。',
+    credh: '用到的开源与公共素材', ccol1: '名字', ccol2: '用在哪',
+    creds: [
+      ['<a href="https://threejs.org/">three.js</a>', '翻页、立体件、光影（MIT）。'],
+      ['<a href="https://github.com/lxgw/LxgwWenKai">霞鹜文楷</a>', '推荐的手写字体（OFL）。仓库里没带，下载后放到 <code>fonts/hand.woff2</code>。'],
+      ['<a href="https://stocksnap.io/">StockSnap</a>', '蛋糕、礼物、气球、彩球的照片（CC0）。'],
+    ],
+    footer: '代码、占位人物与占位合照采用 MIT 许可。其余素材说明见 NOTICE-ASSETS.md。Clawd 是 Anthropic 的形象，本项目为非官方个人作品。',
+  },
+  en: {
+    htmlLang: 'en',
+    title: 'Digital Greeting Card · 3D Pop-up Book',
+    h1: 'Digital Greeting Card',
+    lead: 'An interactive 3D pop-up book you can flip through in desktop and mobile browsers. Each page opens with paper cutouts, a tent-folding calendar phone, sound effects, and synthesized music-box tunes—and packs into one offline HTML file.',
+    m1t: 'Quick Path', m1d: 'Pick Anniversary or Birthday, swap the name, date, photo, a few lines, and a built-in theme, then pack and send.',
+    m2t: 'Custom Build', m2d: 'Start from your own style and palette, drop in real photos, phone screenshots, or pet cutouts, and keep, remove, or add interactions.',
+    vh: 'Watch the Demos',
+    v1t: 'Overview & Mobile Touch (48s)', v1d: 'Two templates side by side, editable field overlay (?slots), 6 themes, interactions, and real mobile touch gestures.',
+    v2t: 'Full Anniversary Walkthrough (76s)', v2d: 'Cover to back cover: foldable calendar phone, 8-bit screen, laugh counter, Polaroid, keynote, blow-out candles, and music box.',
+    bh: 'Flip the Interactive 3D Books',
+    b1t: 'Anniversary · Christmas Theme', b1d: 'Fictional 1st-anniversary story: countdown calendar phone, chat gag, Polaroid spec sheet, keynote, candles, and original music box.',
+    b2t: 'Birthday · Travel Theme', b2d: 'Fictional birthday story: birthday calendar, inside joke, photo card, birthday keynote, candles, and Happy Birthday music box.',
+    open: 'Open Book', slots: 'Show Editable Fields (?slots)',
+    demoNote: 'Note: The built-in demo stories are written in Chinese; every line of text can be replaced with English or any language in content/*.js.',
+    thh: 'Try Different Themes', thd: 'Switch themes on the same book—cover cloth, paper tones, falling particles, stickers, and desk update together.',
+    themes: { winter: 'Winter', christmas: 'Christmas', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', travel: 'Travel' },
+    howh: 'Make Your Own',
+    steps: [
+      'Duplicate <code>content/anniversary.js</code> or <code>content/birthday.js</code> and edit names, dates, and lines (length hints are in comments).',
+      'Put your photo, character cutouts, or landscape phone screenshot into <code>assets/</code> and update paths in your content file.',
+      'Set <code>theme</code> to one of the 6 presets, or copy one in <code>themes/index.js</code> to build your own palette.',
+      'Run <code>node tools/bake.mjs</code> and <code>node tools/pack.mjs</code> to output a single offline HTML file.',
+    ],
+    docLinks: 'See <a href="https://github.com/writeze/digital-greeting-card/blob/main/README.en.md">README (English)</a>, <a href="https://github.com/writeze/digital-greeting-card/blob/main/AGENTS.md">AGENTS.md</a>, and <a href="https://github.com/writeze/digital-greeting-card/blob/main/docs/%E9%A3%8E%E6%A0%BC%E4%B8%8E%E9%85%8D%E8%89%B2%E5%8F%82%E8%80%83.md">Style & Palette Guide</a>.',
+    tips: [
+      ['Use ?slots while editing', 'Append <code>?slots</code> to the URL to highlight every text block with its exact key in the content file.'],
+      ['Foldable phone: calendar or custom screenshot', 'Set <code>pages.intro.phone.date</code> for an auto-drawn calendar & countdown, or set <code>assets.phone</code> for your own landscape screenshot. Set <code>null</code> to hide it.'],
+      ['Send the packed single HTML to phones', 'Packing bakes every page into textures so it opens fast offline with swipe page turns and pinch-to-zoom.'],
+      ['Mic blow or press-and-hold for candles', 'If microphone access isn’t granted, pressing and holding the cake blows the candles out too.'],
+    ],
+    hosth: 'Host for Free', col1: 'Platform', col2: 'How to Deploy',
+    hosts: [
+      ['GitHub Pages', 'Enable Pages in repo settings—publish the whole folder or upload the packed file renamed to <code>index.html</code>.'],
+      ['Cloudflare Pages', 'Create a project with Direct Upload and drop in the packed HTML file.'],
+      ['Netlify', 'Drag the folder containing the HTML file onto Netlify Drop.'],
+      ['Vercel', 'Deploy the folder with the <code>vercel</code> CLI.'],
+    ],
+    hostNote: 'Or skip hosting and send the single HTML file directly—it opens offline in any modern browser.',
+    credh: 'Open-Source & Public-Domain Credits', ccol1: 'Name', ccol2: 'Used For',
+    creds: [
+      ['<a href="https://threejs.org/">three.js</a>', 'Page physics, pop-up geometry, lighting (MIT).'],
+      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', 'Optional handwritten font (OFL). Not bundled; place at <code>fonts/hand.woff2</code>.'],
+      ['<a href="https://stocksnap.io/">StockSnap</a>', 'Cake, gift box, balloons, and ornament cutouts (CC0).'],
+    ],
+    footer: 'Code and built-in placeholder illustrations are MIT licensed. See NOTICE-ASSETS.md for full credits. Clawd is an Anthropic mascot; this is an unofficial personal project.',
+  },
+  ja: {
+    htmlLang: 'ja',
+    title: 'デジタルグリーティングカード · 3D 飛び出す絵本',
+    h1: 'デジタルグリーティングカード',
+    lead: 'PC やスマホのブラウザでそのままめくれる 3D 飛び出す絵本です。紙の仕掛け、折りたたみスマホ型カレンダー、効果音とオルゴール音楽が入り、1 つのオフライン HTML ファイルに書き出して送れます。',
+    m1t: 'すばやく作る', m1d: '記念日か誕生日を選び、名前・日付・写真・短い文章とテーマだけ変えてすぐ書き出せます。',
+    m2t: 'じっくりカスタマイズ', m2d: '好みの画風と配色を決め、実写写真やスマホ画面スクショ、ペットの切り抜きを入れ、仕掛けも自由に増減できます。',
+    vh: 'デモ動画を見る',
+    v1t: '機能とテンプレート概要（48 秒）', v1d: '2 セットの比較、編集箇所表示 (?slots)、6 テーマ切替、仕掛けとスマホのタッチ操作。',
+    v2t: '記念日フルデモ（76 秒）', v2d: '表紙から裏表紙まで：折りたたみカレンダー、8-bit 画面、笑い顔、写真、発表会、ろうそく、オルゴール。',
+    bh: '実際にめくってみる（オンライン体験）',
+    b1t: '記念日 · クリスマステーマ', b1d: '架空の 1 周年記念：カウントダウンカレンダー、8-bit チャット、ポラロイド、発表会、ろうそく、オリジナルオルゴール。',
+    b2t: 'お誕生日 · トラベルテーマ', b2d: '架空の誕生日：誕生日カレンダー、思い出ネタ、写真、誕生日発表会、ろうそく、ハッピーバースデーオルゴール。',
+    open: '開いてめくる', slots: '編集枠を表示 (?slots)',
+    demoNote: '※ 同梱デモ本文は中国語ですが、content/*.js を編集すれば日本語など任意の言語にすべて差し替えられます。',
+    thh: 'テーマを切り替えてみる', thd: '同じ内容のまま、表紙・紙色・落下物・ステッカー・机をまとめて切り替えられます。',
+    themes: { winter: '冬', christmas: 'クリスマス', spring: '春', summer: '夏', autumn: '秋', travel: 'トラベル' },
+    howh: '自分だけの 1 冊を作る',
+    steps: [
+      '<code>content/anniversary.js</code> または <code>content/birthday.js</code> を複製して名前・日付・文章を書き換えます。',
+      '写真・立ち絵・横長スマホスクショを <code>assets/</code> に入れ、パスを更新します。',
+      '<code>theme</code> で 6 種から選ぶか、<code>themes/index.js</code> を複製して配色を作ります。',
+      '<code>node tools/bake.mjs</code> と <code>node tools/pack.mjs</code> で単一 HTML に書き出します。',
+    ],
+    docLinks: '詳しくは <a href="https://github.com/writeze/digital-greeting-card/blob/main/README.ja.md">README（日本語）</a>・<a href="https://github.com/writeze/digital-greeting-card/blob/main/AGENTS.md">AGENTS.md</a>・<a href="https://github.com/writeze/digital-greeting-card/blob/main/docs/%E9%A3%8E%E6%A0%BC%E4%B8%8E%E9%85%8D%E8%89%B2%E5%8F%82%E8%80%83.md">スタイル＆配色ガイド</a> をご覧ください。',
+    tips: [
+      ['?slots で編集場所を確認', 'URL に <code>?slots</code> を付けると、各テキストに対応する設定キーが青い枠で表示されます。'],
+      ['折りたたみスマホはカレンダーにもスクショにも', '<code>pages.intro.phone.date</code> で月暦とカウントダウンを自動描画。<code>assets.phone</code> に横長画像を指定するとそのまま表示されます（不要なら <code>null</code>）。'],
+      ['スマホへ送るなら単一 HTML 版', '書き出し時にページを画像化するためオフラインでも軽快に動き、スワイプやピンチ拡大縮小に対応します。'],
+      ['ろうそくはマイクでも長押しでも OK', 'マイク権限がない場合でも、ケーキを長押しすれば火を吹き消せます。'],
+    ],
+    hosth: '無料で公開して共有', col1: 'ホスティング', col2: '手順',
+    hosts: [
+      ['GitHub Pages', 'リポジトリ設定で Pages を有効化。ディレクトリ全体でも、書き出した HTML を <code>index.html</code> にリネームしても公開できます。'],
+      ['Cloudflare Pages', 'Direct Upload で書き出した HTML をそのままアップロード。'],
+      ['Netlify', 'HTML を入れたフォルダを Netlify Drop にドラッグ＆ドロップ。'],
+      ['Vercel', '<code>vercel</code> コマンドでフォルダをデプロイ。'],
+    ],
+    hostNote: 'ホスティングせず、単一 HTML ファイルを直接送ってブラウザで開くこともできます。',
+    credh: '使用しているオープンソース・素材', ccol1: '名称', ccol2: '用途',
+    creds: [
+      ['<a href="https://threejs.org/">three.js</a>', 'ページめくり・立体構造・ライティング（MIT）。'],
+      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', 'おすすめ手書きフォント（OFL）。<code>fonts/hand.woff2</code> に配置して使用。'],
+      ['<a href="https://stocksnap.io/">StockSnap</a>', 'ケーキ・プレゼント・風船・オーナメント素材（CC0）。'],
+    ],
+    footer: 'コードおよび同梱プレースホルダーイラストは MIT ライセンスです。詳細は NOTICE-ASSETS.md を参照してください。',
+  },
+  ko: {
+    htmlLang: 'ko',
+    title: '디지털 인사장 · 3D 팝업북',
+    h1: '디지털 인사장',
+    lead: 'PC와 모바일 브라우저에서 바로 넘겨볼 수 있는 3D 팝업북입니다. 종이 입체 장치, 폴더블 스마트폰 달력, 효과음과 오르골 멜로디가 들어 있으며 오프라인 단일 HTML 파일로 묶어 보낼 수 있습니다.',
+    m1t: '빠르게 적용', m1d: '기념일 또는 생일 중 하나를 골라 이름·날짜·사진·짧은 문구와 테마만 바꿔 바로 패키징할 수 있습니다.',
+    m2t: '원하는 대로 커스터마이징', m2d: '원하는 화풍과 배색을 고르고 실제 사진·채팅 스크린샷·반려동물 누끼를 넣으며, 인터랙션도 자유롭게 남기거나 추가할 수 있습니다.',
+    vh: '데모 영상 먼저 보기',
+    v1t: '템플릿 및 기능 요약 (48초)', v1d: '2종 템플릿 비교, 수정 위치 표시(?slots), 6가지 테마 전환, 인터랙션과 모바일 터치 시연.',
+    v2t: '기념일 전체 시연 (76초)', v2d: '표지부터 뒷표지까지: 폴더블 달력, 8-bit 화면, 웃음 카운터, 폴라로이드, 발표, 촛불 불기, 오르골.',
+    bh: '직접 넘겨보기 (온라인 체험)',
+    b1t: '기념일 · 크리스마스 테마', b1d: '가상의 1주년 이야기: 디데이 달력 폰, 채팅 밈, 폴라로이드 스펙표, 발표, 촛불 불기, 오리지널 오르골.',
+    b2t: '생일 축하 · 여행 테마', b2d: '가상의 생일 이야기: 생일 달력, 추억 밈, 사진, 생일 발표, 촛불 불기, 생일 축하 오르골.',
+    open: '열어서 넘겨보기', slots: '수정 가능 필드 보기 (?slots)',
+    demoNote: '※ 기본 데모 본문은 중국어 예시이며, content/*.js에서 한국어나 원하는 언어로 모두 바꿀 수 있습니다.',
+    thh: '테마 바꿔보기', thd: '같은 내용 그대로 표지, 종이색, 낙하 효과, 스티커, 책상 분위기를 바꿀 수 있습니다.',
+    themes: { winter: '겨울', christmas: '크리스마스', spring: '봄', summer: '여름', autumn: '가을', travel: '여행' },
+    howh: '나만의 책 만들기',
+    steps: [
+      '<code>content/anniversary.js</code> 또는 <code>content/birthday.js</code>를 복사해 이름·날짜·문구를 수정합니다.',
+      '사진, 캐릭터 누끼, 가로 폰 스크린샷을 <code>assets/</code>에 넣고 경로를 바꿉니다.',
+      '<code>theme</code>에서 6종 중 하나를 고르거나 <code>themes/index.js</code>를 복제해 색을 맞춥니다.',
+      '<code>node tools/bake.mjs</code>와 <code>node tools/pack.mjs</code>로 오프라인 단일 HTML을 만듭니다.',
+    ],
+    docLinks: '자세한 안내는 <a href="https://github.com/writeze/digital-greeting-card/blob/main/README.ko.md">README (한국어)</a>, <a href="https://github.com/writeze/digital-greeting-card/blob/main/AGENTS.md">AGENTS.md</a>, <a href="https://github.com/writeze/digital-greeting-card/blob/main/docs/%E9%A3%8E%E6%A0%BC%E4%B8%8E%E9%85%8D%E8%89%B2%E5%8F%82%E8%80%83.md">스타일·배색 가이드</a>를 참고하세요.',
+    tips: [
+      ['수정할 때 ?slots 켜기', 'URL 뒤에 <code>?slots</code>를 붙이면 각 텍스트 영역에 설정 키가 파란 점선으로 표시됩니다.'],
+      ['폴더블 폰은 달력 또는 실제 스크린샷 지원', '<code>pages.intro.phone.date</code>만 넣으면 달력과 디데이를 자동 생성하고, <code>assets.phone</code>에 가로 이미지를 넣으면 그대로 띄웁니다(숨기려면 <code>null</code>).'],
+      ['모바일 공유는 단일 HTML 파일로', '패키징 시 페이지가 이미지로 구워져 오프라인에서도 빠르게 열리며 스와이프와 핀치 줌을 지원합니다.'],
+      ['촛불 끄기는 마이크 또는 길게 누르기', '마이크 권한이 없어도 케이크를 길게 누르면 촛불을 끌 수 있습니다.'],
+    ],
+    hosth: '무료로 웹에 올리기', col1: '호스팅', col2: '방법',
+    hosts: [
+      ['GitHub Pages', '저장소 설정에서 Pages를 켭니다. 전체 폴더를 쓰거나 단일 HTML을 <code>index.html</code>로 올려도 됩니다.'],
+      ['Cloudflare Pages', 'Direct Upload로 패키징한 HTML 파일을 올립니다.'],
+      ['Netlify', 'HTML 파일이 담긴 폴더를 Netlify Drop 영역에 끌어다 놓습니다.'],
+      ['Vercel', '<code>vercel</code> 명령어로 해당 폴더를 배포합니다.'],
+    ],
+    hostNote: '호스팅 없이 단일 HTML 파일만 직접 보내 브라우저에서 열어도 됩니다.',
+    credh: '사용된 오픈소스 및 공공 소재', ccol1: '이름', ccol2: '용도',
+    creds: [
+      ['<a href="https://threejs.org/">three.js</a>', '종이 넘김 물리, 팝업, 조명 (MIT).'],
+      ['<a href="https://github.com/lxgw/LxgwWenKai">LXGW WenKai</a>', '선택용 손글씨 폰트 (OFL). <code>fonts/hand.woff2</code>에 배치.'],
+      ['<a href="https://stocksnap.io/">StockSnap</a>', '케이크·선물·풍선·장식 소품 (CC0).'],
+    ],
+    footer: '코드와 기본 일러스트는 MIT 라이선스입니다. 전체 출처는 NOTICE-ASSETS.md를 참고하세요.',
+  },
+};
+
+function detectLang() {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q && I18N[q]) return q;
+  const nav = (navigator.language || 'zh').toLowerCase();
+  if (nav.startsWith('ja')) return 'ja';
+  if (nav.startsWith('ko')) return 'ko';
+  if (nav.startsWith('en')) return 'en';
+  return 'zh';
+}
+
+function applyLang(lang, updateUrl = false) {
+  const d = I18N[lang] || I18N.zh;
+  document.documentElement.lang = d.htmlLang;
+  document.title = d.title;
+  document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+  for (const k of ['h1','lead','m1t','m1d','m2t','m2d','vh','v1t','v1d','v2t','v2d','bh','b1t','b1d','b2t','b2d','demoNote','thh','thd','howh','hosth','col1','col2','hostNote','credh','ccol1','ccol2','footer']) {
+    const el = document.getElementById('t-' + k);
+    if (el) el.textContent = d[k];
+  }
+  document.getElementById('t-open1').textContent = d.open;
+  document.getElementById('t-open2').textContent = d.open;
+  document.getElementById('t-slots1').textContent = d.slots;
+  document.getElementById('t-slots2').textContent = d.slots;
+  document.getElementById('t-demoNote').style.display = d.demoNote ? '' : 'none';
+  for (const [k, v] of Object.entries(d.themes)) document.getElementById('t-th-' + k).textContent = v;
+  document.getElementById('t-steps').innerHTML = d.steps.map((s) => `<li>${s}</li>`).join('');
+  document.getElementById('t-docLinks').innerHTML = d.docLinks;
+  document.getElementById('t-tips').innerHTML = d.tips.map(([b, p]) => `<div class="tip"><b>${b}</b>${p}</div>`).join('');
+  document.getElementById('t-hosts').innerHTML = d.hosts.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  document.getElementById('t-creds').innerHTML = d.creds.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  if (updateUrl) {
+    const u = new URL(location.href);
+    u.searchParams.set('lang', lang);
+    history.replaceState(null, '', u);
+  }
+}
+
+document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => applyLang(b.dataset.lang, true)));
+applyLang(detectLang(), false);
+</script>
 </body>
 </html>
