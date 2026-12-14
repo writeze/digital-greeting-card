@@ -6,7 +6,7 @@ import THEMES from '../themes/index.js';
   document.title = B.meta.title; set('#loading .lb em', B.cover.script); set('#loading .lb b', B.cover.name); set('#loading .lb span', B.cover.vol.replace(/\s+/g, ' ')); set('#title', B.bookName);
   const T = THEMES[new URLSearchParams(location.search).get('theme')] || THEMES[window.__THEME] || THEMES[B.theme] || THEMES.winter, st = document.documentElement.style;
   st.setProperty('--cloth', T.cover.cloth); st.setProperty('--sky1', T.cover.sky[0]); st.setProperty('--sky2', T.cover.sky[1]);
-  const br = q('#brand'); if (br) br.innerHTML = B.bookName + '<br>第一册 · 2026';
+  const br = q('#brand'); if (br) br.innerHTML = B.bookName + (B.lang === 'en' ? '<br>VOL. 1 · 2026' : '<br>第一册 · 2026');
 }
 (function () {
   const plain = window.__plain || (() => {});

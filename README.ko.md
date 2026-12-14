@@ -7,12 +7,16 @@
 PC와 모바일 브라우저에서 바로 넘겨볼 수 있는 3D 팝업북 디지털 인사장입니다. 종이 넘김 물리 효과, 페이지별 입체 장치, 폴더블 스마트폰 달력, 브라우저에서 실시간으로 합성하는 효과음과 오르골 멜로디가 들어 있습니다.
 
 - **온라인 체험 (데모 영상 시청 + 3D 책 직접 넘기기)**: <https://writeze.github.io/digital-greeting-card/start.html?lang=ko>
-- **실시간 미리보기 공방 (테마·크리스마스/새해 스티커팩·직접 업로드·내보내기)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=ko>
+- **실시간 맞춤 공방 (페이지별 문구 편집·드래그 스티커·미니멀 모드·링크 바로 공유)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=ko>
 - **데모 영상**: [템플릿 및 기능 요약 (48초)](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [기념일 전체 시연 (76초)](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
-| 기념일 데모 (크리스마스 테마) | 생일 데모 (여행 테마) |
+<p align="center">
+  <img src="docs/demo-flip.gif" alt="3D 팝업북 데모" width="720" />
+</p>
+
+| 실시간 공방 & Clawd 메뉴 | 미니멀 모드 (`?minimal=1`) |
 |---|---|
-| ![기념일 데모](docs/preview-anniversary.jpg) | ![생일 데모](docs/preview-birthday.jpg) |
+| ![실시간 공방](docs/preview-studio.jpg) | ![미니멀 모드](docs/preview-minimal.jpg) |
 
 ## 무엇인가요?
 

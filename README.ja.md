@@ -7,12 +7,16 @@
 PC やスマートフォンのブラウザでそのままめくれる、3D 飛び出す絵本風のデジタルグリーティングカードです。紙のしなりや光影、折りたたみスマホ型カレンダー、リアルタイム合成の効果音とオルゴール音楽が入っています。
 
 - **オンライン体験（動画視聴＋そのままページをめくれます）**：<https://writeze.github.io/digital-greeting-card/start.html?lang=ja>
-- **ライブプレビュー工房（テーマ・クリスマス／新年ステッカー切替・自作アップロード・出力）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=ja>
+- **ライブカスタム工房（ページ別文章編集・ドラッグ固定ステッカー・ミニマル切替・リンク共有）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=ja>
 - **デモ動画**：[機能とテンプレート概要（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [記念日フルデモ（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
-| 記念日デモ（クリスマス） | 誕生日デモ（トラベル） |
+<p align="center">
+  <img src="docs/demo-flip.gif" alt="3D 飛び出す絵本デモ" width="720" />
+</p>
+
+| カスタム工房・Clawd メニュー | ミニマルモード（`?minimal=1`） |
 |---|---|
-| ![記念日デモ](docs/preview-anniversary.jpg) | ![誕生日デモ](docs/preview-birthday.jpg) |
+| ![カスタム工房](docs/preview-studio.jpg) | ![ミニマルモード](docs/preview-minimal.jpg) |
 
 ## これは何ですか？
 

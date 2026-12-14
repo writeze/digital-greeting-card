@@ -366,6 +366,10 @@ function applyLang(lang, updateUrl = false) {
     if (el) el.textContent = d[k];
   }
   const sl = document.getElementById('studioLink'); if (sl) sl.href = 'studio.html?lang=' + lang;
+  const annHref = lang === 'en' ? 'index.html?book=anniversary-en' : 'index.html?book=anniversary';
+  const b1Card = document.querySelector('.books .book:first-child > a'); if (b1Card) b1Card.href = annHref;
+  document.getElementById('t-open1').href = annHref;
+  document.getElementById('t-slots1').href = annHref + '&slots';
   document.getElementById('t-open1').textContent = d.open;
   document.getElementById('t-open2').textContent = d.open;
   document.getElementById('t-slots1').textContent = d.slots;

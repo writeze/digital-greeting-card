@@ -4,6 +4,7 @@
 import B from '../content/book.js';
 import THEMES from '../themes/index.js';
 const PG = B.pages;
+const EN = B.lang === 'en';
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 // 主题：内容文件里的 theme，开发时 ?theme= 可以临时换；?fall= 可单独换飘落物
 const BASE_TH = THEMES[QS.get('theme')] || THEMES[typeof window !== 'undefined' && window.__THEME] || THEMES[B.theme] || THEMES.winter;
@@ -62,7 +63,13 @@ export const COPY = {
   pixBubs: PG.screen.chat,
   clawd: B.clawd,
   // 戳一下 Clawd，它会跳过去替你做这一页的事。第一句是做之前说的，第二句是做完说的
-  clawdTask: {
+  clawdTask: EN ? {
+    open: ['✻ Opening…', ''], next: ['✻ Turning page…', ''],
+    laugh: ['✻ Tickling…', ''], slide: ['✻ Next slide…', ''],
+    screen: ['✻ Tapping screen…', '✓ Playing.'], photo: ['✻ Zooming in…', ''],
+    relight: ['✻ Relighting…', '✓ Lit!'], mic: ['✻ Turning on mic…', '✓ Blow now!'], self: ['Blow them out yourself!', ''],
+    gift: ['✻ Opening gift…', '✓ Ta-da!'], balloon: ['✻ Popping…', ''], restart: ['✻ Back to start…', ''],
+  } : {
     open: ['✻ 帮你翻开…', ''], next: ['✻ 帮你翻页…', ''],
     laugh: ['✻ 帮你挠一下…', ''], slide: ['✻ 帮你翻下一张…', ''],
     screen: ['✻ 帮你点屏幕…', '✓ 在放了。'], photo: ['✻ 帮你打开大图…', ''],
@@ -361,7 +368,7 @@ function stampCard(g, x, y, w, h) {
 function postmark(g, x, y, r, rot) {
   g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = 0.5; g.strokeStyle = g.fillStyle = '#3b5a78'; g.lineWidth = 4;
   for (const k of [1, 0.72]) { g.beginPath(); g.arc(0, 0, r * k, 0, 6.29); g.stroke(); }
-  txt(g, '2026', 0, -4, { size: r * 0.34, weight: 700, color: '#3b5a78', align: 'center' }); txt(g, '12 月', 0, r * 0.32, { size: r * 0.26, weight: 600, color: '#3b5a78', align: 'center' });
+  txt(g, '2026', 0, -4, { size: r * 0.34, weight: 700, color: '#3b5a78', align: 'center' }); txt(g, EN ? 'DEC' : '12 月', 0, r * 0.32, { size: r * 0.26, weight: 600, color: '#3b5a78', align: 'center' });
   for (let i = 0; i < 4; i++) { g.beginPath(); for (let k = 0; k <= 30; k++) { const xx = -r * 2.5 + k * r * 1.5 / 30, yy = -r * 0.5 + i * r * 0.32 + Math.sin(k * 0.7) * 7; g[k ? 'lineTo' : 'moveTo'](xx, yy); } g.stroke(); }
   g.restore();
 }
@@ -500,7 +507,7 @@ const FACE = [
     torn(g, band(w, [330, 300, 322, 296, 314], -60), TP.intro.band, { seed: 1, deco: (q) => polka(q, w, 360, 'rgba(255,255,255,0.5)') });
     torn(g, band(w, [1130, 1104, 1122, 1096, 1118], h + 60), TP.intro.foot, { seed: 2, deco: (q) => checks(q, w, h, 1040) });
     g.restore();
-    txt(g, '目录', 108, 240, { size: 110, font: FONT.serif, weight: 700, color: TP.intro.ink || INK });
+    txt(g, EN ? 'Contents' : '目录', 108, 240, { size: EN ? 96 : 110, font: EN ? FONT.serifEn : FONT.serif, weight: 700, color: TP.intro.ink || INK });
     const rows = SPREADS.slice(2, 8).map((sp, i) => ['no.' + (i + 1), sp.title, 'p. ' + (3 + i * 2)]), cols = TABS.map((t) => t.color);
     rows.forEach(([n, t, p], i) => {
       const y = 424 + i * 104;
@@ -510,7 +517,7 @@ const FACE = [
       txt(g, p, 905, y, { size: 38, font: FONT.hand, color: '#6a6058', align: 'right' });
       g.strokeStyle = 'rgba(43,38,34,0.28)'; g.lineWidth = 2; g.setLineDash([3, 9]); g.beginPath(); g.moveTo(110, y + 36); g.lineTo(910, y + 36); g.stroke(); g.setLineDash([]);
     });
-    txt(g, '往右翻 →', 690, 1060, { size: 46, font: FONT.hand, color: RED, rot: -0.03 });
+    txt(g, EN ? 'Turn right →' : '往右翻 →', EN ? 640 : 690, 1060, { size: EN ? 42 : 46, font: FONT.hand, color: RED, rot: -0.03 });
  tape(g, 250, 1080, 230, 62, -0.1, '#ffd36a', 8);
   },
   // 2 开头（右）
@@ -633,7 +640,7 @@ const FACE = [
   (g, w, h) => {
     cloth(g, w, h);
     txt(g, PG.back.text, w / 2, 600, { size: 40, color: TH.cover.backInk, align: 'center', lh: 1.6, weight: 500 });
-    txt(g, B.bookName + ' · 第一册 · 2026', w / 2, 760, { size: 22, color: TH.cover.backInk, align: 'center', spacing: 2 });
+    txt(g, B.bookName + (EN ? ' · VOL. 1 · 2026' : ' · 第一册 · 2026'), w / 2, 760, { size: 22, color: TH.cover.backInk, align: 'center', spacing: 2 });
     g.save(); g.translate(600, 1140); g.fillStyle = '#fbf8f1'; g.shadowColor = 'rgba(0,0,0,0.2)'; g.shadowBlur = 8; g.fillRect(0, 0, 290, 140); g.shadowColor = 'transparent';
     rnd(41); let x = 18; while (x < 270) { const bw = rnd() < 0.5 ? 3 : 6; g.fillStyle = '#222'; g.fillRect(x, 16, bw, 80); x += bw + 2 + (rnd() * 5 | 0); }
     g.font = `500 15px ${FONT.mono}`; g.fillText(B.barcode, 20, 122); g.restore();
@@ -830,7 +837,9 @@ function phoneCalendar(g, x, y, w, h, P) {
     g.fillStyle = col; g.font = `${n === D.d ? 700 : 600} ${7.2 * s}px ${PHONE_SANS}`; g.fillText(String(label), cx, cy);
   }
   if (P.countdown !== false) { // 倒数：按打开这本书那天算
-    const t = D.left === 0 ? `今天就是${P.mark || '这天'}` : `离${P.mark || '这天'}还有 ${D.left} 天`;
+    const t = EN
+      ? (D.left === 0 ? `Today is ${P.mark || 'the day'}!` : `${D.left} days until ${P.mark || 'the day'}`)
+      : (D.left === 0 ? `今天就是${P.mark || '这天'}` : `离${P.mark || '这天'}还有 ${D.left} 天`);
     g.fillStyle = RED; g.font = `700 ${6.6 * s}px ${PHONE_SANS}`; g.textAlign = 'left'; g.fillText(t, w * 0.075, h - 5.5 * s);
   }
   g.restore();

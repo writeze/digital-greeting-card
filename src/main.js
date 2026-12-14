@@ -1175,7 +1175,14 @@ function liquidTouch() {
 // 每个跨页放哪段音乐；生日那页先放八音盒，再放完整的那段
 let finaleAt = -1;
 function sceneUpdate() {
-  if (nTurned !== SP.finale) { if (finaleAt >= 0) { finaleAt = -1; music.stopTune(); } } else if (finaleAt < 0 && spreadPhi(SP.finale) > 0.9 * PI) finaleAt = tNow; else if (finaleAt > 0 && tNow - finaleAt > 1.1 && music.g) { finaleAt = 0; music.playTune(B.pages.finale.tune || (B.kind === 'birthday' ? 'birthday' : 'anniversary')); }
+  if (nTurned !== SP.finale) { if (finaleAt >= 0) { finaleAt = -1; music.stopTune(); } } else if (finaleAt < 0 && spreadPhi(SP.finale) > 0.9 * PI) finaleAt = tNow; else if (finaleAt > 0 && tNow - finaleAt > 1.1 && music.g) {
+    finaleAt = 0;
+    const qt = Q.get('theme');
+    let tn = B.pages.finale.tune;
+    if (tn === undefined) tn = (qt === 'christmas' || qt === 'newyear') ? qt : (B.kind === 'birthday' ? 'birthday' : 'anniversary');
+    else if (tn === 'anniversary' && (qt === 'christmas' || qt === 'newyear') && !Q.has('studio')) tn = qt;
+    if (tn) music.playTune(tn);
+  }
 }
 // 手机：第一次戳贴纸或水珠时，问系统要方向权限，之后歪手机贴纸会跟着滑
 function wantTilt() { if (touch && !tilt.on) askTilt(); }
@@ -1715,7 +1722,8 @@ export const started = (async function start() {
     },
   });
   function loadImgSimple(src) {
-    return new Promise((res) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+    const resolved = (typeof window !== 'undefined' && window.__STICKER_MAP && window.__STICKER_MAP[src]) || src;
+    return new Promise((res) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = resolved; });
   }
   function applyDecor(d = {}) {
     if (typeof d.flags === 'boolean') decorState.flags = d.flags;
@@ -1730,10 +1738,27 @@ export const started = (async function start() {
     $('#cmMinimal')?.classList.toggle('on', !decorState.props && !decorState.flags);
     renderer.shadowMap.needsUpdate = true;
   }
-  // 独立打开书本时的 Clawd 菜单绑定
+  // 独立打开书本时的 Clawd 菜单绑定（自动适配英文版）
+  if (B.lang === 'en') {
+    document.documentElement.lang = 'en';
+    if ($('#mic')) $('#mic').textContent = 'Blow with mic';
+    if ($('#lbClose')) $('#lbClose').textContent = 'Tap to close';
+    const rotEl = $('#rot'); if (rotEl) rotEl.lastChild.textContent = 'Rotate for a larger book';
+  }
   if (clawdMenu) {
+    const en = B.lang === 'en';
     const pagesEl = $('#cmPages');
-    const shortNames = ['封面', '目录', '屏幕', '笑点', '合照', '发布会', '许愿', '礼物', '封底'];
+    const shortNames = en ? ['Cover', 'TOC', 'Screen', 'Laugh', 'Photo', 'Keynote', 'Wish', 'Gift', 'Back'] : ['封面', '目录', '屏幕', '笑点', '合照', '发布会', '许愿', '礼物', '封底'];
+    if (en) {
+      $('#cmPoke').textContent = 'Demo page';
+      $('#cmMascot').textContent = 'Mascot';
+      $('#cmMinimal').textContent = 'Minimal desk';
+      const lbls = clawdMenu.querySelectorAll('.cm-lbl');
+      if (lbls[0]) lbls[0].textContent = 'Accessory';
+      if (lbls[1]) lbls[1].textContent = 'Jump to page';
+      const wMap = { '': 'Auto', phones: 'Phones', beanie: 'Beanie', shades: 'Shades', party: 'Party', nightcap: 'Cap', none: 'None' };
+      $('#cmWears').querySelectorAll('button').forEach((b) => { if (wMap[b.dataset.w]) b.textContent = wMap[b.dataset.w]; });
+    }
     pagesEl.innerHTML = shortNames.map((lb, i) => `<button type="button" data-n="${i}" class="${i === nTurned ? 'on' : ''}">${lb}</button>`).join('');
     pagesEl.onclick = (e) => { const b = e.target.closest('button[data-n]'); if (!b) return; toggleClawdMenu(false); jumpTo(+b.dataset.n); };
     $('#cmPoke').onclick = () => { if (!decorState.mascot) applyDecor({ mascot: true }); toggleClawdMenu(false); buddyPoke(); };
@@ -1755,6 +1780,7 @@ export const started = (async function start() {
   await breathe();
   liquid = buildLiquid({ root, leaves, spreadPhi, leafPoint, pageTex: leaves[SP.launch - 1].meshes[1].material.map, pageTexR: leaves[SP.launch].meshes[0].material.map });
   flameInit(pieceById.cake); buddyInit(); applyDecor();
+  if (B.buddyWear) { setBuddyWear(B.buddyWear); $('#cmWears')?.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.w === B.buddyWear)); }
   await breathe();
   const n0 = parseInt(Q.get('n') || '0', 10); jumpTo(n0, true);
   if (Q.has('yaw')) cam.yaw = cam.cur.yaw = parseFloat(Q.get('yaw')); if (Q.has('pitch')) cam.pitch = cam.cur.pitch = parseFloat(Q.get('pitch'));
@@ -1791,6 +1817,7 @@ export const started = (async function start() {
       if (im) { tray.addPlaced(d.item, im); renderer.shadowMap.needsUpdate = true; }
     }
     if (d.type === 'removeSticker' && d.id) { tray.removePlaced(d.id); renderer.shadowMap.needsUpdate = true; }
+    if (d.type === 'scaleSticker' && d.id) { tray.scalePlaced(d.id, d.scale); renderer.shadowMap.needsUpdate = true; }
     if (d.type === 'shake') tray.shake(nTurned);
     if (d.type === 'shot') {
       renderer.render(scene, camera);

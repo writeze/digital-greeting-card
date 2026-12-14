@@ -6,9 +6,18 @@
 
 An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and Web Audio sound effects & music-box tunes synthesized on the fly.
 
-- **Live Demo (Watch Videos + Flip the 3D Book)**: <https://writeze.github.io/digital-greeting-card/start.html?lang=en>
-- **Live Customizer Studio (Themes, Seasonal Sticker Packs, Upload Stickers/Photos & Export)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=en>
-- **Demo Videos**: [Overview & Mobile Touch (48s)](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [Full Anniversary Walkthrough (76s)](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
+- **Live Overview & Demos**: <https://writeze.github.io/digital-greeting-card/start.html?lang=en>
+- **Live Customizer Studio (Edit every spread, drag-to-pin stickers, Minimal Mode, Clawd Menu & zero-code share links)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=en>
+- **Direct Links**: [English 3D Book](https://writeze.github.io/digital-greeting-card/?lang=en) · [Minimal Mode](https://writeze.github.io/digital-greeting-card/?theme=winter&desk=oak&minimal=1&lang=en) · [Christmas Edition](https://writeze.github.io/digital-greeting-card/?theme=christmas&stickers=christmas&lang=en) · [Lunar New Year](https://writeze.github.io/digital-greeting-card/?theme=newyear&stickers=newyear&lang=en)
+- **Full Videos**: [Overview & Mobile Touch (48s)](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [Full Anniversary Walkthrough (76s)](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
+
+<p align="center">
+  <img src="docs/demo-flip.gif" alt="3D Pop-up Book Interactive Preview" width="720" />
+</p>
+
+| Floating Studio & Clawd Menu | Minimal Mode (`?minimal=1`) |
+|---|---|
+| ![Studio and Clawd Menu](docs/preview-studio.jpg) | ![Minimal Mode](docs/preview-minimal.jpg) |
 
 | Anniversary Demo (Christmas Theme) | Birthday Demo (Travel Theme) |
 |---|---|

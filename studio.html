@@ -250,12 +250,23 @@ body.dragging iframe { pointer-events: none; }
 
 .placed-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .placed-chip {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px;
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px 3px 4px;
   border-radius: 999px; background: rgba(255,255,255,0.78); border: 0.5px solid var(--line); font-size: 11.5px;
 }
 .placed-chip img { width: 18px; height: 18px; object-fit: contain; }
-.placed-chip button { border: 0; background: none; color: var(--mute); cursor: pointer; padding: 0 2px; font-size: 13px; line-height: 1; }
-.placed-chip button:hover { color: var(--danger); }
+.placed-chip .sz {
+  border: 0; background: var(--well); color: var(--ink); font: 600 10px/1 inherit;
+  padding: 3px 5px; border-radius: 999px; cursor: pointer;
+}
+.placed-chip .sz:hover { background: var(--well-hover); }
+.placed-chip .rm-chip { border: 0; background: none; color: var(--mute); cursor: pointer; padding: 0 2px; font-size: 13px; line-height: 1; }
+.placed-chip .rm-chip:hover { color: var(--danger); }
+.ta {
+  width: 100%; border: 0.5px solid var(--line); background: rgba(255,255,255,0.72);
+  color: var(--ink); border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 12px;
+  line-height: 1.5; resize: vertical; outline: none; min-height: 54px;
+}
+.ta:focus { border-color: var(--accent); background: #fff; }
 
 .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .soft-btn {
@@ -485,8 +496,13 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
       </details>
     </div>
 
-    <!-- Tab 3: 内容 -->
+    <!-- Tab 3: 内容（跟随当前翻开的这一页自动切换字段） -->
     <div class="pane" data-pane="content">
+      <div class="blk">
+        <div class="blk-hd"><span id="u-curPageL">当前页文字</span><span class="val" id="curPageName"></span></div>
+        <div id="pageFields" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
       <div class="blk">
         <div class="group">
           <div class="item">
@@ -501,12 +517,6 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
       </div>
 
       <div class="blk">
-        <div class="blk-hd"><span id="u-textL">封面与结尾</span></div>
-        <div class="grid2">
-          <div class="fld"><label id="u-cScript">封面英文</label><input class="inp" type="text" id="coverScript" placeholder="Happy Anniversary"></div>
-          <div class="fld"><label id="u-cName">封面名字</label><input class="inp" type="text" id="coverName" placeholder="给小满"></div>
-        </div>
-        <div class="fld"><label id="u-fBig">结尾祝福</label><input class="inp" type="text" id="finaleBig" placeholder="一周年快乐"></div>
         <div class="fld"><label id="u-fTune">结尾八音盒</label><select class="sel" id="tuneSel"></select></div>
       </div>
 
@@ -521,7 +531,6 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
       <details class="fold">
         <summary id="u-moreContent">替换角色立绘与字位框</summary>
         <div class="fold-in">
-          <div class="fld"><label id="u-cVol">封面卷号</label><input class="inp" type="text" id="coverVol" placeholder="VOL. 1 · 365 DAYS"></div>
           <div class="btn-row">
             <label class="soft-btn"><span id="u-upPres">换主讲人立绘</span><input type="file" id="presFile" accept="image/*"></label>
             <label class="soft-btn"><span id="u-upWish">换许愿人物</span><input type="file" id="wishFile" accept="image/*"></label>
@@ -572,19 +581,19 @@ const UI = {
     dragTip: '点一下贴纸会放到当前翻开的这一页，在书页里按住拖动就能固定位置。',
     upStk: '+ 上传贴纸图', moreStk: '外部贴纸链接与免费素材站', urlPh: '粘贴透明贴纸图片 URL', addUrl: '添加',
     phoneOn: '目录页折叠屏日历', pDate: '重要日期 (MM-DD)', pMark: '日历标签',
-    textL: '封面与结尾', cScript: '封面英文', cName: '封面名字', cVol: '封面卷号', fBig: '结尾祝福', fTune: '结尾八音盒',
+    curPageL: '当前页文案', fTune: '结尾八音盒',
     photoL: '照片', upPhoto: '换合照 (3:4)', upPhone: '换折叠屏截图', moreContent: '替换角色立绘与字位框',
     upPres: '换主讲人立绘', upWish: '换许愿人物', slotsOn: '显示字位字段名 (?slots)',
-    shot: '保存当前页 PNG', expJs: '导出 my-book.js', share: '复制预览链接', brief: '复制 AI 定制说明',
+    shot: '保存当前页 PNG', expJs: '导出 my-book.js', share: '复制分享链接（含改字）', brief: '复制 AI 定制说明',
     expJson: '导出方案 JSON', impJson: '导入方案 JSON',
-    books: [['anniversary', '纪念日'], ['birthday', '生日快乐']],
+    books: [['anniversary', '纪念日'], ['birthday', '生日'], ['anniversary-en', 'English']],
     jumps: ['封面', '目录', '屏幕', '笑点', '合照', '发布会', '许愿', '礼物', '封底'],
     desks: [['', '跟随主题'], ['oak', '浅木桌'], ['walnut', '深木桌'], ['linen', '绿格布'], ['aqua', '蓝格布'], ['map', '航图垫'], ['snow', '浅蓝格'], ['butter', '黄格布'], ['pine', '绿切割垫']],
     falls: [['', '跟随主题'], ['none', '不飘'], ['snow', '雪花'], ['petal', '樱花瓣'], ['leaf', '落叶'], ['bubble', '泡泡'], ['star', '小星星']],
     wins: [['', '默认'], ['both', '双人立绘'], ['wisher', '单人立绘'], ['photo', '显示合照']],
-    tunes: [['', '跟随底板'], ['anniversary', '纪念日原创曲'], ['birthday', '生日快乐歌'], ['none', '不放小曲']],
-    tPlaced: '已放到当前页，在书页里直接拖动即可定位置', tNeedOpen: '请先翻开内页再放贴纸',
-    tMatched: '已按喜好配好画面', tCopied: '已复制预览链接', tBrief: '已复制给 AI 的定制说明',
+    tunes: [['', '跟随主题/底板'], ['christmas', '圣诞 Jingle Bells'], ['newyear', '新年五声小调'], ['anniversary', '纪念日原创曲'], ['birthday', '生日快乐歌'], ['none', '不放小曲']],
+    tPlaced: '已放到当前页，书里可拖动定位，点 S/M/L 换大小', tNeedOpen: '请先翻开内页再放贴纸',
+    tMatched: '已按喜好配好画面', tCopied: '已复制专属分享链接（含文字、日期、装扮与内置贴纸）', tCopiedWarn: '已复制专属链接（本地上传照片需导出离线打包）', tBrief: '已复制给 AI 的定制说明',
     tJs: '已导出 my-book.js', tJson: '已导出方案 JSON', tImp: '已导入方案', tShot: '已保存当前页 PNG',
     tMinimal: '已切到极简模式：隐藏胶带、彩旗、桌宠与飘落',
     placedLabel: '本页贴纸',
@@ -605,19 +614,19 @@ const UI = {
     dragTip: 'Tap a sticker to place it on the open spread. Drag it directly on the page to pin its spot.',
     upStk: '+ Upload Sticker', moreStk: 'Image URL & Free Asset Libraries', urlPh: 'Paste transparent PNG/WebP URL', addUrl: 'Add',
     phoneOn: 'Foldable Phone Calendar', pDate: 'Date (MM-DD)', pMark: 'Label',
-    textL: 'Cover & Finale', cScript: 'Cover Script', cName: 'Recipient', cVol: 'Volume Line', fBig: 'Finale Wish', fTune: 'Music Box',
+    curPageL: 'This Page Copy', fTune: 'Music Box',
     photoL: 'Photos', upPhoto: 'Swap Photo', upPhone: 'Phone Screenshot', moreContent: 'Characters & Field Guides',
     upPres: 'Presenter Cutout', upWish: 'Wisher Cutout', slotsOn: 'Show ?slots field keys',
-    shot: 'Save Page PNG', expJs: 'Export my-book.js', share: 'Copy Preview Link', brief: 'Copy AI Brief',
+    shot: 'Save Page PNG', expJs: 'Export my-book.js', share: 'Copy Share Link (with edits)', brief: 'Copy AI Brief',
     expJson: 'Export Preset JSON', impJson: 'Import Preset JSON',
-    books: [['anniversary', 'Anniversary'], ['birthday', 'Birthday']],
+    books: [['anniversary-en', 'English'], ['anniversary', 'Anniv (中)'], ['birthday', 'Birthday']],
     jumps: ['Cover', 'TOC', 'Screen', 'Laugh', 'Photo', 'Keynote', 'Wish', 'Gift', 'Back'],
     desks: [['', 'Theme Default'], ['oak', 'Light Oak'], ['walnut', 'Dark Walnut'], ['linen', 'Green Check'], ['aqua', 'Blue Check'], ['map', 'Cutting Mat'], ['snow', 'Ice Check'], ['butter', 'Butter Check'], ['pine', 'Pine Mat']],
     falls: [['', 'Theme Default'], ['none', 'None'], ['snow', 'Snow'], ['petal', 'Petals'], ['leaf', 'Leaves'], ['bubble', 'Bubbles'], ['star', 'Stars']],
     wins: [['', 'Default'], ['both', 'Two Characters'], ['wisher', 'One Character'], ['photo', 'Photo']],
-    tunes: [['', 'Template Default'], ['anniversary', 'Anniversary'], ['birthday', 'Happy Birthday'], ['none', 'Silent']],
-    tPlaced: 'Placed on this page — drag directly in the book to pin', tNeedOpen: 'Open an inside page first to place stickers',
-    tMatched: 'Style matched', tCopied: 'Preview link copied', tBrief: 'AI brief copied',
+    tunes: [['', 'Theme Default'], ['christmas', 'Jingle Bells'], ['newyear', 'New Year Chime'], ['anniversary', 'Anniversary'], ['birthday', 'Happy Birthday'], ['none', 'Silent']],
+    tPlaced: 'Placed on this page — drag to pin, tap S/M/L to resize', tNeedOpen: 'Open an inside page first to place stickers',
+    tMatched: 'Style matched', tCopied: 'Share link copied (includes text, date, decor & stickers)', tCopiedWarn: 'Share link copied (local uploaded photos require offline pack)', tBrief: 'AI brief copied',
     tJs: 'Exported my-book.js', tJson: 'Exported JSON', tImp: 'Preset imported', tShot: 'Saved page PNG',
     tMinimal: 'Minimal mode: desk props, flags, mascot & particles hidden',
     placedLabel: 'On this page',
@@ -638,19 +647,19 @@ const UI = {
     dragTip: 'クリックで開いているページに追加。本の上でドラッグすると位置を固定できます。',
     upStk: '+ 画像を追加', moreStk: '外部 URL・フリー素材サイト', urlPh: '透過画像 URL を貼り付け', addUrl: '追加',
     phoneOn: '折りたたみスマホのカレンダー', pDate: '日付 (MM-DD)', pMark: 'ラベル',
-    textL: '表紙とエンディング', cScript: '表紙タイトル', cName: '名前', cVol: '巻号', fBig: '最後の言葉', fTune: 'オルゴール',
+    curPageL: 'このページの文章', fTune: 'オルゴール',
     photoL: '写真', upPhoto: '写真を変更', upPhone: 'スマホ画面', moreContent: '立ち絵と ?slots',
     upPres: '発表者', upWish: '願い事キャラ', slotsOn: '?slots を表示',
-    shot: '現在ページ PNG 保存', expJs: 'my-book.js 出力', share: 'リンクをコピー', brief: 'AI 用メモをコピー',
+    shot: '現在ページ PNG 保存', expJs: 'my-book.js 出力', share: '共有リンクをコピー', brief: 'AI 用メモをコピー',
     expJson: 'JSON 保存', impJson: 'JSON 読込',
-    books: [['anniversary', '記念日'], ['birthday', '誕生日']],
+    books: [['anniversary', '記念日'], ['birthday', '誕生日'], ['anniversary-en', 'English']],
     jumps: ['表紙', '目次', '画面', '笑い', '写真', '発表', '願い', 'ギフト', '裏表紙'],
     desks: [['', 'テーマ連動'], ['oak', '明るい木'], ['walnut', '濃い木'], ['linen', '緑チェック'], ['aqua', '青チェック'], ['map', 'カッターマット'], ['snow', '薄青チェック'], ['butter', '黄チェック'], ['pine', '緑マット']],
     falls: [['', 'テーマ連動'], ['none', 'なし'], ['snow', '雪'], ['petal', '花びら'], ['leaf', '落ち葉'], ['bubble', 'シャボン玉'], ['star', '星']],
     wins: [['', 'デフォルト'], ['both', '2 人'], ['wisher', '1 人'], ['photo', '写真']],
-    tunes: [['', 'ベース連動'], ['anniversary', '記念日曲'], ['birthday', '誕生日曲'], ['none', 'なし']],
-    tPlaced: 'このページに配置しました（ドラッグで位置調整）', tNeedOpen: '中のページを開いてから貼ってください',
-    tMatched: '好みに合わせて更新しました', tCopied: 'リンクをコピーしました', tBrief: 'AI 用メモをコピーしました',
+    tunes: [['', 'テーマ連動'], ['christmas', 'ジングルベル'], ['newyear', '新年メロディ'], ['anniversary', '記念日曲'], ['birthday', '誕生日曲'], ['none', 'なし']],
+    tPlaced: 'このページに配置しました（ドラッグで固定・S/M/L でサイズ変更）', tNeedOpen: '中のページを開いてから貼ってください',
+    tMatched: '好みに合わせて更新しました', tCopied: '編集込みの共有リンクをコピーしました', tCopiedWarn: '共有リンクをコピーしました（ローカル画像はパック書き出しが必要）', tBrief: 'AI 用メモをコピーしました',
     tJs: 'my-book.js を保存しました', tJson: 'JSON を保存しました', tImp: '読み込みました', tShot: 'PNG を保存しました',
     tMinimal: 'ミニマル表示に切り替えました',
     placedLabel: '配置済み',
@@ -671,19 +680,19 @@ const UI = {
     dragTip: '스티커를 누르면 현재 페이지에 놓입니다. 책 위에서 드래그해 원하는 위치에 고정하세요.',
     upStk: '+ 스티커 업로드', moreStk: '이미지 URL 및 무료 소재 사이트', urlPh: '투명 스티커 URL 붙여넣기', addUrl: '추가',
     phoneOn: '폴더블 폰 달력', pDate: '날짜 (MM-DD)', pMark: '라벨',
-    textL: '표지 및 엔딩', cScript: '표지 영문', cName: '받는 사람', cVol: '권호', fBig: '마지막 인사', fTune: '오르골',
+    curPageL: '현재 페이지 문구', fTune: '오르골',
     photoL: '사진', upPhoto: '사진 바꾸기', upPhone: '폰 스크린샷', moreContent: '캐릭터 및 ?slots',
     upPres: '발표자', upWish: '소원 캐릭터', slotsOn: '?slots 필드 표시',
-    shot: '현재 페이지 PNG 저장', expJs: 'my-book.js 내보내기', share: '링크 복사', brief: 'AI 요청서 복사',
+    shot: '현재 페이지 PNG 저장', expJs: 'my-book.js 내보내기', share: '공유 링크 복사 (편집 포함)', brief: 'AI 요청서 복사',
     expJson: 'JSON 저장', impJson: 'JSON 불러오기',
-    books: [['anniversary', '기념일'], ['birthday', '생일']],
+    books: [['anniversary', '기념일'], ['birthday', '생일'], ['anniversary-en', 'English']],
     jumps: ['표지', '목차', '화면', '웃음', '사진', '발표', '소원', '선물', '뒷표지'],
     desks: [['', '테마 기본'], ['oak', '밝은 원목'], ['walnut', '진한 원목'], ['linen', '초록 체크'], ['aqua', '파랑 체크'], ['map', '커팅 매트'], ['snow', '연파랑 체크'], ['butter', '노랑 체크'], ['pine', '초록 매트']],
     falls: [['', '테마 기본'], ['none', '없음'], ['snow', '눈송이'], ['petal', '꽃잎'], ['leaf', '단풍잎'], ['bubble', '비눗방울'], ['star', '별']],
     wins: [['', '기본'], ['both', '두 사람'], ['wisher', '한 사람'], ['photo', '사진']],
-    tunes: [['', '템플릿 기본'], ['anniversary', '기념일 곡'], ['birthday', '생일 축하 곡'], ['none', '무음']],
-    tPlaced: '현재 페이지에 배치했습니다 (드래그해서 위치 고정)', tNeedOpen: '안쪽 페이지를 펼친 뒤 놓아주세요',
-    tMatched: '취향에 맞춰 적용했습니다', tCopied: '링크를 복사했습니다', tBrief: 'AI 요청서를 복사했습니다',
+    tunes: [['', '테마 기본'], ['christmas', '징글벨'], ['newyear', '새해 멜로디'], ['anniversary', '기념일 곡'], ['birthday', '생일 축하 곡'], ['none', '무음']],
+    tPlaced: '현재 페이지에 배치했습니다 (드래그 고정 · S/M/L 크기)', tNeedOpen: '안쪽 페이지를 펼친 뒤 놓아주세요',
+    tMatched: '취향에 맞춰 적용했습니다', tCopied: '편집 내용이 담긴 공유 링크를 복사했습니다', tCopiedWarn: '공유 링크 복사 완료 (로컬 업로드 사진은 오프라인 패키징 필요)', tBrief: 'AI 요청서를 복사했습니다',
     tJs: 'my-book.js 저장 완료', tJson: 'JSON 저장 완료', tImp: '설정을 불러왔습니다', tShot: 'PNG 저장 완료',
     tMinimal: '미니멀 모드로 전환했습니다',
     placedLabel: '이 페이지에 배치됨',
@@ -698,12 +707,11 @@ let lang = UI[qs.get('lang')] ? qs.get('lang') : ((navigator.language || 'zh').t
 let curSpread = qs.has('n') ? Math.max(0, Math.min(8, +qs.get('n') || 0)) : 1;
 let activeTab = 'mood';
 let stkSeq = 1;
-let buddyWear = '';
 
 const initMinimal = qs.has('minimal');
 const state = {
   density: initMinimal ? 'minimal' : 'festive',
-  book: qs.get('book') === 'birthday' ? 'birthday' : 'anniversary',
+  book: qs.get('book') || (lang === 'en' ? 'anniversary-en' : 'anniversary'),
   theme: qs.get('theme') || 'christmas',
   deskOverride: qs.get('desk') || '',
   fallOverride: qs.get('fall') || (initMinimal ? 'none' : ''),
@@ -714,16 +722,14 @@ const state = {
     mascot: !initMinimal,
     pageStickers: !initMinimal && qs.get('stickers') !== 'none',
   },
+  buddyWear: '',
   customStickers: [],
-  placedStickers: [], // { id, spread, x, z, src, scale }
+  placedStickers: [], // { id, spread, x, z, rot, src, scale }
   coverWindow: '',
-  coverScript: '',
-  coverName: '',
-  coverVol: '',
+  texts: {}, // 全书各页文字覆盖项（按当前页动态编辑）
   phoneEnabled: true,
   phoneDate: '',
   phoneMark: '',
-  finaleBig: '',
   finaleTune: '',
   slots: false,
   photoDataUrl: '',
@@ -825,19 +831,22 @@ function syncDecorLive() {
   if ($('cmMascotVal')) $('cmMascotVal').textContent = state.decor.mascot ? u.onTxt : u.offTxt;
 }
 
-// 在当前跨页找一个相对不挡字的空白角落放置贴纸，放完后用户在书页内直接拖动定位
+// 在当前跨页找一个相对不挡字的空白角落放置贴纸，带轻微手工倾角，放完后书页内直接拖动定位
 const SAFE_SPOTS = [[14.6, 2.2], [-14.2, 9.2], [14.5, 9.6], [-14.4, -2.0], [3.6, 9.6], [-3.8, 9.4]];
+const SIZES = [[0.72, 'S'], [1.0, 'M'], [1.32, 'L']];
 function placeStickerOnCurrentPage(src) {
   if (curSpread <= 0 || curSpread >= 8) {
     toast(UI[lang].tNeedOpen);
     curSpread = 1;
     sendFrame({ type: 'jump', n: 1 });
     updatePageLabel();
+    renderPageFields();
   }
   const onPage = state.placedStickers.filter((s) => s.spread === curSpread);
   const [bx, bz] = SAFE_SPOTS[onPage.length % SAFE_SPOTS.length];
   const jitter = ((onPage.length * 1.3) % 2 - 1) * 0.9;
-  const item = { id: 'stk_' + (stkSeq++) + '_' + Date.now().toString(36), spread: curSpread, x: +(bx + jitter).toFixed(2), z: +(bz + jitter * 0.6).toFixed(2), src, scale: 1 };
+  const rot = +(((onPage.length % 2 ? 1 : -1) * (0.06 + (onPage.length % 3) * 0.04)).toFixed(2));
+  const item = { id: 'stk_' + (stkSeq++) + '_' + Date.now().toString(36), spread: curSpread, x: +(bx + jitter).toFixed(2), z: +(bz + jitter * 0.6).toFixed(2), rot, src, scale: 1 };
   state.placedStickers.push(item);
   persistSession();
   sendFrame({ type: 'placeSticker', item });
@@ -845,18 +854,96 @@ function placeStickerOnCurrentPage(src) {
   toast(UI[lang].tPlaced);
 }
 
+function sizeLabelOf(sc) {
+  return sc < 0.85 ? 'S' : sc > 1.15 ? 'L' : 'M';
+}
 function renderPlacedList() {
   const el = $('placedList');
   const list = state.placedStickers.filter((s) => s.spread === curSpread);
   if (!list.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<span class="note" style="margin-right:2px">${UI[lang].placedLabel} (${list.length})</span>` +
-    list.map((s) => `<span class="placed-chip"><img src="${s.src}" alt=""><button type="button" data-rm="${s.id}" title="remove">×</button></span>`).join('');
+    list.map((s) => `<span class="placed-chip"><img src="${s.src}" alt=""><button type="button" class="sz" data-sz="${s.id}" title="size">${sizeLabelOf(s.scale || 1)}</button><button type="button" class="rm-chip" data-rm="${s.id}" title="remove">×</button></span>`).join('');
+  el.querySelectorAll('button[data-sz]').forEach((b) => b.onclick = () => {
+    const item = state.placedStickers.find((x) => x.id === b.dataset.sz);
+    if (!item) return;
+    const idx = SIZES.findIndex(([v]) => Math.abs((item.scale || 1) - v) < 0.12);
+    const next = SIZES[(idx + 1) % SIZES.length];
+    item.scale = next[0];
+    b.textContent = next[1];
+    persistSession();
+    sendFrame({ type: 'scaleSticker', id: item.id, scale: item.scale });
+  });
   el.querySelectorAll('button[data-rm]').forEach((b) => b.onclick = () => {
     const id = b.dataset.rm;
     state.placedStickers = state.placedStickers.filter((x) => x.id !== id);
     persistSession();
     sendFrame({ type: 'removeSticker', id });
     renderPlacedList();
+  });
+}
+
+// 当前页文案字段（按 curSpread 动态展示，只显示本页 2–4 个字段，不堆长表单）
+const PAGE_SCHEMA = {
+  0: [
+    ['coverScript', '封面英文', 'Cover Script', 'Happy Anniversary'],
+    ['coverName', '封面名字', 'Recipient Name', '给小满'],
+    ['coverVol', '封面卷号', 'Volume Line', 'VOL. 1 · 365 DAYS'],
+  ],
+  1: [
+    ['introTitle', '开场标题（可用换行）', 'Intro Title', '在一起\\n一年了。', true],
+    ['introLead', '开场两句话', 'Opening Lines', '去年平安夜，在便利店门口…', true],
+    ['introNote', '便利贴小字', 'Sticky Note', '慢慢翻\\n不着急'],
+  ],
+  2: [
+    ['screenBig', '左页大字', 'Headline', '异地那半年，\\n每晚聊到睡着。', true],
+    ['screenSmall', '左页小字', 'Subtitle', '有一回打错字…'],
+    ['screenBeat', '屏幕弹出的 4 字', 'Screen Beat (short)', '红鼠凉了'],
+    ['screenStamp', '红印章 4 字', 'Stamp (short)', '马上和好'],
+  ],
+  3: [
+    ['laughCta', '笑点引导语', 'Prompt', '按住，听那晚的笑声 →'],
+    ['laughSmall', '笑点说明', 'Note', '吵架时提一句老梗就笑场了。'],
+  ],
+  4: [
+    ['photoTitle', '合照标题', 'Photo Title', '第一张合照'],
+    ['photoSub', '合照副标题', 'Subtitle', '跨年那天晚上'],
+    ['photoCaption', '拍立得下方手写字', 'Caption', '出站口的雪，踩上去咯吱响。'],
+  ],
+  5: [
+    ['launchBig', '左页大数字', 'Hero Stat', 'DAY\\n365'],
+    ['launchSlidesText', '7 页幻灯片（每行：大字 | 小字）', '7 Slides (Title | Sub per line)', '大家好。 | 今天是一周年\\n只讲一件事。 | \\n在一起 365 天了 | 从热可可开始', true],
+  ],
+  6: [
+    ['wishBig', '许愿页标题', 'Wish Heading', '吹灭蜡烛吧'],
+    ['wishWished', '吹灭后浮出的愿望', 'Revealed Wish', '明年不用坐火车了，\\n住在一个城市。', true],
+  ],
+  7: [
+    ['finaleBig', '结尾大祝福', 'Finale Greeting', '一周年快乐，\\n小满。', true],
+    ['finaleSmall', '结尾小字', 'Finale Note', '今年冬天，红薯买两个。'],
+  ],
+  8: [
+    ['endBig', '封底内页大字', 'Inside Back', '未完待续。'],
+    ['backText', '封底落款', 'Back Cover', '阿树做给小满\\n在一起第 365 天', true],
+  ],
+};
+
+let txtTimer;
+function renderPageFields() {
+  const host = $('pageFields'); if (!host) return;
+  const u = UI[lang], en = lang === 'en';
+  if ($('curPageName')) $('curPageName').textContent = u.jumps[curSpread];
+  const fields = PAGE_SCHEMA[curSpread] || [];
+  host.innerHTML = fields.map(([key, zhL, enL, ph, multi]) => {
+    const val = (state.texts[key] || '').replace(/"/g, '&quot;');
+    const lbl = en ? enL : zhL;
+    return multi
+      ? `<div class="fld"><label>${lbl}</label><textarea class="ta" data-tk="${key}" placeholder="${ph}">${state.texts[key] || ''}</textarea></div>`
+      : `<div class="fld"><label>${lbl}</label><input class="inp" type="text" data-tk="${key}" value="${val}" placeholder="${ph}"></div>`;
+  }).join('');
+  host.querySelectorAll('[data-tk]').forEach((inp) => {
+    const sync = () => { state.texts[inp.dataset.tk] = inp.value; };
+    inp.addEventListener('change', () => { sync(); clearTimeout(txtTimer); applyPreview(); });
+    inp.addEventListener('input', () => { sync(); clearTimeout(txtTimer); txtTimer = setTimeout(applyPreview, 700); });
   });
 }
 
@@ -896,16 +983,17 @@ function renderUI() {
   $('langBtn').textContent = u.langShort;
   $('langMenu').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   $('u-back').title = u.back; $('u-back').href = 'start.html?lang=' + lang;
-  for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','textL','cScript','cName','cVol','fBig','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','brief','expJson','impJson','cmPoke','cmWearL','cmMascot','cmPanel']) {
+  for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','curPageL','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','brief','expJson','impJson','cmPoke','cmWearL','cmMascot','cmPanel']) {
     const el = $('u-' + k); if (el) el.textContent = u[k];
   }
   $('cmMascotVal').textContent = state.decor.mascot ? u.onTxt : u.offTxt;
-  $('cmWearRow').innerHTML = u.wears.map(([w, lb]) => `<button type="button" class="${buddyWear === w ? 'on' : ''}" data-w="${w}">${lb}</button>`).join('');
+  $('cmWearRow').innerHTML = u.wears.map(([w, lb]) => `<button type="button" class="${state.buddyWear === w ? 'on' : ''}" data-w="${w}">${lb}</button>`).join('');
   $('cmWearRow').querySelectorAll('button').forEach((b) => b.onclick = () => {
-    buddyWear = b.dataset.w;
+    state.buddyWear = b.dataset.w;
     if (!state.decor.mascot) { state.decor.mascot = true; $('swMascot').checked = true; syncDecorLive(); }
-    $('cmWearRow').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.w === buddyWear));
-    sendFrame({ type: 'buddyWear', wear: buddyWear });
+    else persistSession();
+    $('cmWearRow').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.w === state.buddyWear));
+    sendFrame({ type: 'buddyWear', wear: state.buddyWear });
   });
   $('likeInput').placeholder = u.likePh; $('matchLikeBtn').textContent = u.matchBtn;
   $('stkUrl').placeholder = u.urlPh; $('addUrlBtn').textContent = u.addUrl;
@@ -964,37 +1052,72 @@ function renderUI() {
     closeMenus();
     updatePageLabel();
     renderPlacedList();
+    renderPageFields();
     sendFrame({ type: 'jump', n: curSpread });
   });
   updatePageLabel();
   renderStickerGrid();
   renderPlacedList();
+  renderPageFields();
 }
 
+function parseSlidesText(raw) {
+  if (!raw || !raw.trim()) return undefined;
+  const rows = raw.trim().split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [a, b = ''] = l.split('|').map((s) => s.trim());
+    return [a, b];
+  });
+  return rows.length ? rows : undefined;
+}
+function cleanText(k) {
+  const v = (state.texts[k] || '').trim();
+  return v ? v.replace(/\\n/g, '\n') : undefined;
+}
 function collectPayload() {
   const winMap = { both: ['wisher', 'presenter'], wisher: ['wisher'], photo: 'photo' };
-  return {
+  const p = {
     theme: state.theme,
     deskOverride: state.deskOverride || undefined,
     fallOverride: state.fallOverride || undefined,
     stickerPack: state.decor.pageStickers ? state.stickerPack : 'none',
     decor: { ...state.decor },
+    buddyWear: state.buddyWear || undefined,
     customStickers: state.customStickers,
     placedStickers: state.placedStickers,
     coverWindow: winMap[state.coverWindow] || undefined,
-    coverScript: $('coverScript').value.trim() || undefined,
-    coverName: $('coverName').value.trim() || undefined,
-    coverVol: $('coverVol').value.trim() || undefined,
+    coverScript: cleanText('coverScript'),
+    coverName: cleanText('coverName'),
+    coverVol: cleanText('coverVol'),
+    introTitle: cleanText('introTitle'),
+    introLead: cleanText('introLead'),
+    introNote: cleanText('introNote'),
     phoneEnabled: state.phoneEnabled,
     phoneDate: $('phoneDate').value.trim() || undefined,
     phoneMark: $('phoneMark').value.trim() || undefined,
-    finaleBig: $('finaleBig').value.trim() ? $('finaleBig').value.trim().replace(/\\n/g, '\n') : undefined,
+    screenBig: cleanText('screenBig'),
+    screenSmall: cleanText('screenSmall'),
+    screenBeat: cleanText('screenBeat'),
+    screenStamp: cleanText('screenStamp'),
+    laughCta: cleanText('laughCta'),
+    laughSmall: cleanText('laughSmall'),
+    photoTitle: cleanText('photoTitle'),
+    photoSub: cleanText('photoSub'),
+    photoCaption: cleanText('photoCaption'),
+    launchBig: cleanText('launchBig'),
+    launchSlides: parseSlidesText(state.texts.launchSlidesText),
+    wishBig: cleanText('wishBig'),
+    wishWished: cleanText('wishWished'),
+    finaleBig: cleanText('finaleBig'),
+    finaleSmall: cleanText('finaleSmall'),
     finaleTune: state.finaleTune === 'none' ? null : (state.finaleTune || undefined),
+    endBig: cleanText('endBig'),
+    backText: cleanText('backText'),
     photoDataUrl: state.photoDataUrl || undefined,
     phoneDataUrl: state.phoneDataUrl || undefined,
     presenterDataUrl: state.presenterDataUrl || undefined,
     wisherDataUrl: state.wisherDataUrl || undefined,
   };
+  return p;
 }
 
 function applyPreview() {
@@ -1105,8 +1228,7 @@ $('tuneSel').onchange = (e) => { state.finaleTune = e.target.value; applyPreview
 $('phoneOn').onchange = () => { state.phoneEnabled = $('phoneOn').checked; $('phoneFields').style.display = state.phoneEnabled ? '' : 'none'; applyPreview(); };
 $('slotsOn').onchange = () => { state.slots = $('slotsOn').checked; applyPreview(); };
 
-let txtTimer;
-for (const id of ['phoneDate', 'phoneMark', 'coverScript', 'coverName', 'coverVol', 'finaleBig']) {
+for (const id of ['phoneDate', 'phoneMark']) {
   $(id).addEventListener('change', () => { clearTimeout(txtTimer); applyPreview(); });
   $(id).addEventListener('input', () => { clearTimeout(txtTimer); txtTimer = setTimeout(applyPreview, 650); });
 }
@@ -1139,7 +1261,7 @@ $('shotBtn').onclick = () => { closeMenus(); sendFrame({ type: 'shot' }); };
 addEventListener('message', (e) => {
   const d = e.data; if (!d || typeof d !== 'object') return;
   if (d.type === 'spread' && typeof d.n === 'number' && d.n !== curSpread) {
-    curSpread = d.n; updatePageLabel(); renderPlacedList();
+    curSpread = d.n; updatePageLabel(); renderPlacedList(); renderPageFields();
   }
   if (d.type === 'stickerMoved' && d.id) {
     const item = state.placedStickers.find((s) => s.id === d.id);
@@ -1152,18 +1274,33 @@ addEventListener('message', (e) => {
   }
 });
 
-// 导出菜单动作
+function encodeHashCfg(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// 导出菜单动作：URL Hash #c=... 直接把改过的文字、日期、主题、装扮、Clawd 配饰与内置贴纸坐标打进链接，无需打包也能直发
 $('shareBtn').onclick = async () => {
   closeMenus();
+  const full = collectPayload();
+  const hasLocalData = !!(full.photoDataUrl || full.phoneDataUrl || full.presenterDataUrl || full.wisherDataUrl || state.placedStickers.some((s) => /^data:/i.test(s.src)));
+  const shareObj = {};
+  for (const [k, v] of Object.entries(full)) {
+    if (v === undefined || /DataUrl$/.test(k) || k === 'customStickers') continue;
+    if (k === 'placedStickers') {
+      const clean = v.filter((s) => s.src && !/^data:/i.test(s.src));
+      if (clean.length) shareObj.placedStickers = clean;
+      continue;
+    }
+    shareObj[k] = v;
+  }
   const base = location.href.replace(/studio\.html.*$/, 'index.html');
   const p = new URLSearchParams({ book: state.book, theme: state.theme });
   if (state.deskOverride) p.set('desk', state.deskOverride);
   if (state.fallOverride) p.set('fall', state.fallOverride);
-  if (!state.decor.flags && !state.decor.props && !state.decor.mascot && !state.decor.pageStickers) p.set('minimal', '1');
-  else if (state.decor.pageStickers) p.set('stickers', state.stickerPack);
-  else p.set('stickers', 'none');
-  const url = base + '?' + p.toString();
-  try { await navigator.clipboard.writeText(url); toast(UI[lang].tCopied); } catch (e) { prompt('URL:', url); }
+  const url = base + '?' + p.toString() + '#c=' + encodeHashCfg(shareObj);
+  try { await navigator.clipboard.writeText(url); toast(hasLocalData ? UI[lang].tCopiedWarn : UI[lang].tCopied); } catch (e) { prompt('URL:', url); }
 };
 
 $('copyBriefBtn').onclick = async () => {
@@ -1198,18 +1335,38 @@ $('expJsBtn').onclick = () => {
 (p.deskOverride ? `book.deskOverride = ${JSON.stringify(p.deskOverride)};\n` : '') +
 (p.fallOverride ? `book.fallOverride = ${JSON.stringify(p.fallOverride)};\n` : '') +
 `book.decor = ${JSON.stringify(p.decor)};\n` +
+(p.buddyWear ? `book.buddyWear = ${JSON.stringify(p.buddyWear)};\n` : '') +
 `book.stickerPack = ${JSON.stringify(p.stickerPack)};\n` +
 (p.placedStickers.length ? `book.placedStickers = ${JSON.stringify(p.placedStickers, null, 2)};\n` : '') +
 (p.coverScript ? `book.cover.script = ${JSON.stringify(p.coverScript)};\n` : '') +
 (p.coverName ? `book.cover.name = ${JSON.stringify(p.coverName)};\n` : '') +
 (p.coverVol ? `book.cover.vol = ${JSON.stringify(p.coverVol)};\n` : '') +
 (p.coverWindow ? `book.cover.window = ${JSON.stringify(p.coverWindow)};\n` : '') +
+(p.introTitle ? `book.pages.intro.title = ${JSON.stringify(p.introTitle)};\n` : '') +
+(p.introLead ? `book.pages.intro.lead = ${JSON.stringify(p.introLead)};\n` : '') +
+(p.introNote ? `book.pages.intro.note = ${JSON.stringify(p.introNote)};\n` : '') +
 (p.phoneEnabled === false ? `book.pages.intro.phone = null;\n` : (
   (p.phoneDate ? `if (book.pages.intro.phone) book.pages.intro.phone.date = ${JSON.stringify(p.phoneDate)};\n` : '') +
   (p.phoneMark ? `if (book.pages.intro.phone) book.pages.intro.phone.mark = ${JSON.stringify(p.phoneMark)};\n` : '')
 )) +
+(p.screenBig ? `book.pages.screen.big = ${JSON.stringify(p.screenBig)};\n` : '') +
+(p.screenSmall ? `book.pages.screen.small = ${JSON.stringify(p.screenSmall)};\n` : '') +
+(p.screenBeat ? `book.pages.screen.beat = ${JSON.stringify(p.screenBeat)};\n` : '') +
+(p.screenStamp ? `book.pages.screen.stamp = ${JSON.stringify(p.screenStamp)};\n` : '') +
+(p.laughCta ? `book.pages.laugh.cta = ${JSON.stringify(p.laughCta)};\n` : '') +
+(p.laughSmall ? `book.pages.laugh.small = ${JSON.stringify(p.laughSmall)};\n` : '') +
+(p.photoTitle ? `book.pages.photo.title = ${JSON.stringify(p.photoTitle)};\n` : '') +
+(p.photoSub ? `book.pages.photo.sub = ${JSON.stringify(p.photoSub)};\n` : '') +
+(p.photoCaption ? `book.pages.photo.caption = ${JSON.stringify(p.photoCaption)};\n` : '') +
+(p.launchBig ? `book.pages.launch.big = ${JSON.stringify(p.launchBig)};\n` : '') +
+(p.launchSlides ? `book.pages.launch.slides = ${JSON.stringify(p.launchSlides)};\n` : '') +
+(p.wishBig ? `book.pages.wish.big = ${JSON.stringify(p.wishBig)};\n` : '') +
+(p.wishWished ? `book.pages.wish.wished = ${JSON.stringify(p.wishWished)};\n` : '') +
 (p.finaleBig ? `book.pages.finale.big = ${JSON.stringify(p.finaleBig)};\n` : '') +
+(p.finaleSmall ? `book.pages.finale.small = ${JSON.stringify(p.finaleSmall)};\n` : '') +
 (p.finaleTune !== undefined ? `book.pages.finale.tune = ${JSON.stringify(p.finaleTune)};\n` : '') +
+(p.endBig ? `book.pages.end.big = ${JSON.stringify(p.endBig)};\n` : '') +
+(p.backText ? `book.pages.back.text = ${JSON.stringify(p.backText)};\n` : '') +
 `export default book;\n`;
   downloadFile('my-book.js', src, 'application/javascript;charset=utf-8');
   toast(UI[lang].tJs);
@@ -1232,16 +1389,18 @@ $('impJsonFile').onchange = async (e) => {
     state.deskOverride = d.deskOverride || '';
     state.fallOverride = d.fallOverride || '';
     if (d.decor) state.decor = { flags: true, props: true, mascot: true, pageStickers: true, ...d.decor };
+    state.buddyWear = d.buddyWear || '';
     state.stickerPack = (d.stickerPack && PACKS[d.stickerPack]) ? d.stickerPack : state.stickerPack;
     state.customStickers = Array.isArray(d.customStickers) ? d.customStickers : [];
     state.placedStickers = Array.isArray(d.placedStickers) ? d.placedStickers : [];
     state.phoneEnabled = d.phoneEnabled !== false;
-    $('coverScript').value = d.coverScript || '';
-    $('coverName').value = d.coverName || '';
-    $('coverVol').value = d.coverVol || '';
+    state.texts = {};
+    for (const k of ['coverScript','coverName','coverVol','introTitle','introLead','introNote','screenBig','screenSmall','screenBeat','screenStamp','laughCta','laughSmall','photoTitle','photoSub','photoCaption','launchBig','wishBig','wishWished','finaleBig','finaleSmall','endBig','backText']) {
+      if (d[k]) state.texts[k] = d[k];
+    }
+    if (Array.isArray(d.launchSlides)) state.texts.launchSlidesText = d.launchSlides.map(([a, b]) => b ? `${a} | ${b}` : a).join('\n');
     $('phoneDate').value = d.phoneDate || '';
     $('phoneMark').value = d.phoneMark || '';
-    $('finaleBig').value = (d.finaleBig || '').replace(/\n/g, '\\n');
     state.finaleTune = d.finaleTune === null ? 'none' : (d.finaleTune || '');
     state.photoDataUrl = d.photoDataUrl || '';
     state.phoneDataUrl = d.phoneDataUrl || '';

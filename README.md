@@ -7,8 +7,17 @@
 一本能在电脑和手机浏览器里翻开的 3D 立体书贺卡。翻开每一页都有立起来的纸艺机关、折叠屏日历、光影变化，以及浏览器现场合成的音效和八音盒音乐。
 
 - **在线体验（看演示视频 + 直接翻书）**：<https://writeze.github.io/digital-greeting-card/start.html?lang=zh>
-- **实时预览工坊（在线换主题/节日贴纸包/上传自定义贴纸与照片/导出配置）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=zh>
-- **演示视频**：[模板与功能总览（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [纪念日完整样片（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
+- **实时定制工坊（零代码改全书文字、放贴纸拖动定位置、切极简/圣诞/新年、一键生成可直发分享链接）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=zh>
+- **快捷入口**：[极简纯净版](https://writeze.github.io/digital-greeting-card/?theme=winter&desk=oak&minimal=1) · [圣诞限定版](https://writeze.github.io/digital-greeting-card/?theme=christmas&stickers=christmas) · [新年限定版](https://writeze.github.io/digital-greeting-card/?theme=newyear&stickers=newyear) · [English Edition](https://writeze.github.io/digital-greeting-card/?lang=en)
+- **完整演示视频**：[模板与功能总览（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [纪念日完整样片（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
+
+<p align="center">
+  <img src="docs/demo-flip.gif" alt="3D 立体书翻页与机关演示" width="720" />
+</p>
+
+| 实时定制工坊与 Clawd 快捷菜单 | 极简纯净模式（`?minimal=1`） |
+|---|---|
+| ![定制工坊与 Clawd 菜单](docs/preview-studio.jpg) | ![极简纯净模式](docs/preview-minimal.jpg) |
 
 | 纪念日演示（圣诞主题） | 生日快乐演示（旅行主题） |
 |---|---|

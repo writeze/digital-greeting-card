@@ -64,6 +64,12 @@ export function buildTray(ctx) {
     const [b] = bodies.splice(idx, 1);
     root.remove(b.m); b.m.material?.map?.dispose?.(); b.m.material?.dispose?.();
   }
+  function scalePlaced(id, scale) {
+    const b = bodies.find((x) => x.placed && x.id === id);
+    if (!b) return;
+    const r = (scale || 1) * 1.72;
+    b.r = r * 0.9; b.size = r * 2.35;
+  }
   function setPageStickers(on) { showDefault = !!on; }
   // 笑出来的「哈」：一共 28 个，用完了从最早的开始换
   const HA = ['#ffdf5a', '#d8402e', '#ffffff', '#f2b8c6'];
@@ -155,7 +161,7 @@ export function buildTray(ctx) {
     bodies.forEach((b, i) => { if (b.spread < 0 || (b.builtIn && !showDefault)) { b.m.visible = false; return; } if (!b.live) { b.m.visible = false; return; } const L = place(b, i); b.m.visible = L.visible && spreadPhi(b.spread) > 0.06 * PI; });
   }
   return {
-    bodies, update, spawn, shake, unglue, addPlaced, removePlaced, setPageStickers,
+    bodies, update, spawn, shake, unglue, addPlaced, removePlaced, scalePlaced, setPageStickers,
     meshes: (n) => bodies.filter((b) => b.m.visible && b.spread === n).map((b) => b.m),
     has: (n) => bodies.some((b) => b.spread === n && b.live && (!b.builtIn || showDefault)),
     hit: (b, uv) => Math.hypot(uv.x - 0.5, uv.y - 0.5) < 0.46,
@@ -308,6 +314,43 @@ export const TUNES = {
       ['E5', 1], ['G5', 1], ['C6', 1], ['B5', 2], ['A5', 1], ['G5', 1], ['F5', 1], ['E5', 1], ['D5', 3], ['F5', 1], ['E5', 1], ['D5', 1], ['G5', 2], ['B4', 1], ['C5', 4]],
     chords: [[0, ['C3', 'G3', 'E4']], [3, ['C3', 'G3', 'E4']], [6, ['F3', 'C4', 'A4']], [9, ['C3', 'G3', 'E4']], [12, ['D3', 'A3', 'F4']], [15, ['F3', 'C4', 'A4']], [18, ['G3', 'D4', 'B4']], [21, ['C3', 'G3', 'E4']],
       [24, ['C3', 'G3', 'E4']], [27, ['E3', 'B3', 'G4']], [30, ['F3', 'C4', 'A4']], [33, ['G3', 'D4', 'B4']], [36, ['D3', 'A3', 'F4']], [39, ['G3', 'D4', 'B4']], [42, ['C3', 'G3', 'E4']]],
+  },
+  // 圣诞限定：《Jingle Bells》副歌（1857 年公有领域），G 大调八音盒
+  christmas: {
+    beat: 0.34,
+    melody: [
+      ['B4', 1], ['B4', 1], ['B4', 2], ['B4', 1], ['B4', 1], ['B4', 2],
+      ['B4', 1], ['D5', 1], ['G4', 1.5], ['A4', 0.5], ['B4', 4],
+      ['C5', 1], ['C5', 1], ['C5', 1.5], ['C5', 0.5], ['C5', 1], ['B4', 1], ['B4', 1], ['B4', 0.5], ['B4', 0.5],
+      ['B4', 1], ['A4', 1], ['A4', 1], ['B4', 1], ['A4', 2], ['D5', 2],
+      ['B4', 1], ['B4', 1], ['B4', 2], ['B4', 1], ['B4', 1], ['B4', 2],
+      ['B4', 1], ['D5', 1], ['G4', 1.5], ['A4', 0.5], ['B4', 4],
+      ['C5', 1], ['C5', 1], ['C5', 1.5], ['C5', 0.5], ['C5', 1], ['B4', 1], ['B4', 1], ['B4', 0.5], ['B4', 0.5],
+      ['D5', 1], ['D5', 1], ['C5', 1], ['A4', 1], ['G4', 4],
+    ],
+    chords: [
+      [0, ['G3', 'B3', 'D4']], [4, ['G3', 'B3', 'D4']], [8, ['G3', 'B3', 'D4']], [12, ['G3', 'B3', 'D4']],
+      [16, ['C3', 'E4', 'G4']], [20, ['G3', 'B3', 'D4']], [24, ['A3', 'C#4', 'E4']], [28, ['D3', 'F#4', 'A4']],
+      [32, ['G3', 'B3', 'D4']], [36, ['G3', 'B3', 'D4']], [40, ['G3', 'B3', 'D4']], [44, ['G3', 'B3', 'D4']],
+      [48, ['C3', 'E4', 'G4']], [52, ['G3', 'B3', 'D4']], [56, ['D3', 'F#4', 'A4']], [60, ['G3', 'B3', 'D4']],
+    ],
+  },
+  // 新年限定：本项目原创 C 大调五声欢快八音盒小曲
+  newyear: {
+    beat: 0.36,
+    melody: [
+      ['G5', 1], ['A5', 1], ['C6', 2], ['A5', 1], ['G5', 1], ['E5', 2],
+      ['D5', 1], ['E5', 1], ['G5', 1], ['A5', 1], ['G5', 4],
+      ['E5', 1], ['G5', 1], ['A5', 1], ['G5', 1], ['E5', 1], ['D5', 1], ['C5', 2],
+      ['D5', 1], ['E5', 1], ['G5', 1], ['E5', 1], ['D5', 4],
+      ['G5', 1], ['A5', 1], ['C6', 2], ['D6', 1], ['C6', 1], ['A5', 2],
+      ['G5', 1], ['A5', 1], ['G5', 1], ['E5', 1], ['C5', 4],
+    ],
+    chords: [
+      [0, ['C3', 'G3', 'E4']], [4, ['C3', 'G3', 'E4']], [8, ['G3', 'D4', 'B4']], [12, ['C3', 'G3', 'E4']],
+      [16, ['A2', 'E4', 'C5']], [20, ['F3', 'C4', 'A4']], [24, ['G3', 'D4', 'B4']], [28, ['G3', 'D4', 'B4']],
+      [32, ['C3', 'G3', 'E4']], [36, ['F3', 'C4', 'A4']], [40, ['G3', 'D4', 'B4']], [44, ['C3', 'G3', 'E4']],
+    ],
   },
 };
 export class Music {
