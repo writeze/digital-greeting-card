@@ -421,7 +421,9 @@ export class Music {
     for (const k of ['soft', 'full']) { const { buf, len } = renderSong(ctx, SONG[k]), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; s.loopStart = 0.5; s.loopEnd = 0.5 + len; g.gain.value = 0; s.connect(g); g.connect(this.out); s.start(t); this.g[k] = g; }
     this.apply(1.6);
   }
+  get playing() { return !!this.g && !this.muted && !this.off && !this.tune; } // 真的在出声：按钮条上的音符跟着晃
   apply(sec = 1.2) {
+    if (this.onChange) this.onChange();
     if (!this.g) return; const t = this.ctx.currentTime, to = (p, v) => p.setTargetAtTime(v, t, sec / 3);
     to(this.out.gain, this.muted || this.off || this.tune ? 0 : this.duckK); to(this.g.soft.gain, this.mode === 'soft' ? 0.36 : 0); to(this.g.full.gain, this.mode === 'full' ? 0.19 : 0);
   }
@@ -437,7 +439,7 @@ export class Music {
     let b = 0; for (const [k, d] of T.melody) { if (k) box(hz(k), t0 + b * beat, 0.3); b += d; }
     // 伴奏：每小节一个和弦，三个音一拍一个往上走
     T.chords.forEach(([at, notes]) => notes.forEach((k, j) => box(hz(k), t0 + (at + j) * beat, j ? 0.07 : 0.13, 1.1)));
-    this.tune = bus; this.apply(0.5); this.tuneEnd = setTimeout(() => this.stopTune(), (b * beat + 1.2) * 1000);
+    this.tune = bus; this.apply(0.5); if (this.onChange) this.onChange(); this.tuneEnd = setTimeout(() => this.stopTune(), (b * beat + 1.2) * 1000);
   }
   stopTune() { if (!this.tune) return; clearTimeout(this.tuneEnd); const g = this.tune; this.tune = null; g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15); setTimeout(() => g.disconnect(), 900); this.apply(2); }
 }

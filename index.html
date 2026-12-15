@@ -32,13 +32,15 @@ img { -webkit-user-drag: none; }
 #bar { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 3px; }
 #bar button { font: inherit; border: 0; background: none; color: var(--ink); height: 44px; min-width: 46px; padding: 0 12px; border-radius: 99px; font-size: 14px; cursor: pointer; display: grid; place-items: center; transition: background .2s, transform .2s cubic-bezier(.3,1.6,.5,1), opacity .2s; }
 #bar button.off { opacity: .35; }
-#bar svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#count { font: 500 13px/1 "SF Mono", ui-monospace, Menlo, monospace; padding: 0 6px; white-space: nowrap; min-width: 46px; text-align: center; overflow: hidden; line-height: 20px; }
+#bar svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+#count { font: 600 14px/1 "SF Mono", ui-monospace, Menlo, monospace; padding: 0 6px; white-space: nowrap; min-width: 46px; text-align: center; overflow: hidden; line-height: 20px; }
 #cn { display: inline-block; }
 .sep { width: 1px; height: 18px; margin: 0 4px; }
 /* 液态玻璃：按钮条、提示、麦克风按钮都是一层透明的玻璃，带折边高光，透出后面的桌面和书。
    每个跨页换一套：颜色、玻璃上的纹理、形状，按钮条里那个小图标也跟着换。Chrome 里边缘还会折射后面的画面，Safari 是通透的磨砂 */
-body { --g-tint: rgba(255,251,244,.34); --g-hint: rgba(255,251,244,.52); --g-ink: #3b2b1d; --g-shadow: 0 1px 0 rgba(255,255,255,.55); --g-svg: drop-shadow(0 1px 0 rgba(255,255,255,.55)); --g-edge: rgba(255,255,255,.62); --g-pat: none; --g-blur: 6px; --g-glow: rgba(255,255,255,0); --g-r: 99px; --g-hr: 99px; --g-line: rgba(59,43,29,.2); }
+body { --g-tint: rgba(255,251,244,.34); --g-hint: rgba(255,251,244,.52); --g-ink: #2a1c10; --g-shadow: 0 1px 0 rgba(255,255,255,.55); --g-svg: drop-shadow(0 1px 0 rgba(255,255,255,.55)); --g-edge: rgba(255,255,255,.62); --g-pat: none; --g-blur: 6px; --g-glow: rgba(255,255,255,0); --g-r: 99px; --g-hr: 99px; --g-line: rgba(59,43,29,.2); --g-veil: rgba(255,252,246,.07); }
+/* WebGL 玻璃是透明的，图标和字不要白色压印投影，干净的深色就好（各页自己设了投影的照旧） */
+:where(.wglass) body { --g-shadow: none; --g-svg: none; }
 #bar, #hint, #mic { background-color: var(--g-tint); background-image: var(--g-pat); backdrop-filter: blur(var(--g-blur)) saturate(1.8) brightness(1.06); -webkit-backdrop-filter: blur(var(--g-blur)) saturate(1.8) brightness(1.06);
   box-shadow: inset 1.5px 2px 1.5px rgba(255,255,255,.78), inset -1px -1.5px 2px rgba(255,255,255,.32), inset 0 -10px 18px rgba(255,255,255,.1), inset 0 0 18px var(--g-glow), 0 0 0 .5px var(--g-edge), 0 10px 28px rgba(90,56,24,.2);
   transition: background-color .5s, box-shadow .5s, color .4s, border-radius .5s, outline-color .5s; }
@@ -49,10 +51,13 @@ body { --g-tint: rgba(255,251,244,.34); --g-hint: rgba(255,251,244,.52); --g-ink
 /* 按下：整体放大一点点，还是胶囊形，和按钮条的外框同心；以前横着拉成椭圆，会顶到按钮条的边 */
 #bar button:hover { background: rgba(255,255,255,.16); } #bar button:active { transform: scale(1.05); background: rgba(255,255,255,.26); }
 .lens #bar { backdrop-filter: url(#lg) saturate(1.6) brightness(1.02); }
-/* 能用 WebGL 画玻璃时（src/glass.js 给 html 加 wglass），后面的模糊、折射、色散都在 3D 画布里画好了，这里不再做 backdrop-filter */
-.wglass #bar, .wglass #hint, .wglass #mic { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-/* 玻璃自己会折射、色散，CSS 的底色淡一点，让这些透出来（文字下面还是磨砂，照样看得清） */
-.wglass #bar { background-color: color-mix(in srgb, var(--g-tint) 70%, transparent); } .wglass #hint, .wglass #mic:not(.on) { background-color: color-mix(in srgb, var(--g-hint) 78%, transparent); }
+/* 能用 WebGL 画玻璃时（src/glass.js 给 html 加 wglass）：玻璃的形状、底色、高光、影子、折射都在 3D 画布里画，CSS 只留图标和文字。
+   玻璃的颜色读 --g-veil（很淡的一层，越淡越透）；按下时冒出来的液滴也是那边画的，所以按钮自己不再变色、不再放大，只把液滴底下的图标放大一点 */
+.wglass #bar, .wglass #hint, .wglass #mic { background-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.wglass #bar button:hover, .wglass #bar button:active { background: none; transform: none; }
+.wglass #bar button svg { transition: transform .45s cubic-bezier(.3,1.7,.45,1); }
+.wglass #bar button.glass-lit svg { transform: scale(1.22); }
+#mic.on { --g-veil: rgba(216,64,46,.5); }
 body[data-sp="screen"].lens #bar, body[data-sp="finale"].lens #bar { backdrop-filter: blur(var(--g-blur)) saturate(1.8) brightness(1.06); } /* 这两页按钮条是方角，折射图是按胶囊形状做的，不用 */
 #emb { display: inline-block; width: 15px; height: 15px; margin: 0 7px -2px 0; background: currentColor; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; filter: var(--g-svg); }
 body[data-sp="cover"] #emb { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5h10.5a2 2 0 0 1 2 2v15H8a2 2 0 0 1-2-2z'/%3E%3Cpath d='M6 18.5a2 2 0 0 1 2-2h10.5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5h10.5a2 2 0 0 1 2 2v15H8a2 2 0 0 1-2-2z'/%3E%3Cpath d='M6 18.5a2 2 0 0 1 2-2h10.5'/%3E%3C/svg%3E"); }
@@ -65,23 +70,23 @@ body[data-sp="wish"] #emb { -webkit-mask-image: url("data:image/svg+xml,%3Csvg x
 body[data-sp="finale"] #emb { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11h16v9.5H4zM3 7.5h18V11H3zM12 7.5v13M12 7.5C10 3.5 6.5 4.5 8 7.5M12 7.5c2-4 5.5-3 4 0'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11h16v9.5H4zM3 7.5h18V11H3zM12 7.5v13M12 7.5C10 3.5 6.5 4.5 8 7.5M12 7.5c2-4 5.5-3 4 0'/%3E%3C/svg%3E"); }
 body[data-sp="end"] #emb { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M12 20.5S4 15.5 4 9.6A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.2c0 5.9-8 10.9-8 10.9z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M12 20.5S4 15.5 4 9.6A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.2c0 5.9-8 10.9-8 10.9z'/%3E%3C/svg%3E"); }
 /* 屏幕里：深蓝的玻璃，带一点扫描线，像聊天窗口那样方一点 */
-body[data-sp="screen"] { --g-ink: #fff; --g-shadow: 0 1px 3px rgba(0,0,0,.4); --g-svg: drop-shadow(0 1px 2px rgba(0,0,0,.35)); --g-line: rgba(255,255,255,.35); --g-edge: rgba(255,255,255,.4); --g-tint: rgba(18,26,86,.56); --g-hint: rgba(18,26,86,.66); --g-pat: repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px); --g-r: 12px; --g-hr: 8px 8px 8px 2px; }
+body[data-sp="screen"] { --g-veil: rgba(18,26,86,.66); --g-ink: #fff; --g-shadow: 0 1px 3px rgba(0,0,0,.4); --g-svg: drop-shadow(0 1px 2px rgba(0,0,0,.35)); --g-line: rgba(255,255,255,.35); --g-edge: rgba(255,255,255,.4); --g-tint: rgba(18,26,86,.56); --g-hint: rgba(18,26,86,.66); --g-pat: repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px); --g-r: 12px; --g-hr: 8px 8px 8px 2px; }
 body[data-sp="screen"] #count { font-weight: 700; letter-spacing: .06em; }
 /* 笑点：黄色漫画纸，网点，黑色描边，提示是一个对话框 */
-body[data-sp="laugh"] { --g-tint: rgba(255,226,120,.5); --g-hint: rgba(255,236,160,.72); --g-ink: #2b2622; --g-shadow: none; --g-pat: radial-gradient(rgba(60,40,10,.16) 1px, transparent 1.5px) 0 0/6px 6px; --g-edge: rgba(43,38,34,.85); --g-hr: 16px 16px 16px 3px; --g-line: rgba(43,38,34,.25); }
+body[data-sp="laugh"] { --g-veil: rgba(255,226,120,.36); --g-tint: rgba(255,226,120,.5); --g-hint: rgba(255,236,160,.72); --g-ink: #2b2622; --g-shadow: none; --g-pat: radial-gradient(rgba(60,40,10,.16) 1px, transparent 1.5px) 0 0/6px 6px; --g-edge: rgba(43,38,34,.85); --g-hr: 16px 16px 16px 3px; --g-line: rgba(43,38,34,.25); }
 body[data-sp="laugh"] #bar svg, body[data-sp="laugh"] #emb { filter: none; }
 /* 合照：雪地，磨砂更重，白一点，有几颗亮点 */
-body[data-sp="photo"] { --g-tint: rgba(236,244,255,.46); --g-hint: rgba(236,244,255,.6); --g-ink: #1f3a52; --g-shadow: 0 1px 0 rgba(255,255,255,.6); --g-blur: 14px; --g-line: rgba(31,58,82,.2);
+body[data-sp="photo"] { --g-veil: rgba(236,244,255,.2); --g-tint: rgba(236,244,255,.46); --g-hint: rgba(236,244,255,.6); --g-ink: #1f3a52; --g-shadow: 0 1px 0 rgba(255,255,255,.6); --g-blur: 14px; --g-line: rgba(31,58,82,.2);
   --g-pat: radial-gradient(rgba(255,255,255,.85) .7px, transparent 1.2px) 3px 2px/13px 11px, radial-gradient(rgba(255,255,255,.6) .6px, transparent 1px) 0 0/9px 15px; }
 body[data-sp="photo"] #bar svg, body[data-sp="photo"] #emb { filter: none; }
 /* 发布会：最通透的那块玻璃，Chrome 里边缘折射最明显，按钮条也大一点 */
-body[data-sp="launch"] { --g-tint: rgba(255,255,255,.12); --g-hint: rgba(255,255,255,.3); --g-blur: 4px; --g-edge: rgba(255,255,255,.75); }
+body[data-sp="launch"] { --g-veil: rgba(255,255,255,.02); --g-tint: rgba(255,255,255,.12); --g-hint: rgba(255,255,255,.3); --g-blur: 4px; --g-edge: rgba(255,255,255,.75); }
 body[data-sp="launch"] #bar { transform: scale(1.05); }
 /* 许个愿：烛光，暖色，玻璃里面有一点光 */
 body[data-sp="wish"], body[data-sp="screen"] { --mute-on: #4a3828; --ink-on: #2e2116; }
-body[data-sp="wish"] { --g-ink: #fff; --g-shadow: 0 1px 3px rgba(0,0,0,.4); --g-svg: drop-shadow(0 1px 2px rgba(0,0,0,.35)); --g-line: rgba(255,255,255,.35); --g-edge: rgba(255,255,255,.4); --g-tint: rgba(150,68,16,.62); --g-hint: rgba(132,58,14,.7); --g-glow: rgba(255,186,96,.42); --g-edge: rgba(255,214,150,.55); }
+body[data-sp="wish"] { --g-veil: rgba(150,68,16,.5); --g-ink: #fff; --g-shadow: 0 1px 3px rgba(0,0,0,.4); --g-svg: drop-shadow(0 1px 2px rgba(0,0,0,.35)); --g-line: rgba(255,255,255,.35); --g-edge: rgba(255,255,255,.4); --g-tint: rgba(150,68,16,.62); --g-hint: rgba(132,58,14,.7); --g-glow: rgba(255,186,96,.42); --g-edge: rgba(255,214,150,.55); }
 /* 最后一页：邮票，米色纸，红色的字，边上一圈齿孔 */
-body[data-sp="finale"] { --g-tint: rgba(252,244,228,.56); --g-hint: rgba(252,244,228,.72); --g-ink: #b8301f; --g-shadow: none; --g-r: 14px; --g-hr: 10px; --g-line: rgba(184,48,31,.25); }
+body[data-sp="finale"] { --g-veil: rgba(252,244,228,.3); --g-tint: rgba(252,244,228,.56); --g-hint: rgba(252,244,228,.72); --g-ink: #b8301f; --g-shadow: none; --g-r: 14px; --g-hr: 10px; --g-line: rgba(184,48,31,.25); }
 body[data-sp="finale"] #bar, body[data-sp="finale"] #hint { outline: 1.5px dashed rgba(184,48,31,.42); outline-offset: -5px; }
 body[data-sp="finale"] #bar svg, body[data-sp="finale"] #emb { filter: none; }
 /* 换页的时候玻璃软软地弹一下，图标跳一下 */
@@ -118,11 +123,45 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
 #clawdMenu .cm-togs { display: flex; gap: 6px; margin-top: 8px; }
 #clawdMenu .cm-tog { flex: 1; border: 0; background: rgba(118,118,128,.11); color: #1d1d1f; font: 500 12px/1 inherit; padding: 7px 8px; border-radius: 10px; cursor: pointer; }
 #clawdMenu .cm-tog.on { background: rgba(0,113,227,.13); color: #0071e3; }
-#clawdMenu .cm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-#clawdMenu .cm-grid button { border: 0; background: rgba(118,118,128,.09); color: #1d1d1f; font: 500 11.5px/1 inherit; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
-#clawdMenu .cm-grid button:hover { background: rgba(118,118,128,.18); }
-#clawdMenu .cm-grid button.on { background: #1d1d1f; color: #fff; }
 #bar button[data-go="clawd"] svg { stroke: none; fill: currentColor; filter: none !important; } /* 像素小人不加白色投影：投影在腿下面像错开了一道 */
+/* 按钮自己表达开关：
+   · Clawd：菜单打开时（.sel）小人变成橙色、眯眼笑，玻璃液滴停在它下面（液滴的颜色读 --lens-tint）；
+   · 音乐：放着的时候（.live）音符跟着轻轻晃，关掉（.off）画上一道斜线；
+   · 声音：开着有两道声波，静音时声波收回去、换成一个叉。
+   关掉的音乐、声音不像翻到头的箭头那样淡到看不见，斜线和叉本身就说明了 */
+#bar button[data-go="clawd"] svg { transition: transform .45s cubic-bezier(.3,1.7,.45,1), color .35s, scale .45s cubic-bezier(.3,1.7,.45,1); }
+#bar button[data-go="clawd"] .joy { display: none; }
+#bar button[data-go="clawd"].sel { --lens-tint: rgba(255,247,238,.7); }
+#bar button[data-go="clawd"].sel svg { color: #c4572b; scale: 1.3; } /* 点亮：按钮条里凹进去一条浅奶油色的槽（Clawd 橙和木纹一样亮，放在木纹上看不清，所以槽是浅的、橙色深一点），图标换成 Clawd 在电脑前打字。用 scale 而不是 transform，跳的动画做完不会跳回原大小 */
+/* 点亮时的小动画：Clawd 坐在电脑前打字。手一上一下，最后一行代码一点点打出来，光标闪，隔一会儿眨一下眼，身子轻轻晃 */
+#bar button[data-go="clawd"] .pc { display: none; }
+#bar button[data-go="clawd"].sel .still { display: none; } #bar button[data-go="clawd"].sel .pc { display: inline; }
+#bar .pc .ink, #bar .pc .cur { fill: var(--g-ink); } #bar .pc .scr { fill: #fff3e4; } #bar .pc .ln { fill: #c4572b; }
+#bar .pc .cl, #bar .pc .arm, #bar .pc .l3, #bar .pc .ey { transform-box: fill-box; }
+#bar .pc .arm { animation: pc-type .34s steps(2, jump-none) infinite; } @keyframes pc-type { 50% { transform: translateY(-1.1px); } }
+#bar .pc .l3 { transform-origin: 0 50%; animation: pc-code 1.8s steps(5, jump-none) infinite; } @keyframes pc-code { 0% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
+#bar .pc .cur { animation: pc-blink .9s steps(1) infinite; } @keyframes pc-blink { 50% { opacity: 0; } }
+#bar .pc .ey { transform-origin: 50% 50%; animation: pc-eye 3.4s infinite; } @keyframes pc-eye { 0%, 90%, 100% { transform: none; } 94% { transform: scaleY(.15); } }
+#bar .pc .cl { animation: pc-bob 1.7s ease-in-out infinite; } @keyframes pc-bob { 50% { transform: translateY(-.5px); } }
+#bar button[data-go="clawd"].sel .eye { display: none; } #bar button[data-go="clawd"].sel .joy { display: inline; }
+#bar button[data-go="music"].off, #bar button[data-go="sound"].off { opacity: .62; }
+#bar .x { stroke-dasharray: 24; stroke-dashoffset: 24; opacity: 0; transition: stroke-dashoffset .35s cubic-bezier(.4,0,.2,1), opacity .1s .25s; } /* 收起时线头的圆帽会留一个点，所以同时隐藏 */
+#bar button.off .x { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .35s cubic-bezier(.4,0,.2,1), opacity 0s; }
+#bar .nt { transform-box: view-box; transform-origin: 12px 20px; }
+#bar button.live .nt { animation: sway 1.3s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-5deg) translateY(.3px); } to { transform: rotate(5deg) translateY(-.6px); } }
+#bar .w { transform-box: view-box; transform-origin: 13px 12px; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .25s; } #bar .w2 { transition-delay: .05s; }
+#bar button.off .w { transform: scale(.3); opacity: 0; }
+/* 按了以后：箭头往那边顶一下，回正转一圈，音乐、声音弹一下，Clawd 跳一下 */
+#bar button.kick svg { animation: kick-pop .5s cubic-bezier(.3,1.6,.5,1); }
+#bar button[data-go="next"].kick svg { animation-name: kick-r; } #bar button[data-go="prev"].kick svg { animation-name: kick-l; }
+#bar button[data-go="reset"].kick svg { animation: kick-spin .6s cubic-bezier(.5,0,.2,1); }
+#bar button[data-go="clawd"].kick svg { animation: kick-hop .55s cubic-bezier(.3,1.4,.5,1); }
+@keyframes kick-pop { 0% { transform: scale(.8); } 100% { transform: none; } }
+@keyframes kick-r { 0% { transform: translateX(0); } 35% { transform: translateX(4px); } 100% { transform: none; } }
+@keyframes kick-l { 0% { transform: translateX(0); } 35% { transform: translateX(-4px); } 100% { transform: none; } }
+@keyframes kick-spin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
+@keyframes kick-hop { 0% { transform: scale(1.15, .8); } 35% { transform: translateY(-5px) scale(.92, 1.1); } 70% { transform: translateY(0) scale(1.06, .94); } 100% { transform: none; } }
 /* 加载时：桌垫、彩旗、一本翻着的小书。只动 transform，主线程忙的时候动画也不停 */
 #loading { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--desk0); transition: opacity .3s ease, visibility .3s; pointer-events: none; }
 #loading.done { opacity: 0; visibility: hidden; }
@@ -157,7 +196,7 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
 .plain, .plain body { overflow: auto; height: auto; touch-action: auto; overscroll-behavior: auto; }
 .plain #gl, .plain #loading, .plain #foot, .plain #chap, .plain #brand { display: none; }
 .flat { max-width: 1100px; margin: 0 auto; padding: 28px 14px 60px; color: #3b2b1d; } .flat h1 { font-size: 24px; margin: 0 0 6px; } .flat p { font-size: 14px; line-height: 1.6; margin: 0 0 18px; color: #6f5b45; } .flat img { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 14px; }
-@media (prefers-reduced-motion: reduce) { #mic.wait, .swap #bar, .swap #emb { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #mic.wait, .swap #bar, .swap #emb, #bar button.live .nt, #bar button.kick svg, #bar .pc * { animation: none !important; } }
 #lightbox { --bg: 1; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: rgba(246,242,235, calc(.72 * var(--bg))); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
   opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility .35s; touch-action: none; }
@@ -199,9 +238,9 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
     <button data-go="next" aria-label="下一页"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <span class="sep"></span>
     <button data-go="reset" aria-label="回正"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
-    <button data-go="music" aria-label="音乐"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
-    <button data-go="sound" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg></button>
-    <button data-go="clawd" aria-label="Clawd 菜单"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="9" rx="1.2"/><rect x="3" y="8" width="3" height="4" rx=".8"/><rect x="18" y="8" width="3" height="4" rx=".8"/><rect x="7" y="14" width="1.8" height="5" rx=".6"/><rect x="9.73" y="14" width="1.8" height="5" rx=".6"/><rect x="12.47" y="14" width="1.8" height="5" rx=".6"/><rect x="15.2" y="14" width="1.8" height="5" rx=".6"/><rect x="9" y="8.2" width="1.8" height="2.4" fill="rgba(255,255,255,.88)"/><rect x="13.2" y="8.2" width="1.8" height="2.4" fill="rgba(255,255,255,.88)"/></svg></button>
+    <button data-go="music" aria-label="音乐"><svg viewBox="0 0 24 24"><g class="nt"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></g><path class="x" d="M3.5 3.5l17 17"/></svg></button>
+    <button data-go="sound" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6"/><path class="w w2" d="M19 6.5a7.6 7.6 0 0 1 0 11"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
+    <button data-go="clawd" aria-label="Clawd 菜单"><svg viewBox="0 0 24 24"><g class="still"><rect x="6" y="5" width="12" height="9" rx="1.2"/><rect x="3" y="8" width="3" height="4" rx=".8"/><rect x="18" y="8" width="3" height="4" rx=".8"/><rect x="7" y="14" width="1.8" height="5" rx=".6"/><rect x="9.73" y="14" width="1.8" height="5" rx=".6"/><rect x="12.47" y="14" width="1.8" height="5" rx=".6"/><rect x="15.2" y="14" width="1.8" height="5" rx=".6"/><g class="eye"><rect x="9" y="8.2" width="1.8" height="2.4" fill="rgba(255,255,255,.88)"/><rect x="13.2" y="8.2" width="1.8" height="2.4" fill="rgba(255,255,255,.88)"/></g><g class="joy" fill="rgba(255,255,255,.92)"><rect x="8.5" y="9.7" width="1" height="1"/><rect x="9.4" y="8.8" width="1" height="1"/><rect x="10.3" y="9.7" width="1" height="1"/><rect x="12.7" y="9.7" width="1" height="1"/><rect x="13.6" y="8.8" width="1" height="1"/><rect x="14.5" y="9.7" width="1" height="1"/></g></g><g class="pc"><rect class="ink" x="1.5" y="19.3" width="21" height="1.2" rx=".5"/><g class="cl"><rect x="2.4" y="8.6" width="9" height="6.6" rx="1"/><rect x=".9" y="10.8" width="1.8" height="2.6" rx=".6"/><rect class="arm" x="11.1" y="12.4" width="2.6" height="1.7" rx=".6"/><rect x="3.2" y="15" width="1.4" height="4.3" rx=".5"/><rect x="5.3" y="15" width="1.4" height="4.3" rx=".5"/><rect x="7.4" y="15" width="1.4" height="4.3" rx=".5"/><rect x="9.5" y="15" width="1.4" height="4.3" rx=".5"/><rect class="ey" x="6.6" y="10.3" width="1.3" height="2" fill="#fff"/><rect class="ey" x="9.2" y="10.3" width="1.3" height="2" fill="#fff"/></g><rect class="ink" x="13.4" y="7.2" width="9.4" height="9.8" rx=".9"/><rect class="scr" x="14.4" y="8.2" width="7.4" height="7.8" rx=".3"/><rect class="ln" x="15.3" y="9.5" width="3.6" height=".9"/><rect class="ln" x="15.3" y="11.3" width="5" height=".9"/><rect class="ln l3" x="15.3" y="13.1" width="2.8" height=".9"/><rect class="cur" x="18.6" y="13.1" width=".9" height=".9"/><rect class="ink" x="12.1" y="17.1" width="11.2" height="1.7" rx=".5"/></g></svg></button>
   </div>
 </div>
 <div id="clawdMenu" aria-hidden="true">
@@ -223,8 +262,6 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
     <button type="button" class="cm-tog on" id="cmMascot">显示桌宠</button>
     <button type="button" class="cm-tog" id="cmMinimal">极简桌面</button>
   </div>
-  <div class="cm-lbl">跳到这一页</div>
-  <div class="cm-grid" id="cmPages"></div>
 </div>
 <svg id="lgsvg" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 <div id="lightbox"><img alt="" draggable="false"><div style="text-align:center"><div id="lbTitle"></div><div id="lbMeta"></div></div><div id="lbClose">点一下收起来</div></div>

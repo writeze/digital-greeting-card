@@ -1245,7 +1245,7 @@ let moodN = 0;
 function onSpread(n) {
   const sp = C.SPREADS[n]; $('#no').textContent = sp.no; $('#title').textContent = sp.title; $('#hint').textContent = sp.hint;
   rollCount(n); $('#brand').style.visibility = n === 0 ? 'hidden' : ''; $('#mic').style.display = n === SP.wish ? '' : 'none';
-  document.querySelectorAll('#bar [data-go]').forEach((b) => b.classList.toggle('off', (b.dataset.go === 'prev' && n === 0) || (b.dataset.go === 'next' && n === N)));
+  document.querySelectorAll('#bar [data-go="prev"], #bar [data-go="next"]').forEach((b) => b.classList.toggle('off', (b.dataset.go === 'prev' && n === 0) || (b.dataset.go === 'next' && n === N))); // 只管翻到头的箭头；音乐、声音的开关不能被翻页清掉
   if (n !== SP.screen) { scr.mode = 'chat'; scr.t = 0; decals.stamp.target = 0; }
   if (n !== SP.wish) micOff();
   // 底部的玻璃控件每个跨页换一套（样式在 index.html 里按 data-sp 区分），换的时候弹一下
@@ -1258,7 +1258,6 @@ function onSpread(n) {
   if (n !== SP.laugh) lg.n = 0; if (n === SP.launch && kn.i) { kn.i = 0; kn.t = 1; keynoteDraw(); }
   buddyOnSpread(n); rotHint(); measureUI();
   pf.side = n >= pf.from ? -1 : 1; pf.auto = n > pf.from; pf.at = tNow; pf.from = n; // 往后翻先看左页，往回翻先看右页
-  document.querySelectorAll('#cmPages button').forEach((b) => b.classList.toggle('on', +b.dataset.n === n));
   if (parent !== window) try { parent.postMessage({ type: 'spread', n }, '*'); } catch (e) {}
 }
 const clawdMenu = $('#clawdMenu');
@@ -1267,13 +1266,23 @@ function toggleClawdMenu(force) {
   const open = force !== undefined ? force : !clawdMenu.classList.contains('open');
   clawdMenu.classList.toggle('open', open);
   clawdMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
+  const cb = $('#bar [data-go="clawd"]'); if (cb && cb.classList.contains('sel') !== open) { cb.classList.toggle('sel', open); cb.setAttribute('aria-expanded', open ? 'true' : 'false'); }
 }
+// 按钮条的反馈：按下去「嗒」一声很轻的玻璃声（安卓再短震一下）；开关的时候一高一低两个音，开是往上走，关是往下走
+function glassTick() { tone(2650, 0.05, 0.012); tone(3980, 0.035, 0.006); if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {} }
+function chime(up) { const [a, b] = up ? [784, 1175] : [1175, 784]; tone(a, 0.12, 0.022); setTimeout(() => tone(b, 0.16, 0.02), 70); }
+function kick(b) { b.classList.remove('kick'); void b.offsetWidth; b.classList.add('kick'); }
+$('#bar').addEventListener('animationend', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) b.classList.remove('kick'); });
+$('#bar').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-go]'); if (!b || (b.classList.contains('off') && (b.dataset.go === 'prev' || b.dataset.go === 'next'))) return; unlockAudio(); glassTick(); });
+function syncBar() { const m = $('#bar [data-go="music"]'); if (m) m.classList.toggle('live', music.playing); }
+music.onChange = syncBar;
 $('#bar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; unlockAudio(); lastInput = tNow;
   const g = b.dataset.go; if (g === 'next') stepPage(1); if (g === 'prev') stepPage(-1); if (g === 'reset') { cam.yaw = 0; cam.pitch = PITCH(); cam.zoom = 1; cam.px = cam.pz = 0; }
-  if (g === 'sound') { muted = !muted; sfx.setMuted(muted); music.setMuted(muted); b.classList.toggle('off', muted); }
-  if (g === 'music') b.classList.toggle('off', music.toggle());
-  if (g === 'clawd') { e.stopPropagation(); toggleClawdMenu(); }
+  if (g === 'sound') { if (!muted) chime(false); muted = !muted; sfx.setMuted(muted); music.setMuted(muted); b.classList.toggle('off', muted); if (!muted) chime(true); }
+  if (g === 'music') { const off = music.toggle(); b.classList.toggle('off', off); chime(!off); }
+  if (g === 'clawd') { e.stopPropagation(); toggleClawdMenu(); chime(clawdMenu?.classList.contains('open')); }
+  if (!(b.classList.contains('off') && (g === 'prev' || g === 'next'))) kick(b);
 });
 document.addEventListener('click', (e) => { if (clawdMenu?.classList.contains('open') && !e.target.closest('#clawdMenu, [data-go="clawd"]')) toggleClawdMenu(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleClawdMenu(false); });
@@ -1333,6 +1342,25 @@ function closeLightbox() { lbAt = -1; lb.classList.remove('open'); }
 // 每个跨页有它站的位置（世界坐标 x、z）。翻页时它跳过去；拎起来松手，按松手时的速度飞出去，落地会弹一下
 // Clawd 在每个跨页站的位置（世界坐标 x, z；书脊 x = 0，左页为负）。合照页站在照片左前方，不挡参数表
 const SPOTS = [[3.0, 12.2], [15.4, 5.6], [4.8, 9.4], [3.4, 9.8], [2.8, 24.0], [12.2, 7.2], [-4.6, 22.6], [16.0, 9.0], [-14.2, 9.6]];
+// SPOTS 是按宽屏摆的。屏幕窄一些（比如 4:3）时，书前面桌上的几个点会落到屏幕底边外、底栏后面，
+// 它说话的气泡就压在底栏上。这里按镜头停稳后的样子量一下：脚落到提示和按钮那一块里，就沿 z 往书那边挪；
+// 离屏幕左右边不到一个身位，就往中间挪。拎起来扔到的位置（bud.custom）不动，那是看的人自己放的
+const safeCam = new THREE.PerspectiveCamera(), safeV = new THREE.Vector3(), safeHome = { key: '', p: null };
+function homeOf(n) {
+  if (bud.custom[n]) return bud.custom[n];
+  const key = VW + 'x' + VH + ':' + n + ':' + cam.tx + ':' + cam.zoom + ':' + Math.round(ui.bot);
+  if (safeHome.key === key) return safeHome.p;
+  const p0 = PITCH(), d = fitDist() * cam.zoom, tgt = new THREE.Vector3(cam.tx + cam.px, 2.2, 1.2 + cam.pz);
+  safeCam.copy(camera); safeCam.setViewOffset(VW, VH, 0, -(ui.top - ui.bot) / 2, VW, VH);
+  safeCam.position.set(tgt.x, tgt.y + Math.sin(p0) * d, tgt.z + Math.cos(p0) * d); safeCam.lookAt(tgt); safeCam.updateMatrixWorld();
+  const at = (x, z) => { root.localToWorld(safeV.set(x, surfaceY(x, z), z)).project(safeCam); return [(safeV.x + 1) / 2 * VW, (1 - safeV.y) / 2 * VH]; };
+  const floorY = VH - ui.bot - 6, edge = Math.min(48, VW * 0.08);
+  let [x, z] = SPOTS[n];
+  if (at(x, z)[1] > floorY) { let lo = z - 24, hi = z; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (at(x, m)[1] > floorY) hi = m; else lo = m; } z = lo; }
+  const sx = at(x, z)[0];
+  if (sx < edge || sx > VW - edge) { const c = cam.tx; let lo = c, hi = x; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2, mx = at(m, z)[0]; if (mx < edge || mx > VW - edge) hi = m; else lo = m; } x = lo; }
+  safeHome.key = key; safeHome.p = [x, z]; return safeHome.p;
+}
 const GRAV = 70;
 const bud = { g: null, p: new THREE.Vector3(), v: new THREE.Vector3(), state: 'ground', pose: '', poseHold: 'c', poseUntil: 0, blinkAt: 2.5, blinkEnd: 0,
   sq: 0, sqv: 0, tilt: 0, tiltv: 0, sayAt: -9, sayUntil: -9, sayTex: {}, idx: {}, greeted: {}, hopAt: -1, arriving: false, danceUntil: 0, nextDance: 0,
@@ -1386,7 +1414,7 @@ function setBuddyWear(w) {
 }
 function wearUpdate(dt) {
   if (bud.wearPin) bud.wearOn = bud.wearPin === 'none' ? null : bud.wearPin;
-  else if (bud.state === 'ground' && !bud.dodge && !bud.task && tNow - bud.landT > 0.25 && Math.hypot(bud.p.x - (bud.custom[bud.spot] || SPOTS[bud.spot])[0], bud.p.z - (bud.custom[bud.spot] || SPOTS[bud.spot])[1]) < 1.5) bud.wearOn = WEAR[bud.spot];
+  else if (bud.state === 'ground' && !bud.dodge && !bud.task && tNow - bud.landT > 0.25 && Math.hypot(bud.p.x - homeOf(bud.spot)[0], bud.p.z - homeOf(bud.spot)[1]) < 1.5) bud.wearOn = WEAR[bud.spot];
   for (const k in bud.wear) {
     const o = bud.wear[k], to = bud.wearOn === k ? 1 : 0; if (!to && o.a < 0.01 && Math.abs(o.v) < 0.01) { o.a = 0; o.v = 0; o.g.visible = false; continue; }
     if (to && o.a === 0 && o.v === 0) sfx.flap({ size: 0.14, up: true });
@@ -1554,7 +1582,7 @@ function collideDesk(P, V) {
 }
 function buddyUpdate(dt) {
   if (!bud.g || !decorState.mascot) return;
-  const P = bud.p, V = bud.v, home = bud.custom[bud.spot] || SPOTS[bud.spot];
+  const P = bud.p, V = bud.v, home = homeOf(bud.spot);
   // 翻页的时候纸会扫过整个书面：Clawd 先跳到书前面的桌上让开，纸都落定了再跳回去
   const moving = pagesMoving(); if (moving) bud.sweepT = tNow;
   if (moving && !bud.dodge && bud.state !== 'held' && !intro.on && onBookArea(P)) {
@@ -1749,7 +1777,7 @@ function sim(dt) {
 let lastDraw = -1e9, busyT = 0;
 function busyNow() {
   const c = cam.cur;
-  return pagesMoving() || !!dragState || intro.on || desk.busy() || (bud.g && bud.state !== 'ground') || hoverEv !== null ||
+  return pagesMoving() || !!dragState || intro.on || desk.busy() || (bud.g && bud.state !== 'ground') || hoverEv !== null || (glass && glass.busy()) ||
     Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx) > 2e-3;
 }
 // 水珠透出来的画面：这一帧先把别的都画好，再把水珠那一块屏幕复制到一张贴图里，水珠按透镜的样子去取，
@@ -1879,20 +1907,15 @@ export const started = (async function start() {
   }
   if (clawdMenu) {
     const en = B.lang === 'en';
-    const pagesEl = $('#cmPages');
-    const shortNames = en ? ['Cover', 'TOC', 'Screen', 'Laugh', 'Photo', 'Keynote', 'Wish', 'Gift', 'Back'] : ['封面', '目录', '屏幕', '笑点', '合照', '发布会', '许愿', '礼物', '封底'];
     if (en) {
       $('#cmPoke').textContent = 'Demo page';
       $('#cmMascot').textContent = 'Mascot';
       $('#cmMinimal').textContent = 'Minimal desk';
-      const lbls = clawdMenu.querySelectorAll('.cm-lbl');
-      if (lbls[0]) lbls[0].textContent = 'Accessory';
-      if (lbls[1]) lbls[1].textContent = 'Jump to page';
+      const lbl = clawdMenu.querySelector('.cm-lbl');
+      if (lbl) lbl.textContent = 'Accessory';
       const wMap = { '': 'Auto', phones: 'Phones', beanie: 'Beanie', shades: 'Shades', party: 'Party', nightcap: 'Cap', none: 'None' };
       $('#cmWears').querySelectorAll('button').forEach((b) => { if (wMap[b.dataset.w]) b.textContent = wMap[b.dataset.w]; });
     }
-    pagesEl.innerHTML = shortNames.map((lb, i) => `<button type="button" data-n="${i}" class="${i === nTurned ? 'on' : ''}">${lb}</button>`).join('');
-    pagesEl.onclick = (e) => { const b = e.target.closest('button[data-n]'); if (!b) return; toggleClawdMenu(false); jumpTo(+b.dataset.n); };
     $('#cmPoke').onclick = () => { if (!decorState.mascot) applyDecor({ mascot: true }); toggleClawdMenu(false); buddyPoke(); };
     $('#cmWears').onclick = (e) => {
       const b = e.target.closest('button[data-w]'); if (!b) return;
@@ -1918,7 +1941,7 @@ export const started = (async function start() {
   await breathe();
   const n0 = parseInt(Q.get('n') || '0', 10); jumpTo(n0, true);
   if (Q.has('yaw')) cam.yaw = cam.cur.yaw = parseFloat(Q.get('yaw')); if (Q.has('pitch')) cam.pitch = cam.cur.pitch = parseFloat(Q.get('pitch'));
-  layout(); desk.settle(n0 === 0 ? -1 : n0 === N ? 1 : 0); desk.mood(n0, 1, true); moodN = n0; desk.light(hemi, sun); onSpread(nTurned); { const sp = SPOTS[nTurned]; bud.spot = nTurned; bud.hopAt = -1; bud.p.set(sp[0], surfaceY(sp[0], sp[1]), sp[1]); }
+  layout(); desk.settle(n0 === 0 ? -1 : n0 === N ? 1 : 0); desk.mood(n0, 1, true); moodN = n0; desk.light(hemi, sun); onSpread(nTurned); { const sp = homeOf(nTurned); bud.spot = nTurned; bud.hopAt = -1; bud.p.set(sp[0], surfaceY(sp[0], sp[1]), sp[1]); }
   cam.cur.tx = cam.tx = nTurned === 0 ? W / 2 : nTurned === N ? -W / 2 : 0; ui.shift = (ui.top - ui.bot) / 2; cam.cur.dist = fitDist();
   setProg(95, '准备翻开……');
   // 先只上传当前这一页（以及下一页）要用的图，其余的进书以后每帧上传一张，避免首次打开卡死
@@ -1935,7 +1958,7 @@ export const started = (async function start() {
   if (n0) { for (const p of pieces) if (p.spread === n0 && p.trig) p.u = 1; }
   if (n0 === 0 && !Q.has('bake') && !matchMedia('(prefers-reduced-motion: reduce)').matches) startIntro();
   bookUpdate(0); $('#loading').classList.add('done'); document.body.classList.add('ready');
-  window.__book = { startIntro, busyNow: () => { const c = cam.cur; return { pages: pagesMoving(), drag: !!dragState, intro: intro.on, bud: bud.state, hover: hoverEv !== null, cam: +(Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx)).toFixed(4), idle: +(tNow - lastInput).toFixed(1), busy: +(tNow - busyT).toFixed(1) }; }, THREE, renderer, scene, camera, desk, tray, liquid, music, tilt, kn, lg, laughNow, nextSlide, step: (sec) => { for (let t = 0; t < sec; t += 1 / 60) sim(1 / 60); renderer.shadowMap.needsUpdate = true; scene.updateMatrixWorld(); draw(); }, grab, SIG, amb: () => ambK, glass: () => glass, jumpTo, next, prev, leaves, pieces, cam, burst: () => burst(pieceById.gift, 70), pieceAction: (id) => pieceAction(pieceById[id]), flame, bud, buddyPoke, say, quality, setBlow: (v) => { blowHold = v; }, stuck, ribbon: () => ribbon, pick: (x, y) => Object.keys(pick({ clientX: x, clientY: y })), pf, ribbonTail: () => ribbon.pts.slice(RIB.NP).map((p) => { const v = root.localToWorld(p.clone()).project(camera); return [Math.round((v.x + 1) / 2 * VW), Math.round((1 - v.y) / 2 * VH)]; }), ready: true };
+  window.__book = { startIntro, busyNow: () => { const c = cam.cur; return { pages: pagesMoving(), drag: !!dragState, intro: intro.on, bud: bud.state, hover: hoverEv !== null, cam: +(Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx)).toFixed(4), idle: +(tNow - lastInput).toFixed(1), busy: +(tNow - busyT).toFixed(1) }; }, THREE, renderer, scene, camera, desk, tray, liquid, music, tilt, kn, lg, laughNow, nextSlide, step: (sec) => { for (let t = 0; t < sec; t += 1 / 60) sim(1 / 60); renderer.shadowMap.needsUpdate = true; scene.updateMatrixWorld(); draw(); }, grab, SIG, amb: () => ambK, glass: () => glass, jumpTo, next, prev, leaves, pieces, cam, burst: () => burst(pieceById.gift, 70), pieceAction: (id) => pieceAction(pieceById[id]), flame, bud, homeOf, buddyPoke, say, quality, setBlow: (v) => { blowHold = v; }, stuck, ribbon: () => ribbon, pick: (x, y) => Object.keys(pick({ clientX: x, clientY: y })), pf, ribbonTail: () => ribbon.pts.slice(RIB.NP).map((p) => { const v = root.localToWorld(p.clone()).project(camera); return [Math.round((v.x + 1) / 2 * VW), Math.round((1 - v.y) / 2 * VH)]; }), ready: true };
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   requestAnimationFrame((t) => { last = t; frame(t); });
   window.__book.ready = true; if (Q.has('bake')) bake();
