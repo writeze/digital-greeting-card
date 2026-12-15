@@ -7,7 +7,7 @@ const PI = Math.PI, HALF = PI / 2;
 let rs = 1; const rnd = (seed) => { if (seed !== undefined) rs = seed; rs = (rs * 16807) % 2147483647; return rs / 2147483647; };
 const pickOf = (a) => a[Math.floor(rnd() * a.length) % a.length];
 
-// 几套桌面。主题里写用哪一套（themes/index.js 的 desk），?desk=oak / walnut / linen / aqua / map / pine / snow / butter 可以临时换
+// 几套桌面。主题里写用哪一套（themes/index.js 的 desk），?desk=oak / walnut / linen / aqua / map / pine / snow / butter / lace（纹饰桌布）/ memory（回忆桌面）可以临时换
 export const DESKS = {
   snow: { kind: 'gingham', a: '#e9f0f4', b: '#d3e1ea', c: '#b5cddc', far: '#b9cedb', ink: '#26313a', mute: '#4d5f6d', red: '#c7331f', shadow: '#2c4560' },
   pine: { kind: 'mat', a: '#54836f', line: 'rgba(238,248,232,0.34)', fine: 'rgba(238,248,232,0.13)', far: '#48735f', ink: '#fdf8ea', mute: '#eaf3ea', red: '#ffd58a', shadow: '#12291f' },
@@ -18,6 +18,9 @@ export const DESKS = {
   map: { kind: 'mat', a: '#3d5f7a', line: 'rgba(238,244,248,0.34)', fine: 'rgba(238,244,248,0.13)', far: '#36566f', ink: '#fdf8ea', mute: '#e4edf3', red: '#ffd58a', shadow: '#10202c' },
   butter: { kind: 'gingham', a: '#fdf6e2', b: '#f8e8bd', c: '#f0d58f', far: '#f0dca8', ink: '#2f281c', mute: '#6b5c3c', red: '#c7331f', shadow: '#6a4a1e' },
 };
+// 定样：木桌上铺一块纹饰桌布（花边、刺绣边框、菱格里印主题图案）；木桌上散着拍立得、车票、便签（照片和字从内容里取）
+DESKS.lace = { ...DESKS.oak, cloth: true };
+DESKS.memory = { ...DESKS.oak, memory: true };
 // 每个跨页一套景：桌面的色调（乘在木纹上，按 sRGB 算）、天光和主光的颜色与强弱、彩旗的花色。
 // 翻页时用一秒左右慢慢变过去，彩旗从一头到另一头挨个翻面，露出下一页的花色
 const MOODS = [
@@ -121,6 +124,91 @@ function snowflakeArt(seed) {
   return c;
 }
 
+// 纹饰桌布：w × h 厘米，每厘米 24 像素。外圈是镂空花边（扇形边 + 一排小孔），往里一道刺绣边框，中间菱格，格子中间印主题图案。
+// 叠过的折痕横竖各一道。图案颜色跟主题走（TH.motif / motifColor）
+function clothArt(wcm, hcm) {
+  const k = 24, w = Math.round(wcm * k), h = Math.round(hcm * k), c = cv(w, h), g = c.getContext('2d');
+  const ink = TH.motifColor || '#2f6b4f', base = '#f8f2e4', r = 0.9 * k, e = r * 1.15; // 扇形半径、扇形圆心离边的距离
+  // 底布 + 扇形边
+  g.fillStyle = base; g.fillRect(e, e, w - 2 * e, h - 2 * e);
+  const nx = Math.round((w - 2 * e) / (2 * r)), ny = Math.round((h - 2 * e) / (2 * r)), sx = (w - 2 * e) / nx, sy = (h - 2 * e) / ny;
+  for (let i = 0; i <= nx; i++) for (const y of [e, h - e]) { g.beginPath(); g.arc(e + i * sx, y, r, 0, 7); g.fill(); }
+  for (let j = 0; j <= ny; j++) for (const x of [e, w - e]) { g.beginPath(); g.arc(x, e + j * sy, r, 0, 7); g.fill(); }
+  // 织纹
+  for (let i = 0; i < Math.max(w, h); i += 3) { g.fillStyle = i % 6 ? 'rgba(255,255,255,0.18)' : 'rgba(90,70,40,0.035)'; g.fillRect(i, 0, 1, h); g.fillRect(0, i, w, 1); }
+  // 花边：一排镂空小孔、一圈细刺绣线
+  g.save(); g.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, rr) => { g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); };
+  for (let i = 0; i <= nx; i++) for (const y of [e, h - e]) hole(e + i * sx, y, r * 0.3);
+  for (let j = 0; j <= ny; j++) for (const x of [e, w - e]) hole(x, e + j * sy, r * 0.3);
+  for (let i = 0; i < nx; i++) for (const y of [e + r * 0.15, h - e - r * 0.15]) { g.beginPath(); g.ellipse(e + (i + 0.5) * sx, y, r * 0.42, r * 0.17, 0, 0, 7); g.fill(); }
+  for (let j = 0; j < ny; j++) for (const x of [e + r * 0.15, w - e - r * 0.15]) { g.beginPath(); g.ellipse(x, e + (j + 0.5) * sy, r * 0.17, r * 0.42, 0, 0, 7); g.fill(); }
+  g.restore();
+  const stitch = (x0, y0, x1, y1, lw = 0.09 * k, a = 0.75) => { g.save(); g.strokeStyle = ink; g.globalAlpha = a; g.lineWidth = lw; g.setLineDash([0.32 * k, 0.2 * k]); g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore(); };
+  const box = (m, lw, a) => { stitch(m, m, w - m, m, lw, a); stitch(w - m, m, w - m, h - m, lw, a); stitch(w - m, h - m, m, h - m, lw, a); stitch(m, h - m, m, m, lw, a); };
+  box(e + r * 0.9, 0.06 * k, 0.5);
+  // 刺绣边框：两道线，中间一圈小图案
+  const b0 = 3.4 * k, b1 = 6.2 * k; box(b0, 0.1 * k, 0.8); box(b1, 0.1 * k, 0.8);
+  const motif = (x, y, size, rot = 0, a = 1) => { const parts = motifParts(TH.motif || 'holly', size, ink); g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = a; for (const [q, col] of parts) { g.fillStyle = col; g.fill(q); } g.restore(); };
+  const mid = (b0 + b1) / 2, step = 4.2 * k;
+  for (let x = b1 + step / 2; x < w - b1; x += step) { motif(x, mid, 2.1 * k, 0, 0.85); motif(x, h - mid, 2.1 * k, PI, 0.85); }
+  for (let y = b1 + step / 2; y < h - b1; y += step) { motif(mid, y, 2.1 * k, -HALF, 0.85); motif(w - mid, y, 2.1 * k, HALF, 0.85); }
+  for (const [x, y] of [[mid, mid], [w - mid, mid], [mid, h - mid], [w - mid, h - mid]]) { g.save(); g.fillStyle = ink; g.globalAlpha = 0.8; g.translate(x, y); g.rotate(PI / 4); g.fillRect(-0.5 * k, -0.5 * k, k, k); g.restore(); }
+  // 中间：菱格（刺绣虚线），格子中间印图案，交点一朵四点小花
+  g.save(); g.beginPath(); g.rect(b1 + 0.3 * k, b1 + 0.3 * k, w - 2 * b1 - 0.6 * k, h - 2 * b1 - 0.6 * k); g.clip();
+  const L = 8 * k, cx = w / 2, cy = h / 2, n = Math.ceil(Math.max(w, h) / L) + 2;
+  for (let i = -n; i <= n; i++) { stitch(cx + i * L - h, cy - h, cx + i * L + h, cy + h, 0.07 * k, 0.3); stitch(cx + i * L + h, cy - h, cx + i * L - h, cy + h, 0.07 * k, 0.3); }
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const x = cx + (i + j) * L / 2, y = cy + (j - i) * L / 2; if (x < 0 || x > w || y < 0 || y > h) continue;
+    g.fillStyle = ink; g.globalAlpha = 0.4; for (let q = 0; q < 4; q++) { const a = q * HALF; g.beginPath(); g.arc(x + Math.cos(a) * 0.28 * k, y + Math.sin(a) * 0.28 * k, 0.16 * k, 0, 7); g.fill(); }
+    motif(x + L / 2, y, 2.6 * k, ((i + j) % 2) * 0.35 - 0.17, 0.34);
+  }
+  g.restore();
+  // 叠过的折痕
+  for (const [x0, y0, x1, y1] of [[w / 2, 0, w / 2, h], [0, h / 2, w, h / 2], [w / 4, 0, w / 4, h], [w * 3 / 4, 0, w * 3 / 4, h]]) {
+    const lin = g.createLinearGradient(x0 - (y1 - y0 ? 6 : 0), y0 - (x1 - x0 ? 6 : 0), x0 + (y1 - y0 ? 6 : 0), y0 + (x1 - x0 ? 6 : 0));
+    lin.addColorStop(0, 'rgba(120,100,70,0)'); lin.addColorStop(0.45, 'rgba(120,100,70,0.07)'); lin.addColorStop(0.55, 'rgba(255,255,255,0.22)'); lin.addColorStop(1, 'rgba(255,255,255,0)');
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = lin; y1 - y0 ? g.fillRect(x0 - 6, 0, 12, h) : g.fillRect(0, y0 - 6, w, 12); g.restore();
+  }
+  g.save(); g.globalCompositeOperation = 'source-atop'; speckle(g, w, h, w * h / 220, 0.08, 13); g.restore();
+  return c;
+}
+// 回忆：拍立得（照片 + 手写一行）、车票、便签。每厘米 40 像素
+const HAND = '"Hand", "Kaiti SC", "STKaiti", "KaiTi", serif';
+function fitText(g, text, maxW, px, font) { let s = px; do { g.font = `${s}px ${font}`; s -= 1; } while (g.measureText(text).width > maxW && s > 8); }
+function polaroidArt(img, crop, text) {
+  const k = 40, W = 8.8, H = 10.6, c = cv(W * k, H * k), g = c.getContext('2d');
+  g.fillStyle = '#fdfbf5'; g.fillRect(0, 0, W * k, H * k); speckle(g, W * k, H * k, 500, 0.06, 21);
+  const P = 0.6 * k, S = 7.6 * k; g.fillStyle = '#2b2622'; g.fillRect(P, P, S, S);
+  if (img) { let [sx, sy, sw, sh] = crop || [0, 0, img.width, img.height]; const m = Math.min(sw, sh); sx += (sw - m) / 2; sy += (sh - m) / 2; g.drawImage(img, sx, sy, m, m, P, P, S, S); }
+  const gl = g.createLinearGradient(P, P, P + S, P + S); gl.addColorStop(0, 'rgba(255,255,255,0.12)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(P, P, S, S);
+  if (text) { g.fillStyle = '#3a3530'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, text, S, 0.62 * k, HAND); g.fillText(text, W * k / 2, P + S + 1.25 * k); }
+  return [c, W, H];
+}
+function ticketArt([big, small], color) {
+  const k = 40, W = 9.4, H = 4.2, c = cv(W * k, H * k), g = c.getContext('2d'), stub = 2.4 * k;
+  g.fillStyle = color; g.beginPath(); g.roundRect ? g.roundRect(0, 0, W * k, H * k, 0.25 * k) : g.rect(0, 0, W * k, H * k); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.22)'; for (let x = -H * k; x < W * k; x += 0.5 * k) { g.fillRect(x, 0, 0.08 * k, H * k); }
+  g.globalCompositeOperation = 'destination-out'; for (let y = 0.3 * k; y < H * k; y += 0.42 * k) { g.beginPath(); g.arc(W * k - stub, y, 0.09 * k, 0, 7); g.fill(); }
+  for (const y of [0, H * k]) { g.beginPath(); g.arc(W * k - stub, y, 0.32 * k, 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#fffaf0'; g.fillRect(0.45 * k, 0.45 * k, W * k - stub - 0.9 * k, 0.12 * k);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fffaf0';
+  fitText(g, big || '', W * k - stub - 1 * k, 0.78 * k, '"Songti SC", "STSong", serif'); g.font = g.font.replace(/^/, '700 '); g.fillText(big || '', 0.5 * k, 2.05 * k);
+  fitText(g, small || '', W * k - stub - 1 * k, 0.5 * k, '"PingFang SC", sans-serif'); g.globalAlpha = 0.85; g.fillText(small || '', 0.5 * k, 3.15 * k); g.globalAlpha = 1;
+  g.save(); g.translate(W * k - stub / 2, H * k / 2); g.rotate(-HALF); g.textAlign = 'center'; g.font = `600 ${0.42 * k}px "PingFang SC", sans-serif`; g.globalAlpha = 0.9; g.fillText('ADMIT ONE', 0, 0.15 * k); g.restore();
+  speckle(g, W * k, H * k, 300, 0.12, 23); return [c, W, H];
+}
+function noteArt(text) {
+  const k = 40, W = 9, H = 6.2, c = cv(W * k, H * k), g = c.getContext('2d');
+  g.fillStyle = '#fff4b8'; g.fillRect(0, 0, W * k, H * k); g.fillStyle = 'rgba(160,120,30,0.12)'; g.fillRect(0, 0, W * k, 0.9 * k);
+  g.strokeStyle = 'rgba(120,150,200,0.35)'; g.lineWidth = 1.5; for (let y = 2.2 * k; y < H * k - 0.4 * k; y += 1.1 * k) { g.beginPath(); g.moveTo(0.5 * k, y); g.lineTo(W * k - 0.5 * k, y); g.stroke(); }
+  g.fillStyle = '#2f3a5a'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const words = [...(text || '')], lines = [''], max = W * k - 1.2 * k; g.font = `${0.66 * k}px ${HAND}`;
+  for (const ch of words) { if (g.measureText(lines[lines.length - 1] + ch).width > max) lines.push(''); lines[lines.length - 1] += ch; }
+  lines.slice(0, 4).forEach((l, i) => g.fillText(l, 0.6 * k, 2.05 * k + i * 1.1 * k));
+  speckle(g, W * k, H * k, 300, 0.07, 25); return [c, W, H];
+}
+
 export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, renderer, showFlags = true, showProps = true }) {
   const P = DESKS[name] || DESKS.oak, root = new THREE.Group(); scene.add(root);
   const flagsGroup = new THREE.Group(); flagsGroup.visible = showFlags; root.add(flagsGroup);
@@ -140,6 +228,21 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat dr = length(vDesk - vec2(0., 2.)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uFar, smoothstep(34., 105., dr));');
   };
   const ground = add(new THREE.PlaneGeometry(SIZE, SIZE), gm, root, false); ground.rotation.x = -HALF; ground.rotation.z = P.kind === 'gingham' ? 0.1 : 0.06; ground.position.y = -0.005;
+  const flat = (o) => lam({ ...o, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); // 平铺在桌上的布、照片：往前挪一点，不和桌面打架
+  if (P.cloth) { const CW = 72, CH = 52, m = add(new THREE.PlaneGeometry(CW, CH).rotateX(-HALF), flat({ map: tex(clothArt(CW, CH), false), alphaTest: 0.5 }), root, false); m.position.set(0, 0.006, 1.2); m.rotation.y = 0.035; m.material.map.anisotropy = 16; }
+  const memGroup = new THREE.Group(); root.add(memGroup);
+  // 回忆：items 是 [{ img, crop, text } | { ticket: [大字, 小字] } | { note: '…' }]，按顺序放到书周围这几处，压一点在书底下
+  function setMemories(items) {
+    memGroup.clear();
+    // 只放书的左右两边：书前面离镜头近、照片显得太大，还压在底栏上；书后面被彩旗挡着
+    const spots = [[-26.6, -9.4, 0.22], [28.2, -9.8, -0.2], [-31.8, 3.2, -0.14], [31.6, 3.6, -1.32], [-23, 11.6, 0.1], [24.6, 12.4, -0.32]];
+    const tcol = [TH.motifColor || '#2f6b4f', '#c0533a', '#3d5f7a'];
+    items.slice(0, spots.length).forEach((it, i) => {
+      const [art, w, h] = it.ticket ? ticketArt(it.ticket, tcol[i % tcol.length]) : it.note ? noteArt(it.note) : polaroidArt(it.img, it.crop, it.text);
+      const mat = flat({ map: tex(art, false), alphaTest: 0.5 }); mat.polygonOffsetUnits = -3 - i;
+      const m = add(new THREE.PlaneGeometry(w, h).rotateX(-HALF), mat, memGroup, false); const [x, z, ry] = spots[i]; m.position.set(x, 0.008 + i * 0.001, z); m.rotation.y = ry;
+    });
+  }
 
   // ---- 彩旗：一根线沿着桌子上边弯过去，三角旗朝着看书的人
   let flagMat = null; const flags = [], ropeZ = (x) => { const seg = 21, u = (((x + 10.5) % seg) + seg) % seg / seg; return -D / 2 - 7.8 + 3.4 * (1 - (2 * u - 1) ** 2) - Math.abs(x) * 0.03; };
@@ -317,5 +420,5 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   // 界面颜色跟着桌面走
   const st = document.documentElement.style; st.setProperty('--desk', P.far); st.setProperty('--ink-on', P.ink); st.setProperty('--mute-on', P.mute); st.setProperty('--red-on', P.red);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', P.far);
-  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, propsVisible: () => propsGroup.visible, uni: U }; // uni：主循环判断「画面变没变」时要看桌面着色器的两个颜色
+  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, setMemories, propsVisible: () => propsGroup.visible, uni: U }; // uni：主循环判断「画面变没变」时要看桌面着色器的两个颜色
 }

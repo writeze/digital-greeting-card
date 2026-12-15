@@ -107,10 +107,11 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
   background: rgba(255,255,255,.82); color: #1d1d1f;
   backdrop-filter: blur(26px) saturate(185%); -webkit-backdrop-filter: blur(26px) saturate(185%);
   box-shadow: 0.3px 0.5px 1px hsl(220 10% 18% / .14), 1.8px 6px 12px hsl(220 10% 18% / .12), 3.6px 12px 24px hsl(220 10% 18% / .12), 7.2px 24px 48px hsl(220 10% 18% / .12);
-  z-index: 25; transition: opacity .18s ease, transform .2s cubic-bezier(.2,.85,.3,1);
+  z-index: 25; transition: opacity .5s ease, transform .55s cubic-bezier(.3,0,.2,1); /* 收起：慢慢淡掉 */
   font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
 }
-#clawdMenu.open { opacity: 1; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
+#clawdMenu.open { opacity: 1; pointer-events: auto; transform: translate(-50%, 0) scale(1); transition: opacity .18s ease, transform .2s cubic-bezier(.2,.85,.3,1); }
+body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 书还没装订好：按钮条和菜单都不接点击 */
 #clawdMenu .cm-hd { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 8px; border-bottom: 0.5px solid rgba(60,60,67,.12); margin-bottom: 8px; }
 #clawdMenu .cm-title { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; }
 #clawdMenu .cm-act { border: 0; background: #0071e3; color: #fff; font: 500 12px/1 inherit; padding: 6px 10px; border-radius: 999px; cursor: pointer; }

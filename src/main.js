@@ -1256,17 +1256,28 @@ function onSpread(n) {
   music.set(n === SP.launch || n === SP.finale ? 'full' : 'soft'); music.duck(1);
   if (!Q.has('onescene')) desk.mood(n, n >= moodN ? 1 : -1); moodN = n; // 每页换一套景：桌面色调、光、彩旗
   if (n !== SP.laugh) lg.n = 0; if (n === SP.launch && kn.i) { kn.i = 0; kn.t = 1; keynoteDraw(); }
-  buddyOnSpread(n); rotHint(); measureUI();
+  buddyOnSpread(n); pageMem?.apply(n); rotHint(); measureUI();
   pf.side = n >= pf.from ? -1 : 1; pf.auto = n > pf.from; pf.at = tNow; pf.from = n; // 往后翻先看左页，往回翻先看右页
   if (parent !== window) try { parent.postMessage({ type: 'spread', n }, '*'); } catch (e) {}
 }
 const clawdMenu = $('#clawdMenu');
+let pageMem = null; // 菜单里的选择按页记，见下面绑定菜单的地方
+// 菜单打开后约 3 秒自己淡出：点里面的东西重新计时，鼠标停在菜单上不收
+let cmTimer = 0, cmHover = false;
+function cmArm() { clearTimeout(cmTimer); if (clawdMenu?.classList.contains('open') && !cmHover) cmTimer = setTimeout(() => toggleClawdMenu(false), 3000); }
 function toggleClawdMenu(force) {
   if (!clawdMenu) return;
   const open = force !== undefined ? force : !clawdMenu.classList.contains('open');
+  if (open && !document.body.classList.contains('ready')) return; // 书还没装订好，不弹菜单
   clawdMenu.classList.toggle('open', open);
   clawdMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) { cmHover = false; cmArm(); } else clearTimeout(cmTimer);
   const cb = $('#bar [data-go="clawd"]'); if (cb && cb.classList.contains('sel') !== open) { cb.classList.toggle('sel', open); cb.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+}
+if (clawdMenu) {
+  clawdMenu.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { cmHover = true; clearTimeout(cmTimer); } });
+  clawdMenu.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { cmHover = false; cmArm(); } });
+  clawdMenu.addEventListener('pointerdown', cmArm);
 }
 // 按钮条的反馈：按下去「嗒」一声很轻的玻璃声（安卓再短震一下）；开关的时候一高一低两个音，开是往上走，关是往下走
 function glassTick() { tone(2650, 0.05, 0.012); tone(3980, 0.035, 0.006); if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {} }
@@ -1850,6 +1861,18 @@ function frame(now) {
 export const started = (async function start() {
   resize();
   await loadAll();
+  // 回忆桌面（定样，?desk=memory）：拍立得用内容里的合照换几种裁法，字取合照页、发布会页里写好的
+  if (desk.P.memory && IMG.photo) {
+    const P = B.pages?.photo || {}, sp = P.specs || [], cr = B.photoCrops || {}, sl = B.pages?.launch?.slides || [], pair = (a, b) => [a, b].filter(Boolean);
+    desk.setMemories([
+      { img: IMG.photo, crop: cr.polaroid, text: P.lightbox?.title || P.title },
+      { img: IMG.photo, crop: null, text: P.sub },
+      { img: IMG.photo, crop: cr.detail, text: P.title },
+      { ticket: pair(sp[1]?.[1], sp[0]?.[1]) },
+      { note: P.caption || P.sub },
+      { ticket: pair(sl[3]?.[0], sl[3]?.[1]) },
+    ]);
+  }
   setProg(34, '正在装订书页……');
   for (let i = 0; i < N; i++) { leaves.push(new Leaf(i)); setProg(34 + Math.round((i + 1) / N * 24)); await breathe(); }
   setProg(58, '正在准备立体件……');
@@ -1916,17 +1939,38 @@ export const started = (async function start() {
       const wMap = { '': 'Auto', phones: 'Phones', beanie: 'Beanie', shades: 'Shades', party: 'Party', nightcap: 'Cap', none: 'None' };
       $('#cmWears').querySelectorAll('button').forEach((b) => { if (wMap[b.dataset.w]) b.textContent = wMap[b.dataset.w]; });
     }
-    $('#cmPoke').onclick = () => { if (!decorState.mascot) applyDecor({ mascot: true }); toggleClawdMenu(false); buddyPoke(); };
+    // 按页记：在哪一页选的就只算那一页（配饰、显示桌宠、极简桌面），没动过的页照书本身的设置。
+    // 记在这台设备上，下次打开还在；工作室预览和录制（?studio、?bake）不记
+    const full = { flags: decorState.flags, props: decorState.props, pageStickers: decorState.pageStickers };
+    const def = { w: B.buddyWear || '', mascot: decorState.mascot, minimal: !full.flags && !full.props };
+    if (def.minimal) Object.assign(full, { flags: true, props: true, pageStickers: true });
+    const useMem = !Q.has('studio') && !Q.has('bake');
+    const memKey = 'card-menu:' + [Q.get('book') || '', B.lang || '', [...location.hash].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)].join(':');
+    let mem = {}; if (useMem) try { mem = JSON.parse(localStorage.getItem(memKey) || '{}') || {}; } catch (e) {}
+    const memGet = (n) => ({ ...def, ...mem[n] });
+    const memSet = (k, v) => {
+      if (!useMem) return; const n = nTurned, o = { ...mem[n] }; if (v === def[k]) delete o[k]; else o[k] = v;
+      if (Object.keys(o).length) mem[n] = o; else delete mem[n];
+      try { localStorage.setItem(memKey, JSON.stringify(mem)); } catch (e) {}
+    };
+    const chips = (w) => $('#cmWears').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.w === w));
+    if (useMem) pageMem = {
+      apply(n) {
+        const s = memGet(n); bud.wearPin = s.w || null; chips(s.w); // 「自动」交给每页自己的配饰，Clawd 落地后再戴
+        const d = { mascot: s.mascot, ...(s.minimal ? { flags: false, props: false, pageStickers: false } : full) };
+        if (Object.keys(d).some((k) => decorState[k] !== d[k])) applyDecor(d);
+      },
+    };
+    const showMascot = () => { if (!decorState.mascot) { applyDecor({ mascot: true }); memSet('mascot', true); } };
+    $('#cmPoke').onclick = () => { showMascot(); toggleClawdMenu(false); buddyPoke(); };
     $('#cmWears').onclick = (e) => {
       const b = e.target.closest('button[data-w]'); if (!b) return;
-      if (!decorState.mascot) applyDecor({ mascot: true });
-      setBuddyWear(b.dataset.w);
-      $('#cmWears').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      showMascot(); setBuddyWear(b.dataset.w); chips(b.dataset.w); memSet('w', b.dataset.w);
     };
-    $('#cmMascot').onclick = () => applyDecor({ mascot: !decorState.mascot });
+    $('#cmMascot').onclick = () => { applyDecor({ mascot: !decorState.mascot }); memSet('mascot', decorState.mascot); };
     $('#cmMinimal').onclick = () => {
       const toMin = decorState.props || decorState.flags;
-      applyDecor({ flags: !toMin, props: !toMin, pageStickers: !toMin });
+      applyDecor(toMin ? { flags: false, props: false, pageStickers: false } : full); memSet('minimal', toMin);
     };
   }
   if (Array.isArray(B.placedStickers) && B.placedStickers.length) {
