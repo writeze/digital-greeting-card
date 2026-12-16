@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JS / MJS module syntax
+        run: |
+          for f in src/*.js themes/*.js content/*.js tools/*.mjs; do
+            echo "Checking $f"
+            node --check "$f"
+          done
+
+      - name: Verify offline QR encoder & HTML entrypoints
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { encodeQR, qrToSvg } from "./src/qrcode.js";
+            for (const f of ["index.html", "start.html", "studio.html"]) {
+              const html = fs.readFileSync(f, "utf8");
+              if (!html.includes("og:image")) throw new Error("Missing og:image in " + f);
+            }
+            const r1 = qrToSvg("https://writeze.github.io/digital-greeting-card/?theme=christmas");
+            if (!r1 || !r1.svg.includes("<svg")) throw new Error("Short QR failed");
+            const r2 = encodeQR("https://writeze.github.io/digital-greeting-card/index.html?book=anniversary#c=" + "A".repeat(420));
+            if (!r2 || r2.version < 10) throw new Error("Long QR failed");
+            console.log("QR encoder & HTML checks passed (v" + r1.version + ", v" + r2.version + ")");
+          '

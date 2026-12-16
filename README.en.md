@@ -1,5 +1,10 @@
 # Digital Greeting Card · 数字贺卡
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0071e3)](https://writeze.github.io/digital-greeting-card/start.html?lang=en)
+[![CI](https://github.com/writeze/digital-greeting-card/actions/workflows/ci.yml/badge.svg)](https://github.com/writeze/digital-greeting-card/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/writeze/digital-greeting-card)](https://github.com/writeze/digital-greeting-card/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 <p align="center">
   <a href="README.md">简体中文</a> · <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
 </p>
@@ -7,7 +12,7 @@
 An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and Web Audio sound effects & music-box tunes synthesized on the fly.
 
 - **Live Overview & Demos**: <https://writeze.github.io/digital-greeting-card/start.html?lang=en>
-- **Live Customizer Studio (Edit every spread, drag-to-pin stickers, Minimal Mode, Clawd Menu & zero-code share links)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=en>
+- **Live Customizer Studio (Edit every spread, drag-to-pin stickers, Minimal Mode, Clawd Menu, zero-code share links & offline mobile QR code)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=en>
 - **Direct Links**: [English 3D Book](https://writeze.github.io/digital-greeting-card/?lang=en) · [Minimal Mode](https://writeze.github.io/digital-greeting-card/?theme=winter&desk=oak&minimal=1&lang=en) · [Christmas Edition](https://writeze.github.io/digital-greeting-card/?theme=christmas&stickers=christmas&lang=en) · [Lunar New Year](https://writeze.github.io/digital-greeting-card/?theme=newyear&stickers=newyear&lang=en)
 - **Full Videos**: [Overview & Mobile Touch (48s)](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [Full Anniversary Walkthrough (76s)](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
@@ -61,7 +66,7 @@ If you build with an AI coding assistant, have it read [AGENTS.md](AGENTS.md) fi
 | **Foldable Phone** | `pages.intro.phone` / `assets.phone` | Auto-drawn monthly calendar & countdown, or your own landscape screenshot (tap to zoom); set `null` to hide |
 | **Themes** | `theme` / `themes/index.js` | 7 built-in themes (`christmas`, `newyear`, `travel`, `winter`, `spring`, `summer`, `autumn`), or copy one to make your own |
 | **Audio & Tunes** | `pages.finale.tune` / `src/play.js` | Synthesized BGM, 8-bit chiptune, laugh SFX & music box (`anniversary` / `birthday` / custom melody) |
-| **Gestures & Mobile** | `src/main.js` | Mouse & trackpad on desktop; single-finger swipe, pinch zoom & pan on phones. Details in [docs/可替换清单.md](docs/可替换清单.md) |
+| **Gestures & Mobile** | `src/main.js` | Mouse, trackpad & keyboard shortcuts (`←`/`→`, `0`–`8`, `M`/`S` audio, `A` auto-flip, `F` fullscreen, `C` Clawd menu) on desktop; single-finger swipe, pinch zoom & pan on phones. Details in [docs/可替换清单.md](docs/可替换清单.md) |
 
 ![Mobile Portrait Demo](docs/preview-mobile.jpg)
 

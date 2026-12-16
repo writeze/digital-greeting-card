@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>定制工坊 · Digital Greeting Card Studio</title>
+<meta name="description" content="实时定制 3D 立体书贺卡：零代码改全书文字、拖放贴纸、切换主题与一键生成分享链接或手机预览二维码。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="数字贺卡定制工坊 · Digital Greeting Card Studio">
+<meta property="og:description" content="Interactive 3D pop-up greeting card studio: live spread editor, drag-to-pin stickers, zero-code share links & QR mobile preview.">
+<meta property="og:image" content="https://writeze.github.io/digital-greeting-card/docs/preview-studio.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://writeze.github.io/digital-greeting-card/docs/preview-studio.jpg">
 <style>
 :root {
   --bg: #d9cbb8;
@@ -290,9 +297,48 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
   position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px);
   background: rgba(29, 29, 31, 0.88); color: #fff; padding: 8px 16px; border-radius: 999px;
   font-size: 12.5px; backdrop-filter: blur(16px); opacity: 0; pointer-events: none;
-  transition: opacity .2s ease, transform .2s ease; z-index: 60;
+  transition: opacity .2s ease, transform .2s ease; z-index: 70;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 手机扫码预览弹窗 */
+.qr-mask {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(29, 29, 31, 0.34);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+  opacity: 0; pointer-events: none; transition: opacity .2s ease;
+}
+.qr-mask.open { opacity: 1; pointer-events: auto; }
+.qr-card {
+  width: min(320px, 100%);
+  background: var(--glass-strong);
+  border: 0.5px solid var(--rim); border-radius: 22px;
+  box-shadow: var(--elev-4); padding: 18px 18px 16px;
+  text-align: center;
+  transform: scale(0.95); transition: transform .22s cubic-bezier(.2,.85,.3,1);
+}
+.qr-mask.open .qr-card { transform: scale(1); }
+.qr-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.qr-hd h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.qr-box {
+  width: 212px; height: 212px; margin: 0 auto 12px;
+  padding: 10px; border-radius: 16px; background: #fff;
+  border: 1px solid var(--line); box-shadow: var(--elev-1);
+  display: grid; place-items: center;
+}
+.qr-box svg { width: 100%; height: 100%; display: block; border-radius: 6px; }
+.qr-note { font-size: 12px; color: var(--mute); line-height: 1.45; margin: 0 0 12px; }
+.qr-acts { display: flex; gap: 8px; }
+.qr-acts button {
+  flex: 1; height: 34px; border-radius: 999px; border: 0;
+  font: 500 12.5px/1 inherit;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.qr-acts .qr-pri { background: var(--accent); color: #fff; }
+.qr-acts .qr-pri:hover { background: var(--focus); }
+.qr-acts .qr-sec { background: var(--well); color: var(--ink); }
+.qr-acts .qr-sec:hover { background: var(--well-hover); }
 
 @media (max-width: 760px) {
   .panel {
@@ -345,6 +391,7 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
       <button type="button" id="shotBtn"><span id="u-shot">保存当前页 PNG</span></button>
       <button type="button" id="expJsBtn"><span id="u-expJs">导出 my-book.js</span></button>
       <button type="button" id="shareBtn"><span id="u-share">复制分享链接（含改字）</span></button>
+      <button type="button" id="qrBtn"><span id="u-qr">手机扫码预览（二维码）</span></button>
       <button type="button" id="copyBriefBtn"><span id="u-brief">复制 AI 定制说明</span></button>
       <div class="sep"></div>
       <button type="button" id="expJsonBtn"><span id="u-expJson">导出方案 JSON</span></button>
@@ -534,6 +581,21 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
 
 <div class="toast" id="toast"></div>
 
+<div class="qr-mask" id="qrModal" aria-hidden="true">
+  <div class="qr-card" role="dialog" aria-modal="true" aria-labelledby="u-qrTitle">
+    <div class="qr-hd">
+      <h2 id="u-qrTitle">手机扫码预览</h2>
+      <button type="button" class="icon-btn" id="qrCloseBtn" aria-label="Close">×</button>
+    </div>
+    <div class="qr-box" id="qrBox"></div>
+    <p class="qr-note" id="qrNote"></p>
+    <div class="qr-acts">
+      <button type="button" class="qr-pri" id="qrCopyBtn">复制链接</button>
+      <button type="button" class="qr-sec" id="qrSaveBtn">保存二维码</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const PACKS = {
   christmas: { zh: '圣诞', en: 'Christmas', ja: 'クリスマス', ko: '크리스마스', imgs: ['assets/stickers/christmas/tree.webp', 'assets/stickers/christmas/cocoa.webp', 'assets/stickers/christmas/bell.webp'] },
@@ -573,7 +635,8 @@ const UI = {
     curPageL: '当前页文案', fTune: '结尾八音盒',
     photoL: '照片', upPhoto: '换合照 (3:4)', upPhone: '换折叠屏截图', moreContent: '替换角色立绘与字位框',
     upPres: '换主讲人立绘', upWish: '换许愿人物', slotsOn: '显示字位字段名 (?slots)',
-    shot: '保存当前页 PNG', expJs: '导出 my-book.js', share: '复制分享链接（含改字）', brief: '复制 AI 定制说明',
+    shot: '保存当前页 PNG', expJs: '导出 my-book.js', share: '复制分享链接（含改字）', qr: '手机扫码预览（二维码）', brief: '复制 AI 定制说明',
+    qrTitle: '手机扫码预览', qrNote: '用手机相机扫码即可直接打开当前定制的 3D 贺卡。', qrFallback: '当前自定义文字较长，二维码已切换为基础预览链接；点击下方仍可复制完整含改字链接。', qrCopy: '复制链接', qrSave: '保存二维码', tQrSaved: '已保存二维码 PNG',
     expJson: '导出方案 JSON', impJson: '导入方案 JSON',
     books: [['anniversary', '纪念日'], ['birthday', '生日'], ['anniversary-en', 'English']],
     jumps: ['封面', '目录', '屏幕', '笑点', '合照', '发布会', '许愿', '礼物', '封底'],
@@ -606,7 +669,8 @@ const UI = {
     curPageL: 'This Page Copy', fTune: 'Music Box',
     photoL: 'Photos', upPhoto: 'Swap Photo', upPhone: 'Phone Screenshot', moreContent: 'Characters & Field Guides',
     upPres: 'Presenter Cutout', upWish: 'Wisher Cutout', slotsOn: 'Show ?slots field keys',
-    shot: 'Save Page PNG', expJs: 'Export my-book.js', share: 'Copy Share Link (with edits)', brief: 'Copy AI Brief',
+    shot: 'Save Page PNG', expJs: 'Export my-book.js', share: 'Copy Share Link (with edits)', qr: 'Mobile QR Code', brief: 'Copy AI Brief',
+    qrTitle: 'Scan on Mobile', qrNote: 'Point your phone camera at the QR code to open this customized 3D card.', qrFallback: 'Custom text is too long for a compact QR code — showing theme preview QR. Use Copy Link for full edits.', qrCopy: 'Copy Link', qrSave: 'Save QR PNG', tQrSaved: 'Saved QR PNG',
     expJson: 'Export Preset JSON', impJson: 'Import Preset JSON',
     books: [['anniversary-en', 'English'], ['anniversary', 'Anniv (中)'], ['birthday', 'Birthday']],
     jumps: ['Cover', 'TOC', 'Screen', 'Laugh', 'Photo', 'Keynote', 'Wish', 'Gift', 'Back'],
@@ -639,7 +703,8 @@ const UI = {
     curPageL: 'このページの文章', fTune: 'オルゴール',
     photoL: '写真', upPhoto: '写真を変更', upPhone: 'スマホ画面', moreContent: '立ち絵と ?slots',
     upPres: '発表者', upWish: '願い事キャラ', slotsOn: '?slots を表示',
-    shot: '現在ページ PNG 保存', expJs: 'my-book.js 出力', share: '共有リンクをコピー', brief: 'AI 用メモをコピー',
+    shot: '現在ページ PNG 保存', expJs: 'my-book.js 出力', share: '共有リンクをコピー', qr: 'スマホ用 QR コード', brief: 'AI 用メモをコピー',
+    qrTitle: 'スマホでスキャン', qrNote: 'スマホのカメラで読み取ると、この 3D カードをすぐ開けます。', qrFallback: '編集文が長いため QR はテーマプレビュー用です。全編集入りリンクは下からコピーできます。', qrCopy: 'リンクコピー', qrSave: 'QR を保存', tQrSaved: 'QR PNG を保存しました',
     expJson: 'JSON 保存', impJson: 'JSON 読込',
     books: [['anniversary', '記念日'], ['birthday', '誕生日'], ['anniversary-en', 'English']],
     jumps: ['表紙', '目次', '画面', '笑い', '写真', '発表', '願い', 'ギフト', '裏表紙'],
@@ -672,7 +737,8 @@ const UI = {
     curPageL: '현재 페이지 문구', fTune: '오르골',
     photoL: '사진', upPhoto: '사진 바꾸기', upPhone: '폰 스크린샷', moreContent: '캐릭터 및 ?slots',
     upPres: '발표자', upWish: '소원 캐릭터', slotsOn: '?slots 필드 표시',
-    shot: '현재 페이지 PNG 저장', expJs: 'my-book.js 내보내기', share: '공유 링크 복사 (편집 포함)', brief: 'AI 요청서 복사',
+    shot: '현재 페이지 PNG 저장', expJs: 'my-book.js 내보내기', share: '공유 링크 복사 (편집 포함)', qr: '모바일 QR 코드', brief: 'AI 요청서 복사',
+    qrTitle: '모바일 QR 미리보기', qrNote: '휴대폰 카메라로 스캔하면 지금 만든 3D 카드를 바로 열 수 있습니다.', qrFallback: '편집 문구가 길어 QR은 테마 미리보기 링크로 표시됩니다. 전체 링크는 아래 버튼으로 복사하세요.', qrCopy: '링크 복사', qrSave: 'QR 저장', tQrSaved: 'QR PNG 저장 완료',
     expJson: 'JSON 저장', impJson: 'JSON 불러오기',
     books: [['anniversary', '기념일'], ['birthday', '생일'], ['anniversary-en', 'English']],
     jumps: ['표지', '목차', '화면', '웃음', '사진', '발표', '소원', '선물', '뒷표지'],
@@ -972,9 +1038,11 @@ function renderUI() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   $('langMenu').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   $('u-back').title = u.back; $('u-back').href = 'start.html?lang=' + lang;
-  for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','curPageL','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','brief','expJson','impJson','cmPoke','cmWearL','cmMascot','cmPanel']) {
+  for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','curPageL','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','qr','qrTitle','brief','expJson','impJson','cmPoke','cmWearL','cmMascot','cmPanel']) {
     const el = $('u-' + k); if (el) el.textContent = u[k];
   }
+  $('qrCopyBtn').textContent = u.qrCopy;
+  $('qrSaveBtn').textContent = u.qrSave;
   $('cmMascotVal').textContent = state.decor.mascot ? u.onTxt : u.offTxt;
   $('cmWearRow').innerHTML = u.wears.map(([w, lb]) => `<button type="button" class="${state.buddyWear === w ? 'on' : ''}" data-w="${w}">${lb}</button>`).join('');
   $('cmWearRow').querySelectorAll('button').forEach((b) => b.onclick = () => {
@@ -1270,9 +1338,7 @@ function encodeHashCfg(obj) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// 导出菜单动作：URL Hash #c=... 直接把改过的文字、日期、主题、装扮、Clawd 配饰与内置贴纸坐标打进链接，无需打包也能直发
-$('shareBtn').onclick = async () => {
-  closeMenus();
+function buildShareUrls() {
   const full = collectPayload();
   const hasLocalData = !!(full.photoDataUrl || full.phoneDataUrl || full.presenterDataUrl || full.wisherDataUrl || state.placedStickers.some((s) => /^data:/i.test(s.src)));
   const shareObj = {};
@@ -1289,8 +1355,75 @@ $('shareBtn').onclick = async () => {
   const p = new URLSearchParams({ book: state.book, theme: state.theme });
   if (state.deskOverride) p.set('desk', state.deskOverride);
   if (state.fallOverride) p.set('fall', state.fallOverride);
-  const url = base + '?' + p.toString() + '#c=' + encodeHashCfg(shareObj);
-  try { await navigator.clipboard.writeText(url); toast(hasLocalData ? UI[lang].tCopiedWarn : UI[lang].tCopied); } catch (e) { prompt('URL:', url); }
+  if (state.density === 'minimal') p.set('minimal', '1');
+  const shortUrl = base + '?' + p.toString();
+  const fullUrl = shortUrl + '#c=' + encodeHashCfg(shareObj);
+  return { fullUrl, shortUrl, hasLocalData };
+}
+
+// 导出菜单动作：URL Hash #c=... 直接把改过的文字、日期、主题、装扮、Clawd 配饰与内置贴纸坐标打进链接，无需打包也能直发
+$('shareBtn').onclick = async () => {
+  closeMenus();
+  const { fullUrl, hasLocalData } = buildShareUrls();
+  try { await navigator.clipboard.writeText(fullUrl); toast(hasLocalData ? UI[lang].tCopiedWarn : UI[lang].tCopied); } catch (e) { prompt('URL:', fullUrl); }
+};
+
+let qrModPromise = null;
+let lastQrSvg = '';
+let lastQrCopyUrl = '';
+function closeQrModal() {
+  $('qrModal').classList.remove('open');
+  $('qrModal').setAttribute('aria-hidden', 'true');
+}
+$('qrCloseBtn').onclick = closeQrModal;
+$('qrModal').addEventListener('click', (e) => { if (e.target === $('qrModal')) closeQrModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('qrModal').classList.contains('open')) closeQrModal(); });
+
+$('qrBtn').onclick = async () => {
+  closeMenus();
+  const { fullUrl, shortUrl, hasLocalData } = buildShareUrls();
+  lastQrCopyUrl = fullUrl;
+  if (!qrModPromise) qrModPromise = import('./src/qrcode.js');
+  const { qrToSvg } = await qrModPromise;
+  let res = qrToSvg(fullUrl, { margin: 3, dark: '#1d1d1f', light: '#ffffff' });
+  let fallbackUsed = false;
+  if (!res) {
+    res = qrToSvg(shortUrl, { margin: 3, dark: '#1d1d1f', light: '#ffffff' });
+    fallbackUsed = true;
+  }
+  lastQrSvg = res ? res.svg : '';
+  $('qrBox').innerHTML = lastQrSvg;
+  const u = UI[lang];
+  $('qrNote').textContent = fallbackUsed ? u.qrFallback : (hasLocalData ? u.tCopiedWarn : u.qrNote);
+  $('qrModal').classList.add('open');
+  $('qrModal').setAttribute('aria-hidden', 'false');
+};
+
+$('qrCopyBtn').onclick = async () => {
+  if (!lastQrCopyUrl) return;
+  try { await navigator.clipboard.writeText(lastQrCopyUrl); toast(UI[lang].tCopied); } catch (e) { prompt('URL:', lastQrCopyUrl); }
+};
+
+$('qrSaveBtn').onclick = () => {
+  if (!lastQrSvg) return;
+  const img = new Image();
+  const blobUrl = URL.createObjectURL(new Blob([lastQrSvg], { type: 'image/svg+xml;charset=utf-8' }));
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = 720; c.height = 720;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, 720, 720);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, 0, 0, 720, 720);
+    URL.revokeObjectURL(blobUrl);
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = `greeting-card-qr-${state.theme}.png`;
+    a.click();
+    toast(UI[lang].tQrSaved);
+  };
+  img.src = blobUrl;
 };
 
 $('copyBriefBtn').onclick = async () => {

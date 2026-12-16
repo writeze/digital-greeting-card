@@ -6,8 +6,12 @@
 <meta name="theme-color" content="#c9ae88">
 <title>小书</title>
 <meta name="description" content="给你攒的一本小书">
-<meta property="og:title" content="小书">
-<meta property="og:description" content="给你攒的一本小书">
+<meta property="og:type" content="website">
+<meta property="og:title" content="小书 · Digital Greeting Card">
+<meta property="og:description" content="给你攒的一本 3D 立体书小书">
+<meta property="og:image" content="https://writeze.github.io/digital-greeting-card/docs/preview-studio.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://writeze.github.io/digital-greeting-card/docs/preview-studio.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='21' height='26' rx='3' fill='%23e8899c'/%3E%3Crect x='11' y='8' width='12' height='5' rx='1' fill='%23fdf8ee'/%3E%3C/svg%3E">
 <style>
 :root { --ink: #2b2622; --mute: #8b8279; --red: #d8402e; --glass: rgba(255,255,255,.78); --desk: #c9ae88; --desk0: #e3c9a5; --ink-on: #3b2b1d; --mute-on: #6f5b45; --red-on: #b8301f; }
@@ -262,6 +266,10 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
   <div class="cm-togs">
     <button type="button" class="cm-tog on" id="cmMascot">显示桌宠</button>
     <button type="button" class="cm-tog" id="cmMinimal">极简桌面</button>
+  </div>
+  <div class="cm-togs">
+    <button type="button" class="cm-tog" id="cmAuto">自动翻页</button>
+    <button type="button" class="cm-tog" id="cmFull">全屏观看</button>
   </div>
 </div>
 <svg id="lgsvg" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>

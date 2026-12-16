@@ -944,7 +944,47 @@ function stepPage(d) {
   if (pageFocus() && d < 0 && pf.side > 0) return focusSide(-1);
   if (d > 0) next(); else prev();
 }
-addEventListener('keydown', (e) => { unlockAudio(); if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); stepPage(1); } if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepPage(-1); } if (e.key === 'Escape') closeLightbox(); });
+let autoTimer = null;
+function setAutoFlip(on) {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  const btn = $('#cmAuto');
+  if (on) {
+    if (nTurned >= N) jumpTo(0);
+    autoTimer = setInterval(() => {
+      if (document.hidden) return;
+      if (nTurned >= N) return setAutoFlip(false);
+      stepPage(1);
+    }, 5200);
+  }
+  btn?.classList.toggle('on', !!autoTimer);
+}
+function toggleFullscreen() {
+  if (!document.documentElement.requestFullscreen) return;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => {
+  $('#cmFull')?.classList.toggle('on', !!document.fullscreenElement);
+});
+
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  unlockAudio();
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); setAutoFlip(false); stepPage(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); setAutoFlip(false); stepPage(-1); }
+  else if (e.key === 'Home') { e.preventDefault(); setAutoFlip(false); jumpTo(0); }
+  else if (e.key === 'End') { e.preventDefault(); setAutoFlip(false); jumpTo(N); }
+  else if (/^[0-8]$/.test(e.key)) { e.preventDefault(); setAutoFlip(false); jumpTo(Number(e.key)); }
+  else if (e.key === 'm' || e.key === 'M') { $('#bar button[data-go="music"]')?.click(); }
+  else if (e.key === 's' || e.key === 'S') { $('#bar button[data-go="sound"]')?.click(); }
+  else if (e.key === 'r' || e.key === 'R') { $('#bar button[data-go="reset"]')?.click(); }
+  else if (e.key === 'c' || e.key === 'C') { $('#bar button[data-go="clawd"]')?.click(); }
+  else if (e.key === 'a' || e.key === 'A') { setAutoFlip(!autoTimer); }
+  else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
+  else if (e.key === 'Escape') { setAutoFlip(false); closeLightbox(); }
+});
 function tap(hit) {
   if (hit.loose) { wantTilt(); return tray.poke(hit.loose); }
   if (hit.drop) { wantTilt(); tone(660 + Math.random() * 220, 0.12, 0.03); return liquid.poke(hit.drop); }
@@ -1934,6 +1974,8 @@ export const started = (async function start() {
       $('#cmPoke').textContent = 'Demo page';
       $('#cmMascot').textContent = 'Mascot';
       $('#cmMinimal').textContent = 'Minimal desk';
+      if ($('#cmAuto')) $('#cmAuto').textContent = 'Auto-flip';
+      if ($('#cmFull')) $('#cmFull').textContent = 'Fullscreen';
       const lbl = clawdMenu.querySelector('.cm-lbl');
       if (lbl) lbl.textContent = 'Accessory';
       const wMap = { '': 'Auto', phones: 'Phones', beanie: 'Beanie', shades: 'Shades', party: 'Party', nightcap: 'Cap', none: 'None' };
@@ -1972,6 +2014,11 @@ export const started = (async function start() {
       const toMin = decorState.props || decorState.flags;
       applyDecor(toMin ? { flags: false, props: false, pageStickers: false } : full); memSet('minimal', toMin);
     };
+    if ($('#cmAuto')) $('#cmAuto').onclick = () => { setAutoFlip(!autoTimer); if (autoTimer) toggleClawdMenu(false); };
+    if ($('#cmFull')) {
+      if (!document.documentElement.requestFullscreen) $('#cmFull').style.display = 'none';
+      else $('#cmFull').onclick = () => { toggleClawdMenu(false); toggleFullscreen(); };
+    }
   }
   if (Array.isArray(B.placedStickers) && B.placedStickers.length) {
     await Promise.all(B.placedStickers.map(async (item) => { const im = await loadImgSimple(item.src); if (im) tray.addPlaced(item, im); }));
