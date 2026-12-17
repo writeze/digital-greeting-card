@@ -5,6 +5,9 @@ import B from '../content/book.js';
 import THEMES from '../themes/index.js';
 const PG = B.pages;
 const EN = B.lang === 'en';
+// Laugh page: the big comic "ha" letters and the three speech bubbles
+const HA = EN ? 'HA' : '哈', HA_SIZE = EN ? 0.62 : 1;
+const HA_BUBBLES = EN ? ['HAHA', 'HA!', 'HAHAHA'] : ['哈哈', '哈', '哈哈哈'];
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 // 主题：内容文件里的 theme，开发时 ?theme= 可以临时换；?fall= 可单独换飘落物
 const BASE_TH = THEMES[QS.get('theme')] || THEMES[typeof window !== 'undefined' && window.__THEME] || THEMES[B.theme] || THEMES.winter;
@@ -435,7 +438,7 @@ export function looseArt(o, stickers = []) {
     const c = S / 2;
     if (['star', 'heart', 'bone', 'paw', 'flake', ...MOTIFS].includes(o.kind)) return sticker(g, o.kind, c, c, S * 0.66, 0, o.color);
     const A = cv(S, S), a = A.getContext('2d'); a.translate(c, c);
-    if (o.kind === 'ha') { a.beginPath(); for (let i = 0; i < 24; i++) { const r = S * (i % 2 ? 0.3 : 0.39), t = i * Math.PI / 12; a[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); } a.closePath(); a.fillStyle = o.color; a.fill(); a.lineWidth = 6; a.lineJoin = 'round'; a.strokeStyle = INK; a.stroke(); txt(a, '哈', 0, S * 0.125, { size: S * 0.35, weight: 900, color: o.color === '#d8402e' ? '#ffffff' : INK, align: 'center' }); }
+    if (o.kind === 'ha') { a.beginPath(); for (let i = 0; i < 24; i++) { const r = S * (i % 2 ? 0.3 : 0.39), t = i * Math.PI / 12; a[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); } a.closePath(); a.fillStyle = o.color; a.fill(); a.lineWidth = 6; a.lineJoin = 'round'; a.strokeStyle = INK; a.stroke(); txt(a, HA, 0, S * 0.125, { size: S * (EN ? 0.24 : 0.35), weight: 900, color: o.color === '#d8402e' ? '#ffffff' : INK, align: 'center' }); }
     else if (o.kind === 'pxheart') { const u = S * 0.085; ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'].forEach((r, j) => [...r].forEach((k, i) => { if (k === '#') { a.fillStyle = j < 2 && i < 3 ? '#ff8f9f' : '#e8455c'; a.fillRect((i - 3.5) * u, (j - 3) * u, u + 0.6, u + 0.6); } })); }
     else if (o.kind === 'candle') { a.fillStyle = '#f7a6b8'; a.fillRect(-S * 0.09, -S * 0.12, S * 0.18, S * 0.46); a.fillStyle = '#ffffff'; for (let i = 0; i < 4; i++) { a.beginPath(); a.moveTo(-S * 0.09, S * (-0.04 + i * 0.12)); a.lineTo(S * 0.09, S * (-0.12 + i * 0.12)); a.lineTo(S * 0.09, S * (-0.07 + i * 0.12)); a.lineTo(-S * 0.09, S * (0.01 + i * 0.12)); a.fill(); } a.fillStyle = '#ffb02e'; a.beginPath(); a.moveTo(0, -S * 0.37); a.quadraticCurveTo(S * 0.14, -S * 0.2, 0, -S * 0.11); a.quadraticCurveTo(-S * 0.14, -S * 0.2, 0, -S * 0.37); a.fill(); a.fillStyle = '#fff0a8'; a.beginPath(); a.ellipse(0, -S * 0.18, S * 0.028, S * 0.05, 0, 0, 6.29); a.fill(); }
     else if (o.kind === 'drop') { const r = S * 0.27, gr = a.createLinearGradient(0, -r, 0, r); gr.addColorStop(0, '#d7f1ff'); gr.addColorStop(1, '#5fb4f2'); a.fillStyle = gr; a.beginPath(); a.moveTo(0, -r * 1.5); a.bezierCurveTo(r * 0.5, -r * 0.7, r, -r * 0.2, r, r * 0.25); a.arc(0, r * 0.25, r, 0, Math.PI); a.bezierCurveTo(-r, -r * 0.2, -r * 0.5, -r * 0.7, 0, -r * 1.5); a.fill(); a.fillStyle = 'rgba(255,255,255,0.9)'; a.beginPath(); a.ellipse(-r * 0.42, r * 0.1, r * 0.14, r * 0.32, 0.35, 0, 6.29); a.fill(); }
@@ -562,7 +565,7 @@ const FACE = [
     paper(g, w, h, 'right', TP.laugh.paper); halftone(g, w, h, 'rgba(255,255,255,0.75)', (x, y) => (y - 420) / 900);
     torn(g, band(w, [356, 380, 350, 378, 360], -60), TP.laugh.band, { seed: 21, deco: (q) => halftone(q, w, 400, 'rgba(242,120,60,0.35)', (x, y) => (x - 260) / 900) });
     header(g, 'no.2', SPREADS[SP.laugh].title, PG.laugh.sub, ...PG.laugh.count, { soft: '#6b5a1e', red: '#c22f22' });
-    [['哈', 190, 590, 190, -0.12, RED], ['哈', 400, 560, 150, 0.1, '#ffffff'], ['哈', 620, 620, 230, 0.05, '#ffdf5a'], ['哈', 300, 830, 250, 0.08, '#ffffff'], ['哈', 640, 870, 180, -0.1, RED]].forEach(([t, x, y, sz, r, c]) => comic(g, t, x, y, sz, r, c));
+    [[HA, 190, 590, 190, -0.12, RED], [HA, 400, 560, 150, 0.1, '#ffffff'], [HA, 620, 620, 230, 0.05, '#ffdf5a'], [HA, 300, 830, 250, 0.08, '#ffffff'], [HA, 640, 870, 180, -0.1, RED]].forEach(([t, x, y, sz, r, c]) => comic(g, t, x, y, sz * HA_SIZE, r, c));
     txt(g, PG.laugh.cta, 250, 1120, { size: 58, font: FONT.hand, color: INK, rot: -0.03 });
     txt(g, PG.laugh.small, 130, 1240, { size: 44, color: TP.laugh.small });
   },
@@ -911,7 +914,7 @@ export async function buildPiecesAsync(img, step = null) {
   const lw = 11.6; const A = pieceArt('faceA', lw, lw, (g, w, h) => drawLaugh(g, w, h, 0), { border: 10 }); await y();
   const B = pieceArt('faceB', lw, lw, (g, w, h) => drawLaugh(g, w, h, 1), { border: 10 });
   await add({ id: 'face', face: 6, x: 9.5, z: 16.4, ...A, alt: B.front, struts: [-3, 3], action: 'laugh', delay: 0.05 });
-  for (const [i, [t, c, tc, x, z, stem, tail]] of [['哈哈', '#ffffff', INK, 2.6, 12.2, 5.0, 'r'], ['哈', '#d8402e', '#ffffff', 16.4, 13.2, 6.4, 'l'], ['哈哈哈', '#ffffff', INK, 15.4, 22.2, 2.4, 'l']].entries()) {
+  for (const [i, [t, c, tc, x, z, stem, tail]] of [[HA_BUBBLES[0], '#ffffff', INK, 2.6, 12.2, 5.0, 'r'], [HA_BUBBLES[1], '#d8402e', '#ffffff', 16.4, 13.2, 6.4, 'l'], [HA_BUBBLES[2], '#ffffff', INK, 15.4, 22.2, 2.4, 'l']].entries()) {
     await add({ id: 'hab' + i, face: 6, x, z, ...pieceArt('hab' + i, bubbleWidth(t), 1.7 + stem, bubbleDraw(t, c, tc, stem, tail)), struts: [0], delay: 0.3 + i * 0.12, action: 'laugh' });
   }
   await add({ id: 'keynote', face: 10, x: 11.0, z: 10.8, ...pieceArt('keynote', KEYNOTE.w, KEYNOTE.h, drawKeynote), struts: [-4, 4], action: 'slide', delay: 0.05 });
@@ -963,7 +966,7 @@ export function buildPieces(img) {
   // 笑点：一张脸，闭嘴、张嘴两张图轮着换
   const lw = 11.6; const A = pieceArt('faceA', lw, lw, (g, w, h) => drawLaugh(g, w, h, 0), { border: 10 }), B = pieceArt('faceB', lw, lw, (g, w, h) => drawLaugh(g, w, h, 1), { border: 10 });
   add({ id: 'face', face: 6, x: 9.5, z: 16.4, ...A, alt: B.front, struts: [-3, 3], action: 'laugh', delay: 0.05 });
-  [['哈哈', '#ffffff', INK, 2.6, 12.2, 5.0, 'r'], ['哈', '#d8402e', '#ffffff', 16.4, 13.2, 6.4, 'l'], ['哈哈哈', '#ffffff', INK, 15.4, 22.2, 2.4, 'l']].forEach(([t, c, tc, x, z, stem, tail], i) => add({ id: 'hab' + i, face: 6, x, z, ...pieceArt('hab' + i, bubbleWidth(t), 1.7 + stem, bubbleDraw(t, c, tc, stem, tail)), struts: [0], delay: 0.3 + i * 0.12, action: 'laugh' }));
+  [[HA_BUBBLES[0], '#ffffff', INK, 2.6, 12.2, 5.0, 'r'], [HA_BUBBLES[1], '#d8402e', '#ffffff', 16.4, 13.2, 6.4, 'l'], [HA_BUBBLES[2], '#ffffff', INK, 15.4, 22.2, 2.4, 'l']].forEach(([t, c, tc, x, z, stem, tail], i) => add({ id: 'hab' + i, face: 6, x, z, ...pieceArt('hab' + i, bubbleWidth(t), 1.7 + stem, bubbleDraw(t, c, tc, stem, tail)), struts: [0], delay: 0.3 + i * 0.12, action: 'laugh' }));
   // 发布会：大屏幕和主讲人（角色立绘）
   add({ id: 'keynote', face: 10, x: 11.0, z: 10.8, ...pieceArt('keynote', KEYNOTE.w, KEYNOTE.h, drawKeynote), struts: [-4, 4], action: 'slide', delay: 0.05 });
   // 目录右页左下角：折叠屏手机。翻到这页时先立起来，再弹开成帐篷，屏幕亮起显示月历。点它，截图放大

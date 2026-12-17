@@ -521,7 +521,7 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
             <a href="https://openmoji.org/library/" target="_blank" rel="noopener">OpenMoji</a>
             <a href="https://kenney.nl/assets" target="_blank" rel="noopener">Kenney CC0</a>
             <a href="https://lucide.dev/icons/" target="_blank" rel="noopener">Lucide</a>
-            <a href="https://nipponcolors.com/" target="_blank" rel="noopener">日本传统色</a>
+            <a href="https://nipponcolors.com/" target="_blank" rel="noopener" id="u-nippon">日本传统色</a>
             <a href="https://coolors.co/" target="_blank" rel="noopener">Coolors</a>
           </div>
         </div>
@@ -759,6 +759,9 @@ const UI = {
 
 const qs = new URLSearchParams(location.search);
 let lang = UI[qs.get('lang')] ? qs.get('lang') : ((navigator.language || 'zh').toLowerCase().startsWith('ja') ? 'ja' : (navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'zh');
+// English-only copy (the Claude plugin sets data-en-only on <html>): always English, no language menu, no overview page
+const EN_ONLY = document.documentElement.hasAttribute('data-en-only');
+if (EN_ONLY) lang = 'en';
 let curSpread = qs.has('n') ? Math.max(0, Math.min(8, +qs.get('n') || 0)) : 1;
 let activeTab = 'mood';
 let stkSeq = 1;
@@ -991,10 +994,10 @@ function renderPageFields() {
   const fields = PAGE_SCHEMA[curSpread] || [];
   host.innerHTML = fields.map(([key, zhL, enL, ph, multi]) => {
     const val = escAttr(state.texts[key] || '');
-    const lbl = en ? enL : zhL;
+    const lbl = en ? enL : zhL, phv = lang === 'zh' ? ph : ''; // the sample placeholders are Chinese text
     return multi
-      ? `<div class="fld"><label>${lbl}</label><textarea class="ta" data-tk="${key}" placeholder="${ph}">${val}</textarea></div>`
-      : `<div class="fld"><label>${lbl}</label><input class="inp" type="text" data-tk="${key}" value="${val}" placeholder="${ph}"></div>`;
+      ? `<div class="fld"><label>${lbl}</label><textarea class="ta" data-tk="${key}" placeholder="${phv}">${val}</textarea></div>`
+      : `<div class="fld"><label>${lbl}</label><input class="inp" type="text" data-tk="${key}" value="${val}" placeholder="${phv}"></div>`;
   }).join('');
   host.querySelectorAll('[data-tk]').forEach((inp) => {
     const sync = () => { state.texts[inp.dataset.tk] = inp.value; };
@@ -1038,6 +1041,7 @@ function renderUI() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   $('langMenu').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   $('u-back').title = u.back; $('u-back').href = 'start.html?lang=' + lang;
+  if (EN_ONLY) { document.title = 'Studio · Digital Greeting Card'; $('u-back').style.display = 'none'; const lm = $('langMenu'); lm.style.display = 'none'; if (lm.previousElementSibling && lm.previousElementSibling.classList.contains('sep')) lm.previousElementSibling.style.display = 'none'; }
   for (const k of ['title','exp','tMood','tDecor','tContent','densityL','denMin','denCraft','denFest','bookL','themeL','likeL','moreLook','deskL','fallL','winL','aroundL','swProps','swFlags','swMascot','swPageStk','placeL','dragTip','upStk','moreStk','phoneOn','pDate','pMark','curPageL','fTune','photoL','upPhoto','upPhone','moreContent','upPres','upWish','slotsOn','shot','expJs','share','qr','qrTitle','brief','expJson','impJson','cmPoke','cmWearL','cmMascot','cmPanel']) {
     const el = $('u-' + k); if (el) el.textContent = u[k];
   }
@@ -1054,11 +1058,15 @@ function renderUI() {
   });
   $('likeInput').placeholder = u.likePh; $('matchLikeBtn').textContent = u.matchBtn;
   $('stkUrl').placeholder = u.urlPh; $('addUrlBtn').textContent = u.addUrl;
+  const zh = lang === 'zh';
+  $('collapseBtn').title = zh ? '收起 / 展开' : 'Collapse / expand';
+  $('phoneMark').placeholder = zh ? '纪念日' : 'Anniversary';
+  $('u-nippon').textContent = zh ? '日本传统色' : 'NIPPON COLORS';
   $('shakeBtn').textContent = u.shake;
 
   $('densitySeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.den === state.density));
 
-  $('bookSeg').innerHTML = u.books.map(([k, l]) => `<button type="button" class="${state.book === k ? 'on' : ''}" data-book="${k}">${l}</button>`).join('');
+  $('bookSeg').innerHTML = (EN_ONLY ? [['anniversary-en', 'Anniversary']] : u.books).map(([k, l]) => `<button type="button" class="${state.book === k ? 'on' : ''}" data-book="${k}">${l}</button>`).join('');
   $('bookSeg').querySelectorAll('button').forEach((b) => b.onclick = () => {
     state.book = b.dataset.book;
     if (state.book === 'birthday' && state.theme === 'christmas') state.theme = 'travel';
@@ -1429,7 +1437,7 @@ $('qrSaveBtn').onclick = () => {
 $('copyBriefBtn').onclick = async () => {
   closeMenus();
   const p = collectPayload();
-  const brief = [
+  const briefZh = [
     '请先阅读仓库里的 AGENTS.md 和 docs/风格与配色参考.md，按下面提取的喜好帮我定制一本数字贺卡：',
     `- 对方喜欢的元素与想说的话：${$('likeInput').value.trim() || '（待补充）'}`,
     `- 画面密度：${state.density} | 周边装扮：胶带小摆件=${p.decor.props ? '开' : '关'}、彩旗=${p.decor.flags ? '开' : '关'}、桌宠=${p.decor.mascot ? '开' : '关'}、书页贴纸=${p.decor.pageStickers ? p.stickerPack : '关'}`,
@@ -1438,6 +1446,16 @@ $('copyBriefBtn').onclick = async () => {
     `- 封面：${p.coverScript || '默认'} / ${p.coverName || '默认'} | 结尾祝福：${p.finaleBig || '默认'}`,
     '- 原则：克制、宁缺毋滥，只保留贴合这段关系的互动机关，改完后检查桌面与手机显示并打包成单个离线 HTML。',
   ].join('\n');
+  const briefEn = [
+    'First read AGENTS.en.md and docs/en/style-guide.md, then make a digital greeting card from the preferences below:',
+    `- What the other person likes and what to say: ${$('likeInput').value.trim() || '(to fill in)'}`,
+    `- Density: ${state.density} | Decorations: tape and props=${p.decor.props ? 'on' : 'off'}, bunting=${p.decor.flags ? 'on' : 'off'}, mascot=${p.decor.mascot ? 'on' : 'off'}, page stickers=${p.decor.pageStickers ? p.stickerPack : 'off'}`,
+    `- Base: ${state.book} | Theme: ${p.theme} | Desk: ${p.deskOverride || 'default'} | Falling items: ${p.fallOverride || 'default'}`,
+    `- Foldable-phone calendar: ${p.phoneEnabled ? `on (date ${p.phoneDate || 'default'}, label ${p.phoneMark || 'default'})` : 'off'}`,
+    `- Cover: ${p.coverScript || 'default'} / ${p.coverName || 'default'} | Closing greeting: ${p.finaleBig || 'default'}`,
+    '- Keep it restrained: only the interactions that fit this relationship. When done, check it on a computer and a phone, and pack it into one offline HTML file.',
+  ].join('\n');
+  const brief = lang === 'zh' ? briefZh : briefEn;
   try { await navigator.clipboard.writeText(brief); toast(UI[lang].tBrief); } catch (e) { prompt('Brief:', brief); }
 };
 

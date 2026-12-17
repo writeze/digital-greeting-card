@@ -32,6 +32,8 @@ const ASSET = window.__ASSETS || { photo: B.assets.photo, phone: B.assets.phone 
 const IMG = {};
 // 让出主线程并允许浏览器完成一帧重绘，避免加载动画卡死（烘焙/虚拟时钟模式下直接跳过）
 const breathe = () => (Q.has('bake') || window.__virt?.on ? Promise.resolve() : new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
+// English books: interface text in English (the Chinese stays the default)
+const EN_UI = B.lang === 'en', tx = (zh, en) => (EN_UI ? en : zh);
 function setProg(pct, text) {
   const bar = $('#prog i'), p = $('#loading p');
   if (bar) bar.style.width = clamp(pct, 4, 100) + '%';
@@ -39,7 +41,7 @@ function setProg(pct, text) {
 }
 function bytes(u) { const b = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; }
 async function loadAll() {
-  setProg(10, '正在加载素材……');
+  setProg(10, tx('正在加载素材……', 'Loading pictures…'));
   // 打包版：页面、立体件、气泡都已经画成图片。这里只登记，用到哪张再解码哪张
   if (window.__BAKED_SRC) { for (const [k, o] of Object.entries(window.__BAKED_SRC)) window.__BAKED[k] = { baked: true, key: k, width: o.w, height: o.h, src: o.s, mask: o.m, loops: o.o, texs: [], sp: 99 }; if (ASSET.phone) IMG.phone = await loadImg(ASSET.phone); return; } // 手机亮屏有倒数，要现画
   if (!window.__BAKED) {
@@ -1043,18 +1045,18 @@ function flameInit(p) {
 let micWait = null;
 function micOn() { if (flame.mic) return Promise.resolve(true); return micWait || (micWait = micAsk().finally(() => { micWait = null; $('#mic').classList.remove('wait'); })); }
 async function micAsk() {
-  $('#mic').textContent = '在等你点允许…'; $('#mic').classList.add('wait');
+  $('#mic').textContent = tx('在等你点允许…', 'Waiting for permission…'); $('#mic').classList.add('wait');
   try {
     audioMode('play-and-record');
     const ctx = sfx.unlock(), st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
     if (nTurned !== SP.wish) { st.getTracks().forEach((t) => t.stop()); audioMode('playback'); return false; }
     const an = ctx.createAnalyser(); an.fftSize = 1024; const src = ctx.createMediaStreamSource(st); src.connect(an); flame.mic = { an, buf: new Float32Array(1024), st, src };
-    $('#mic').textContent = '对着麦克风吹'; $('#mic').classList.add('on'); music.duck(0); return true;
-  } catch (e) { audioMode('playback'); $('#mic').textContent = '麦克风开不了，按住蛋糕也行'; return false; }
+    $('#mic').textContent = tx('对着麦克风吹', 'Blow into the mic'); $('#mic').classList.add('on'); music.duck(0); return true;
+  } catch (e) { audioMode('playback'); $('#mic').textContent = tx('麦克风开不了，按住蛋糕也行', 'No mic? Hold the cake instead'); return false; }
 }
 function micOff() {
   if (flame.mic) { flame.mic.st.getTracks().forEach((t) => t.stop()); flame.mic.src.disconnect(); flame.mic = null; audioMode('playback'); music.duck(1); }
-  $('#mic').textContent = '开麦克风吹'; $('#mic').classList.remove('on');
+  $('#mic').textContent = tx('开麦克风吹', 'Blow with mic'); $('#mic').classList.remove('on');
 }
 function relight() {
   flame.allOut = false; flame.blow = 0; decals.wished.target = 0;
@@ -1913,16 +1915,16 @@ export const started = (async function start() {
       { ticket: pair(sl[3]?.[0], sl[3]?.[1]) },
     ]);
   }
-  setProg(34, '正在装订书页……');
+  setProg(34, tx('正在装订书页……', 'Binding the pages…'));
   for (let i = 0; i < N; i++) { leaves.push(new Leaf(i)); setProg(34 + Math.round((i + 1) / N * 24)); await breathe(); }
-  setProg(58, '正在准备立体件……');
+  setProg(58, tx('正在准备立体件……', 'Folding the pop-ups…'));
   const pieceSpecs = await C.buildPiecesAsync(IMG, async (k) => { setProg(58 + Math.min(18, Math.round(k * 0.85))); await breathe(); });
   for (let i = 0; i < pieceSpecs.length; i++) {
     const spec = pieceSpecs[i], p = new Piece(spec); pieces.push(p); pieceById[spec.id] = p;
     setProg(76 + Math.round((i + 1) / Math.max(1, pieceSpecs.length) * 12));
     await breathe();
   }
-  setProg(89, '正在摆放细节……');
+  setProg(89, tx('正在摆放细节……', 'Adding the details…'));
   for (const d of C.buildDecals()) makeDecal(d);
   await breathe();
   for (const d of C.buildStuck(IMG)) makeStuck(d);
@@ -2034,7 +2036,7 @@ export const started = (async function start() {
   if (Q.has('yaw')) cam.yaw = cam.cur.yaw = parseFloat(Q.get('yaw')); if (Q.has('pitch')) cam.pitch = cam.cur.pitch = parseFloat(Q.get('pitch'));
   layout(); desk.settle(n0 === 0 ? -1 : n0 === N ? 1 : 0); desk.mood(n0, 1, true); moodN = n0; desk.light(hemi, sun); onSpread(nTurned); { const sp = homeOf(nTurned); bud.spot = nTurned; bud.hopAt = -1; bud.p.set(sp[0], surfaceY(sp[0], sp[1]), sp[1]); }
   cam.cur.tx = cam.tx = nTurned === 0 ? W / 2 : nTurned === N ? -W / 2 : 0; ui.shift = (ui.top - ui.bot) / 2; cam.cur.dist = fitDist();
-  setProg(95, '准备翻开……');
+  setProg(95, tx('准备翻开……', 'Almost ready…'));
   // 先只上传当前这一页（以及下一页）要用的图，其余的进书以后每帧上传一张，避免首次打开卡死
   await testBitmap();
   { const now = [...TODO].filter((h) => h.sp === n0 || (n0 === 0 && h.sp === 1 && /^face/.test(h.key))); await Promise.all(now.map(want)); for (const h of now) { TODO.delete(h); upload(h); await breathe(); } }
@@ -2043,7 +2045,7 @@ export const started = (async function start() {
     if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); // 只编译当前可见材质，不一次性强行上传全书隐藏贴图
     renderer.setViewport(0, 0, 2, 2); renderer.render(scene, camera); resize();
   }
-  setProg(100, '准备好了');
+  setProg(100, tx('准备好了', 'Ready'));
   try { sfx.warm(); } catch (e) { /* 等第一次点击再说 */ } // 声音设备先准备好，第一次点击就不卡
   for (let s = 0; s <= N; s++) reveal[s].value = s === n0 ? 1 : 0;
   if (n0) { for (const p of pieces) if (p.spread === n0 && p.trig) p.u = 1; }

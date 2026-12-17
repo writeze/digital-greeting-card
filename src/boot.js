@@ -7,6 +7,17 @@ import THEMES from '../themes/index.js';
   const T = THEMES[new URLSearchParams(location.search).get('theme')] || THEMES[window.__THEME] || THEMES[B.theme] || THEMES.winter, st = document.documentElement.style;
   st.setProperty('--cloth', T.cover.cloth); st.setProperty('--sky1', T.cover.sky[0]); st.setProperty('--sky2', T.cover.sky[1]);
   // 书名可能来自分享链接（#c=…），只当文字放，不当网页代码解析
+  if (B.lang === 'en') { // English book: replace the Chinese in the page before it shows
+    document.documentElement.lang = 'en';
+    const lab = (sel, v) => { const e = q(sel); if (e) e.setAttribute('aria-label', v); };
+    lab('#loading', 'Binding the book'); lab('[data-go="prev"]', 'Previous page'); lab('[data-go="next"]', 'Next page'); lab('[data-go="reset"]', 'Reset view');
+    lab('[data-go="music"]', 'Music'); lab('[data-go="sound"]', 'Sound'); lab('[data-go="clawd"]', 'Clawd menu');
+    set('#loading p', 'Binding the book…'); set('#hint', 'Tap the cover to open'); set('#mic', 'Blow with mic'); set('#lbClose', 'Tap to close');
+    const rot = q('#rot'); if (rot && rot.lastChild) rot.lastChild.textContent = 'Rotate for a larger book';
+    set('#cmPoke', 'Demo page'); set('#cmMascot', 'Mascot'); set('#cmMinimal', 'Minimal desk'); set('#cmAuto', 'Auto-flip'); set('#cmFull', 'Fullscreen'); set('#clawdMenu .cm-lbl', 'Accessory');
+    const wear = { '': 'Auto', phones: 'Phones', beanie: 'Beanie', shades: 'Shades', party: 'Party', nightcap: 'Cap', none: 'None' };
+    document.querySelectorAll('#cmWears button').forEach((b) => { if (wear[b.dataset.w]) b.textContent = wear[b.dataset.w]; });
+  }
   const br = q('#brand'); if (br) br.replaceChildren(String(B.bookName), document.createElement('br'), B.lang === 'en' ? 'VOL. 1 · 2026' : '第一册 · 2026');
 }
 (function () {
