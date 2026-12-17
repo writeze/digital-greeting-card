@@ -1,0 +1,27 @@
+<!-- Plugin icon source. Render to plugin/.claude-plugin/icon.png at 1024x1024. -->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="pgL" x1="0" x2="1"><stop offset="0" stop-color="#FBF3E4"/><stop offset=".82" stop-color="#F4E7CF"/><stop offset="1" stop-color="#E3D0AE"/></linearGradient>
+    <linearGradient id="pgR" x1="1" x2="0"><stop offset="0" stop-color="#FBF3E4"/><stop offset=".82" stop-color="#F4E7CF"/><stop offset="1" stop-color="#E3D0AE"/></linearGradient>
+    <clipPath id="leftHalf"><rect x="0" y="0" width="512" height="1024"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="#E9D3AF"/>
+  <ellipse cx="512" cy="800" rx="400" ry="54" fill="#000" opacity=".10"/>
+  <!-- cover -->
+  <path d="M512 498 L150 446 L126 744 L512 808 L898 744 L874 446 Z" fill="#A9322C"/>
+  <!-- page block -->
+  <path d="M512 480 L162 430 L142 714 L512 774 L882 714 L862 430 Z" fill="#E6D4B2"/>
+  <path d="M512 466 L170 418 L152 698 L512 756 Z" fill="url(#pgL)"/>
+  <path d="M512 466 L854 418 L872 698 L512 756 Z" fill="url(#pgR)"/>
+  <!-- heart shadow -->
+  <ellipse cx="512" cy="700" rx="120" ry="16" fill="#000" opacity=".10"/>
+  <!-- standing heart: dark left half, light right half, fold line in the middle -->
+  <g>
+    <path d="M512 700 C 296 552, 262 352, 392 318 C 454 302, 498 336, 512 384 C 526 336, 570 302, 632 318 C 762 352, 728 552, 512 700 Z" fill="#D9473D"/>
+    <path clip-path="url(#leftHalf)" d="M512 700 C 296 552, 262 352, 392 318 C 454 302, 498 336, 512 384 L512 700 Z" fill="#B8352F"/>
+    <line x1="512" y1="384" x2="512" y2="700" stroke="#8E2823" stroke-width="5"/>
+  </g>
+  <!-- two gold stars -->
+  <path d="M790 250 l14 34 36 3 -28 23 9 35 -31 -19 -31 19 9 -35 -28 -23 36 -3 Z" fill="#E0A93B"/>
+  <path d="M236 300 l9 22 23 2 -18 15 6 22 -20 -12 -20 12 6 -22 -18 -15 23 -2 Z" fill="#E0A93B"/>
+</svg>

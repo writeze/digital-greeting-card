@@ -1,0 +1,15 @@
+{
+  "name": "digital-greeting-card",
+  "owner": {
+    "name": "writeze",
+    "url": "https://github.com/writeze"
+  },
+  "description": "A Claude plugin for making 3D pop-up book greeting cards that open in the browser.",
+  "plugins": [
+    {
+      "name": "digital-greeting-card",
+      "source": "./plugin",
+      "description": "Make a 3D pop-up book greeting card for a birthday, anniversary or holiday, and pack it into one offline HTML file."
+    }
+  ]
+}

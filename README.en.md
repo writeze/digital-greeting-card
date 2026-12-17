@@ -55,7 +55,17 @@ Both demos use fictional stories and original illustrated placeholder characters
 - **Quick Path**: Pick Anniversary or Birthday, swap the name, date, 1 photo, a few lines, and a built-in theme, then pack and send.
 - **Custom Build**: Start from the style and palette you like (picture-book, pixel art, ink sketch, film Polaroid, papercraft, neon, minimal washi, comic), bring in real photos, phone screenshots, or character/pet cutouts, and keep, remove, or add interactions (such as shake-to-snow, envelope letter + keepsake download, multi-photo Polaroids, or voice clips).
 
-If you build with an AI coding assistant, have it read [AGENTS.md](AGENTS.md) first—it will ask whether you want the quick path or a custom build and suggest 2–3 fitting directions. Style keywords, color palettes, interaction prompts, and reference sites are in [docs/风格与配色参考.md](docs/风格与配色参考.md).
+If you build with an AI coding assistant, have it read [AGENTS.en.md](AGENTS.en.md) first—it will ask whether you want the quick path or a custom build and suggest 2–3 fitting directions. Every replaceable field is listed in [docs/en/fields.md](docs/en/fields.md); style keywords, color palettes, interaction prompts, and reference sites are in [docs/en/style-guide.md](docs/en/style-guide.md).
+
+## Claude Plugin
+
+This repository is also a Claude plugin. Install it in Claude Code:
+
+```
+/plugin install digital-greeting-card --marketplace writeze/digital-greeting-card
+```
+
+Then ask Claude for a birthday or anniversary card. The plugin is in [plugin/](plugin/): it carries its own copy of the template, which `sh tools/sync-plugin.sh` refreshes after changes here. See [plugin/README.md](plugin/README.md) for what it runs.
 
 ## What You Can Change
 
