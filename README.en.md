@@ -36,7 +36,7 @@ A front-end web card template split cleanly into three layers (**Engine + Themes
 
 Beyond fixed templates, themes, desks, falling particles, and sticker packs can be mixed freely for seasonal gifts or your own personal concepts:
 
-- **Christmas Edition (`?theme=christmas&stickers=christmas`)**: Deep crimson foil cover, falling snow, dark walnut desk, red-and-green bunting, plus 3 illustrated Christmas stickers (mini tree, hot cocoa, golden jingle bell).
+- **Christmas Edition (`?theme=christmas&stickers=christmas`)**: Pine green cloth cover with gold foil, falling snow, dark walnut desk, red-and-green bunting, plus 3 illustrated Christmas stickers (mini tree, hot cocoa, golden jingle bell).
 - **Lunar New Year Edition (`?theme=newyear&stickers=newyear`)**: Festive red-and-gold cloth cover with golden sparkles and 3 illustrated New Year stickers (lantern, lucky envelope, tangerines).
 - **Minimal Mode (`?minimal=1`) & Selective Accessories**: Toggle off desk tape rolls, top bunting flags, desk mascot, falling particles, and default page stickers individually for a calm, uncluttered desk—or place individual stickers onto the current spread and drag them directly on the page to pin their spot inside [studio.html](https://writeze.github.io/digital-greeting-card/studio.html?lang=en).
 - **Custom Sticker Packs & Live Studio**: Switch between 8 built-in illustrated sticker packs (Christmas, New Year, Birthday, Cozy, plus Spring, Summer, Autumn and Travel to pair with the matching themes, e.g. `?theme=spring&stickers=spring`) or upload your own PNG/WebP/SVG stickers (or paste image URLs from free asset sites) right in [studio.html](https://writeze.github.io/digital-greeting-card/studio.html?lang=en)—they automatically get crisp white die-cut paper edges.

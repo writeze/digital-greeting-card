@@ -10,9 +10,9 @@ There are two ways to make your own pop-up book: **quick** (change the names, th
 
 | Occasion | Two common art styles | Palette | Interactions to keep first |
 |---|---|---|---|
-| **Couple's anniversary** | Picture-book gouache / instant film | Mulled-wine Christmas, midnight blue and gold | Foldable-phone calendar, first photo together, candles, original music box tune |
+| **Couple's anniversary** | Picture-book gouache / instant film | Pine Christmas, midnight blue and gold | Foldable-phone calendar, first photo together, candles, original music box tune |
 | **Birthday for a friend or family** | Retro pixel / comic stickers | Nautical travel, sea-salt soda | 8-bit chat screen, tickle the laughing face, birthday launch event, candles, Happy Birthday music box |
-| **Long distance or a trip** | Pen line art / film album | Nautical travel, caramel maple | Foldable-phone countdown, route on the photo page, numbers on the launch slides |
+| **Long distance or a trip** | Pen line art / film album | Nautical travel, clay maple | Foldable-phone countdown, route on the photo page, numbers on the launch slides |
 | **Graduation, thanks or New Year** | Japanese washi / layered paper cut | Matcha and cherry spring, butter avocado | Photo spec sheet, wish page, note on the back cover (the inside-joke page can go) |
 
 ---
@@ -38,12 +38,12 @@ A simple rule: one main cover colour, one soft paper colour, one brighter accent
 
 | Name | Cover cloth (`cloth`) | Cover dark (`dark`) | Paper (`paper`) | Band / accent (`band`) | Good for |
 |---|---|---|---|---|---|
-| **Mulled-wine Christmas** (built-in `christmas`) | `#b3262e` | `#4a0f14` | `#fbf1e1` | `#2f6b4f` / `#e0b050` | Christmas Eve, winter anniversaries |
-| **Nautical travel** (built-in `travel`) | `#2f5d7c` | `#10283a` | `#f6ecd9` | `#e07a4a` / `#f2c14e` | Long distance, travel, friends' birthdays |
-| **Strawberry cream winter** (built-in `winter`) | `#f0a5b3` | `#7a3a48` | `#fdf0d3` | `#9ccbe9` / `#ffd36a` | Gentle winter, birthdays |
-| **Matcha and cherry spring** (built-in `spring`) | `#9cc39a` | `#3e5a3a` | `#fbf6e6` | `#f5aebd` / `#fde7a0` | Spring, graduation |
-| **Sea-salt soda summer** (built-in `summer`) | `#3f9cc2` | `#123e52` | `#fff6e0` | `#ffd36a` / `#ff7a6a` | Summer, the seaside |
-| **Caramel maple autumn** (built-in `autumn`) | `#c2672f` | `#5a2a10` | `#fbefdc` | `#d9733a` / `#a9c48a` | Autumn, everyday memories |
+| **Pine Christmas** (built-in `christmas`) | `#3e6b55` | `#1e3329` | `#fbf1e1` | `#2f6b4f` / `#e0b050` | Christmas Eve, winter anniversaries |
+| **Nautical travel** (built-in `travel`) | `#3f5a86` | `#1b2537` | `#f6ecd9` | `#e07a4a` / `#f2c14e` | Long distance, travel, friends' birthdays |
+| **Dusty rose winter** (built-in `winter`) | `#a96878` | `#331e23` | `#fdf0d3` | `#9ccbe9` / `#ffd36a` | Gentle winter, birthdays |
+| **Matcha and cherry spring** (built-in `spring`) | `#87985a` | `#2d331f` | `#fbf6e6` | `#f5aebd` / `#fde7a0` | Spring, graduation |
+| **Sea-salt soda summer** (built-in `summer`) | `#4c93a6` | `#1a3137` | `#fff6e0` | `#ffd36a` / `#ff7a6a` | Summer, the seaside |
+| **Clay maple autumn** (built-in `autumn`) | `#b0694a` | `#392319` | `#fbefdc` | `#d9733a` / `#a9c48a` | Autumn, everyday memories |
 | **Midnight blue and gold** (to build) | `#1c2841` | `#0b1220` | `#f7f2e8` | `#d4a853` / `#4a6fa5` | Cinematic, anniversaries, New Year |
 | **Butter avocado** (to build) | `#7a9a7e` | `#2e4030` | `#faf6ed` | `#e8b86d` / `#d97c64` | Everyday journal, film style |
 | **Lavender dusk** (to build) | `#6f5e8c` | `#2d2240` | `#f7f3fa` | `#e5a4b8` / `#f2d08a` | Night scenes, anniversaries |

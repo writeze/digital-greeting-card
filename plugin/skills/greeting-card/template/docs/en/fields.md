@@ -81,13 +81,13 @@ The cake, gift, balloons and baubles in `assets/props/` are public-domain (CC0) 
 
 | Name | Look | Good for |
 |---|---|---|
-| `winter` | Pink cloth, light wood desk, paper snowflakes | Winter birthdays and anniversaries |
-| `christmas` | Deep red cloth with gold, dark wood desk, holly, red and green bunting | Christmas, anniversaries around Christmas Eve |
-| `newyear` | Red cloth with warm gold, falling gold stars | New Year, Lunar New Year |
-| `spring` | Sage green cloth, green gingham, cherry petals | Spring anniversaries, graduation |
-| `summer` | Sea blue cloth, blue gingham, starfish and bubbles, fireflies on the pixel screen | Summer birthdays, seaside trips |
-| `autumn` | Rust red cloth, dark wood desk, maple leaves | Autumn anniversaries |
-| `travel` | Dark teal cloth, navy cutting mat like a chart, paper planes, tickets, a route drawn on the photo page | Long distance, travel, people who met on a trip |
+| `winter` | Dusty rose cloth, light wood desk, paper snowflakes | Winter birthdays and anniversaries |
+| `christmas` | Pine green cloth with gold, dark wood desk, holly, red and green bunting | Christmas, anniversaries around Christmas Eve |
+| `newyear` | Vermilion cloth with warm gold, falling gold stars | New Year, Lunar New Year |
+| `spring` | Olive green cloth, green gingham, cherry petals | Spring anniversaries, graduation |
+| `summer` | Lake blue cloth, blue gingham, starfish and bubbles, fireflies on the pixel screen | Summer birthdays, seaside trips |
+| `autumn` | Clay cloth, dark wood desk, maple leaves | Autumn anniversaries |
+| `travel` | Indigo cloth, navy cutting mat like a chart, paper planes, tickets, a route drawn on the photo page | Long distance, travel, people who met on a trip |
 
 A theme sets:
 

@@ -25,7 +25,7 @@ Go through these four steps. **At each step offer only 2 or 3 options that fit**
    - Ask three light questions: (1) who it is for and what day (anniversary, Christmas, New Year, birthday, graduation…); (2) what things, colours and mood the other person likes (hot cocoa, red lanterns, film cameras, the seaside, teddy bears, a favourite show); (3) the one sentence or small story they most want in it.
    - **Say back the plan you took from that** (theme colours, desk surface, falling items, sticker pack or custom stickers, which interactions to keep) and change code only after they agree.
 2. **Set the art style, colours and stickers** (see `docs/en/style-guide.md`).
-   - Seven built-in themes can be used as they are or mixed: `christmas` (deep red, pine and gold), `newyear` (red and gold, lanterns), `winter`, `spring`, `summer`, `autumn`, `travel`.
+   - Seven built-in themes can be used as they are or mixed: `christmas` (pine green and gold), `newyear` (red and gold, lanterns), `winter`, `spring`, `summer`, `autumn`, `travel`.
    - Eight hand-drawn sticker packs (`christmas`, `newyear`, `birthday`, `cute`, `spring`, `summer`, `autumn`, `travel`, or `mix`; the seasonal and travel packs go with the theme of the same name). Users can also add their own PNG, WebP or SVG stickers or image links, through `?stickers=`, the custom sticker list, or the upload in `studio.html`.
    - If the user sends a reference picture, colour codes or a web page they like, build a new theme in `themes/index.js` from it.
 3. **Bring in photos and other material.**
