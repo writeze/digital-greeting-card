@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio · Digital Greeting Card</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='21' height='26' rx='3' fill='%23e8899c'/%3E%3Crect x='11' y='8' width='12' height='5' rx='1' fill='%23fdf8ee'/%3E%3C/svg%3E">
 <meta name="description" content="Customize a 3D pop-up book greeting card live: edit the text, place stickers, switch themes, share a link or a QR code.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Digital Greeting Card Studio">
@@ -597,7 +598,16 @@ details.fold .fold-in { display: flex; flex-direction: column; gap: 10px; margin
 </div>
 
 <script>
+// 镭射贴纸是书里现画的（src/foil-art.js），没有图片文件；这里只画个小图标当缩略图
+const LASER_ICON = {
+  heart: 'M32 54C8 36 8 14 22 12c6 0 9 4 10 8 1-4 4-8 10-8 14 2 14 24-10 42Z', star: 'M32 7l7.6 16.4 17.9 2.2-13.2 12.3 3.5 17.7L32 46.8 16.2 55.6l3.5-17.7L6.5 25.6l17.9-2.2Z',
+  spark: 'M32 4c3 18 8 25 26 28-18 3-23 10-26 28-3-18-8-25-26-28 18-3 23-10 26-28Z', disc: 'M32 6a26 26 0 1 0 .1 0ZM32 25a7 7 0 1 1-.1 0Z',
+  seal: 'M32 5l5 4 6-2 3 6 7 1v7l5 5-3 6 3 6-5 5v7l-7 1-3 6-6-2-5 4-5-4-6 2-3-6-7-1v-7l-5-5 3-6-3-6 5-5v-7l7-1 3-6 6 2Z', motif: 'M32 8l6 12 13-3-4 12 11 7-12 5 1 13-12-4-3 10-5-10-11 5 1-13-12-4 10-8-5-12 13 1Z',
+  daisy: 'M32 7a9 9 0 0 1 9 9 9 9 0 0 1 13 9 9 9 0 0 1 0 14 9 9 0 0 1-13 9 9 9 0 0 1-18 0 9 9 0 0 1-13-9 9 9 0 0 1 0-14 9 9 0 0 1 13-9 9 9 0 0 1 9-9Z', ticket: 'M5 18h54v9a5 5 0 0 0 0 10v9H5v-9a5 5 0 0 0 0-10Z',
+};
+const thumbOf = (src) => { const k = /^laser:(\w+)/.exec(src)?.[1]; if (!k || !LASER_ICON[k]) return src; const c = k === 'star' ? '<stop stop-color="#fff0c0"/><stop offset=".45" stop-color="#eeb64a"/><stop offset="1" stop-color="#b57a22"/>' : '<stop stop-color="#ffc4dc"/><stop offset=".3" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#b6f2d2"/><stop offset=".78" stop-color="#aed0ff"/><stop offset="1" stop-color="#dcb8ff"/>'; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">${c}</linearGradient></defs><path d="${LASER_ICON[k]}" fill="url(#g)" fill-rule="evenodd" stroke="#fffdf8" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/><path d="${LASER_ICON[k]}" fill="none" stroke="rgba(70,50,40,.35)" stroke-width="1"/></svg>`); };
 const PACKS = {
+  laser: { zh: '镭射', en: 'Holo', ja: 'ホログラム', ko: '홀로그램', imgs: Object.keys(LASER_ICON).map((k) => 'laser:' + k) },
   christmas: { zh: '圣诞', en: 'Christmas', ja: 'クリスマス', ko: '크리스마스', imgs: ['assets/stickers/christmas/tree.webp', 'assets/stickers/christmas/cocoa.webp', 'assets/stickers/christmas/bell.webp'] },
   newyear: { zh: '新年', en: 'New Year', ja: '新年', ko: '새해', imgs: ['assets/stickers/newyear/lantern.webp', 'assets/stickers/newyear/hongbao.webp', 'assets/stickers/newyear/tangerine.webp'] },
   birthday: { zh: '生日', en: 'Birthday', ja: '誕生日', ko: '생일', imgs: ['assets/stickers/birthday/hat.webp', 'assets/stickers/birthday/cupcake.webp', 'assets/stickers/birthday/gift.webp'] },
@@ -773,7 +783,7 @@ const state = {
   theme: qs.get('theme') || 'christmas',
   deskOverride: qs.get('desk') || '',
   fallOverride: qs.get('fall') || (initMinimal ? 'none' : ''),
-  stickerPack: initMinimal ? 'christmas' : (qs.get('stickers') || 'christmas'),
+  stickerPack: initMinimal ? 'christmas' : (qs.get('stickers') || 'laser'),
   decor: {
     flags: !initMinimal,
     props: !initMinimal,
@@ -921,7 +931,7 @@ function renderPlacedList() {
   const list = state.placedStickers.filter((s) => s.spread === curSpread);
   if (!list.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<span class="note" style="margin-right:2px">${UI[lang].placedLabel} (${list.length})</span>` +
-    list.map((s) => `<span class="placed-chip"><img src="${escAttr(s.src)}" alt=""><button type="button" class="sz" data-sz="${escAttr(s.id)}" title="size">${sizeLabelOf(s.scale || 1)}</button><button type="button" class="rm-chip" data-rm="${escAttr(s.id)}" title="remove">×</button></span>`).join('');
+    list.map((s) => `<span class="placed-chip"><img src="${escAttr(thumbOf(s.src))}" alt=""><button type="button" class="sz" data-sz="${escAttr(s.id)}" title="size">${sizeLabelOf(s.scale || 1)}</button><button type="button" class="rm-chip" data-rm="${escAttr(s.id)}" title="remove">×</button></span>`).join('');
   el.querySelectorAll('button[data-sz]').forEach((b) => b.onclick = () => {
     const item = state.placedStickers.find((x) => x.id === b.dataset.sz);
     if (!item) return;
@@ -1019,7 +1029,7 @@ function renderStickerGrid() {
   });
   (PACKS[state.stickerPack]?.imgs || []).forEach((src) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'stk-btn';
-    b.innerHTML = `<img src="${escAttr(src)}" alt="">`;
+    b.innerHTML = `<img src="${escAttr(thumbOf(src))}" alt="">`;
     b.onclick = () => placeStickerOnCurrentPage(src);
     grid.appendChild(b);
   });

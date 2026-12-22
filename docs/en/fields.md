@@ -95,6 +95,8 @@ A theme sets:
 - Paper colour and torn colour band of each spread. With a dark band, give the title a light text colour (`ink`).
 - Falling items: snow, petals, leaves, bubbles, stars.
 - Patterns for stickers and paper cut-outs on the desk: `flake`, `holly`, `blossom`, `leaf`, `shell`, `plane`, `tree`, `ticket`, `sun`.
+- Sticker finish: leave `stickerPack` out or set `'laser'` for holographic stickers, `'classic'` for flat printed ones, `'none'` for no stickers, or a pack name such as `'christmas'` for illustrated ones.
+- Cover foil colour: set `cover.foil` in the theme to a `#` colour; without one the foil is gold.
 - Desk and bunting patterns.
 - The sky, ground, trees and falling items on the pixel screen in chapter one.
 
@@ -120,6 +122,8 @@ Changing an interaction means changing code. Where each one lives:
 | NO.5 Make a wish | Hold the cake or blow into the mic; the candles go out and the wish appears; the person beside it closes their eyes, smiles, waves | `flameUpdate` in `main.js` | Change `wish.wished`, swap the wish-page person |
 | NO.6 | Pop balloons, open the gift for confetti, play the music box tune | `popBalloon`, `burst` in `main.js`, `TUNES` in `play.js` | Change `finale`, `tune`; add tunes to `TUNES` in the same format |
 | Back cover | Barcode | page 15 in `content.js` | Change `barcode`, `back.text` |
+| Desk | The envelope opens; holographic stickers peel off the sheet and stick in the book | `buildProps` in `props.js` | The letter uses `cover.name`; change the sticker designs in `LASER` in `foil-art.js` |
+| Sounds | Book thump, buttons, bell | `BANK` in `foley.js` | Replace the MP3 of the same name in `assets/sfx/`; add the name of any new file to `BANK`, and packing includes it |
 
 To add a new interaction, the easy way is to change "what happens when it is tapped", not "what stands up":
 

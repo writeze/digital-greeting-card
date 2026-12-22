@@ -7,7 +7,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DEST="$ROOT/plugin/skills/greeting-card/template"
 rm -rf "$DEST"
 mkdir -p "$DEST/tools" "$DEST/docs/en"
-for f in index.html studio.html AGENTS.en.md NOTICE-ASSETS.en.md LICENSE package.json .gitignore; do
+for f in index.html studio.html AGENTS.en.md NOTICE-ASSETS.en.md LICENSE package.json manifest.json .gitignore; do
   cp "$ROOT/$f" "$DEST/$f"
 done
 for d in src content themes assets lib; do

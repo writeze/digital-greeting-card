@@ -58,7 +58,7 @@ node tools/bake.mjs --book=<name>
 node tools/pack.mjs --book=<name>
 ```
 
-`npm install` downloads the two pinned build tools in `package.json` (esbuild and playwright-core); no browser is downloaded, the installed Chrome is used. The result is `build/<name>.html`, about 8 MB, which opens offline on a computer or phone.
+`npm install` downloads the two pinned build tools in `package.json` (esbuild and playwright-core); no browser is downloaded, the installed Chrome is used. The result is `build/<name>.html`, about 9 MB, which opens offline on a computer or phone.
 
 ## Keep in mind
 

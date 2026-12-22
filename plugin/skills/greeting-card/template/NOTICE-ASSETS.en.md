@@ -12,7 +12,11 @@ The code is MIT licensed (see `LICENSE`). The sources and licenses of the non-co
 | `assets/demo/photo.jpg` | Original picture-book placeholder photo (fictional, no real person) | MIT, same as the code |
 | `assets/stickers/{christmas,newyear,birthday,cute}/*.webp` | Original holiday and theme sticker packs (Christmas, New Year, birthday, cute; 12 stickers) | MIT, same as the code |
 | `assets/stickers/{spring,summer,autumn,travel}/*.webp` | Seasonal and travel sticker packs, 12 stickers. Generated in December 2026 with OpenAI image generation (through Codex) in the style of the 12 above, picked one by one, background removed, scaled to 256 px | MIT, same as the code |
-| Background music, music box tunes, 8-bit music on the screen page | Synthesized in the browser with Web Audio; there are no audio files in the repository | The tunes were written for this project. The Happy Birthday melody is in the public domain |
+| `assets/sfx/thump-*.mp3`, `land-*.mp3` | Kenney, Impact Sounds <https://kenney.nl/assets/impact-sounds>, trimmed, levelled and converted to MP3 | CC0 |
+| `assets/sfx/tick.mp3`, `on.mp3`, `off.mp3` | Kenney, UI Audio <https://kenney.nl/assets/ui-audio>, same processing | CC0 |
+| `assets/sfx/triangle.mp3` | Freesound, cabled_mess <https://freesound.org/people/cabled_mess/sounds/349504/>, same processing | CC0 |
+| `assets/sfx/ding.mp3` | Freesound, LegitCheese <https://freesound.org/people/LegitCheese/sounds/571513/>, same processing | CC0 |
+| Paper sounds when pages turn, background music, music box tunes, 8-bit music on the screen page | Synthesized in the browser with Web Audio, no audio files | The tunes were written for this project. The Happy Birthday melody is in the public domain |
 | Clawd (the pixel crab) | Anthropic's mascot, redrawn here in pixels | This is an unofficial personal project, not affiliated with Anthropic. For commercial use, replace it with your own character |
 
 No handwriting font is included. LXGW WenKai, under the SIL Open Font License, is recommended. Download it, convert it to WOFF2, save it as `fonts/hand.woff2`, and turn on the `handFont: 'fonts/hand.woff2'` line in `assets` in your content file.

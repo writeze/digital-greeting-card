@@ -75,7 +75,7 @@ export default {
     },
     photo: {
       title: 'First Photo', sub: 'NEW YEAR EVE', count: ['1', 'shot'],
-      specs: [['DATE', 'Dec 31, last winter'], ['PLACE', 'South Station Gate'], ['WEATHER', 'Light snow, -3°C'], ['HOLDING', 'Two paper cups'], ['CAMERA', 'A kind passerby'], ['RESULT', 'Blurry, still favorite']],
+      specs: [['DATE', 'Dec 31, last winter'], ['PLACE', 'South Station Gate'], ['WEATHER', 'Light snow, 3 below'], ['HOLDING', 'Two paper cups'], ['CAMERA', 'A kind passerby'], ['RESULT', 'Blurry, still favorite']],
       stamp: 'KEEP IT',
       caption: 'Fresh snow crunching outside the gate.',
       lightbox: { title: 'New Year Eve · Station Gate', meta: 'Four hours on the train to meet you. Shot by a friendly stranger.' },

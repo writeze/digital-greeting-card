@@ -1,4 +1,4 @@
-// 界面上的液态玻璃：按钮条、提示、麦克风按钮。照着苹果系统底栏那种「透明玻璃」做：
+// 界面上的液态玻璃：按钮条、提示、麦克风按钮、Clawd 菜单。照着苹果系统底栏那种「透明玻璃」做：
 // · 中间几乎全透：后面的画面只柔一点、亮一点，看得清后面是什么，玻璃自己的颜色很淡（--g-veil）；
 // · 边缘一圈是厚玻璃的弧面：越靠边，后面的画面被往里弯得越厉害，红、绿、蓝弯得不一样多，出现细细的彩边；
 // · 高光是贴着边的一条细线，朝光的那一角最亮，对角也亮一点；光的方向跟着鼠标（手机上跟着倾斜）走；
@@ -14,7 +14,7 @@ import * as THREE from 'three';
 const VERT = `uniform vec4 uQuad;
 void main(){ vec2 p = uQuad.xy + position.xy * uQuad.zw; gl_Position = vec4(p, 0., 1.); }`;
 // 坐标都是画布像素，左下角为原点。uBox：玻璃的中心和半宽半高；uDrop：液滴；uK：1 个 CSS 像素是几个画布像素
-const FRAG = `uniform sampler2D uScreen; uniform vec2 uRes, uLight; uniform vec4 uBox, uDrop, uGroove, uVeil, uEdge, uDropTint; uniform float uRad, uK, uBlur, uBez, uOp, uL, uG, uGR, uMerge;
+const FRAG = `uniform sampler2D uScreen; uniform vec2 uRes, uLight; uniform vec4 uBox, uDrop, uGroove, uVeil, uEdge, uDropTint; uniform float uRad, uK, uBlur, uBez, uOp, uL, uG, uGR, uMerge, uPanel;
 float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
 float dB(vec2 p){ return box(p - uBox.xy, uBox.zw, min(uRad, min(uBox.z, uBox.w))); }
@@ -57,7 +57,7 @@ void main(){
   float bz0 = top ? max(.5 * uK, min(uDrop.z, uDrop.w) * .5 * Lw) : uBez;
   float s = max(-ds, 0.), e = 1. - clamp(s / bz0, 0., 1.), e2 = e * e;
   // 折射：边上的画面往里弯，越靠边越厉害（弧面越陡）；胶囊中间再放大一点
-  vec2 off = -g * bz0 * (.95 * e2 * e + .22 * e2);
+  vec2 off = -g * bz0 * (.95 * e2 * e + .22 * e2) * (1. - .55 * uPanel); // 菜单弯得轻一点，不然边角会把后面的丝带拉成一块色斑
   if (top) off += -(fc - uDrop.xy) * .12 * Lw;
   // 麦克风：液滴和按钮融在一起，里面放大，边上也有一圈弯
   float wD = 0.; vec2 gD = vec2(0., 1.); float ddm = 1e4;
@@ -75,12 +75,16 @@ void main(){
   float ign = fract(52.9829189 * fract(dot(fc, vec2(.06711056, .00583715)))) * 6.2832;
   vec4 bzv = busy(fc + off, 7. * uK + uBlur * 2., ign); float fz = .55 * smoothstep(.025, .08, bzv.a) * smoothstep(.9, .35, e); // 只有字这种黑白分明的才柔一半，彩纸、木纹照样清楚
   if (fz > .01) { vec4 b2 = busy(fc + off, 7. * uK + uBlur * 2., ign + 1.9635), b3 = busy(fc + off, 5. * uK + uBlur * 2., ign + 3.927); bzv.rgb = (bzv.rgb + b2.rgb + b3.rgb) / 3.; } // 花的地方多取两轮，颗粒更细
+  if (uPanel > .5) { // 菜单这种大块的：中间磨砂，字才看得清；边上一圈照样透明、照样折射
+    vec3 p = busy(fc + off, 15. * uK, ign).rgb + busy(fc + off, 15. * uK, ign + 2.1).rgb + busy(fc + off, 9. * uK, ign + 4.2).rgb;
+    bzv.rgb = p / 3.; bzv.rgb = mix(vec3(dot(bzv.rgb, vec3(.2126, .7152, .0722))), bzv.rgb, .72); fz = 1. - .3 * smoothstep(.75, 1., e); // 只有最外面一两个像素看得到折射
+  }
   c = mix(c, bzv.rgb, fz);
   // 最外面一圈还映出一点玻璃外面的画面，像弯的镜子
   c = mix(c, tap(fc + g * (s * 2. + 2. * uK)), .14 * e2 * e);
   float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.12) * 1.03 + .012;
   // 玻璃的颜色是「染」上去的：保留后面画面的明暗，只换成玻璃的颜色，深色玻璃盖在木纹上不会发灰发紫
-  float lv = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, uVeil.rgb * (.45 + 1.1 * lv), uVeil.a);
+  float lv = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, uVeil.rgb * mix(.45 + 1.1 * lv, 1., .75 * uPanel), uVeil.a * (1. - .2 * uPanel * e2 * e));
   // 胶囊：点亮的按钮（Clawd）带它自己的颜色；按钮条上紧挨着胶囊的地方暗一点，像胶囊浮在上面
   if (top) c = mix(c, uDropTint.rgb, uDropTint.a * Lw);
   else if (lens) c *= 1. - .1 * Lw * (1. - smoothstep(0., 6. * uK, dd));
@@ -122,18 +126,19 @@ function spring(o, k, target, w, z, dt) { const v = k + 'v'; o[v] += (w * w * (t
 const HOVER = 0.5; // 槽的深浅：鼠标停在按钮上 0.5，点亮的按钮（.sel）1。液滴只在按下时出现
 
 export function buildGlass({ renderer, grab, tilt, ptr }) {
-  const els = ['#bar', '#hint', '#mic'].map((q) => document.querySelector(q)).filter(Boolean);
+  const els = ['#bar', '#hint', '#mic', '#clawdMenu'].map((q) => document.querySelector(q)).filter(Boolean);
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0.5, 0.5, 0);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const items = els.map((el) => {
-    const U = { uScreen: grab.tex, uRes: grab.res, uQuad: { value: new THREE.Vector4() }, uBox: { value: new THREE.Vector4() }, uDrop: { value: new THREE.Vector4() }, uGroove: { value: new THREE.Vector4() }, uG: { value: 0 }, uGR: { value: 10 }, uMerge: { value: el.tagName === 'BUTTON' ? 1 : 0 }, uRad: { value: 10 }, uK: { value: 1 }, uBlur: { value: 1 }, uOp: { value: 0 }, uBez: { value: 12 }, uL: { value: 0 },
+    const U = { uScreen: grab.tex, uRes: grab.res, uQuad: { value: new THREE.Vector4() }, uBox: { value: new THREE.Vector4() }, uDrop: { value: new THREE.Vector4() }, uGroove: { value: new THREE.Vector4() }, uG: { value: 0 }, uGR: { value: 10 }, uPanel: { value: el.id === 'clawdMenu' ? 1 : 0 }, uMerge: { value: el.tagName === 'BUTTON' ? 1 : 0 }, uRad: { value: 10 }, uK: { value: 1 }, uBlur: { value: 1 }, uOp: { value: 0 }, uBez: { value: 12 }, uL: { value: 0 },
       uVeil: { value: new THREE.Vector4(1, 1, 1, 0.08) }, uEdge: { value: new THREE.Vector4(1, 1, 1, 0.6) }, uDropTint: { value: new THREE.Vector4(1, 1, 1, 0) }, uLight: { value: new THREE.Vector2(-0.45, 0.9) } };
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
     m.frustumCulled = false; m.visible = false; scene.add(m);
     // 液滴的状态（CSS 像素）：x、y 位置，w、h 大小，L 大小档（0 没有，HOVER 悬停，1 按下），各自带速度
     const lens = { x: 0, y: 0, xv: 0, yv: 0, w: 44, h: 44, wv: 0, hv: 0, L: 0, Lv: 0, G: 0, Gv: 0, tx: 0, ty: 0, tw: 44, th: 44, tL: 0, tG: 0 };
     const it = { el, m, U, lens, seps: el.querySelectorAll('.sep'), solo: el.tagName === 'BUTTON', down: false, pid: -1, downBtn: null, hoverBtn: null, lit: null, veil: [1, 1, 1, 0.08], edge: [1, 1, 1, 0.6], dtint: [1, 1, 1, 0], col: false, aimBtn: null, selBtn: null };
+    if (el.id === 'clawdMenu') return it; // 菜单只是一块玻璃，里面的按钮不出液滴
     el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !it.down) hover(it, btnAt(it, e.clientX, e.clientY)); });
     el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !it.down) hover(it, null); });
     el.addEventListener('pointerdown', (e) => {
@@ -209,17 +214,18 @@ export function buildGlass({ renderer, grab, tilt, ptr }) {
   const opacityOf = (el) => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden') return 0; o *= +s.opacity; } return o; };
   const ease = (cur, to, k) => { for (let i = 0; i < 4; i++) cur[i] += (to[i] - cur[i]) * k; return cur; };
   // 每帧：量出每块玻璃在屏幕上的位置、圆角、颜色，液滴弹一弹，光的方向跟着鼠标或倾斜
-  function update(dt, VW, VH) {
-    if (!on) return;
+  function update(dt, VW, VH, oy = 0) { // VH：画布的高；oy：画布比可见区域往上多出来多少
+    if (!on) return; const H = VH - oy;
     moving = false;
     const k = renderer.getContext().drawingBufferWidth / Math.max(1, VW), soft = parseFloat(css.getPropertyValue('--g-blur')) || 6;
     for (const it of items) {
       const r = it.el.getBoundingClientRect(), op = r.width > 0 ? opacityOf(it.el) : 0, U = it.U, ln = it.lens;
+      if (U.uPanel.value && Math.abs(op - U.uOp.value) > 0.002) moving = true; // 菜单淡入淡出时保持 60 帧
       it.m.visible = op > 0.01; U.uOp.value = op;
       if (!it.m.visible) { it.down = false; ln.L = ln.Lv = ln.G = ln.Gv = 0; ln.tL = ln.tG = 0; it.hoverBtn = null; light(it, null); continue; }
       const st = getComputedStyle(it.el), sc = r.width / Math.max(1, it.el.offsetWidth), rad = (parseFloat(st.borderTopLeftRadius) || 0) * sc;
       // 颜色：换页时慢慢过渡（以前 CSS 的 background-color 有 0.5 秒过渡）
-      const veil = parseColor(st.getPropertyValue('--g-veil'), [1, 1, 1, 0.08]), boost = it.el.id === 'bar' ? 1 : 1.5;
+      const veil = parseColor(st.getPropertyValue('--g-veil'), [1, 1, 1, 0.08]), boost = it.el.id === 'bar' || U.uPanel.value ? 1 : 1.5;
       const kc = it.col ? 1 - Math.exp(-dt * 7) : 1; it.col = true;
       ease(it.veil, [veil[0], veil[1], veil[2], Math.min(0.9, veil[3] * boost)], kc); ease(it.edge, parseColor(st.getPropertyValue('--g-edge'), [1, 1, 1, 0.6]), kc);
       // 点亮状态变了（菜单被别处关掉、按钮刚被点亮）：液滴重新找地方停
@@ -227,7 +233,7 @@ export function buildGlass({ renderer, grab, tilt, ptr }) {
       ease(it.dtint, it.aimBtn && (ln.tL > 0 || ln.tG > 0) ? parseColor(getComputedStyle(it.aimBtn).getPropertyValue('--lens-tint'), [1, 1, 1, 0]) : [it.dtint[0], it.dtint[1], it.dtint[2], 0], it.col ? 1 - Math.exp(-dt * 16) : 1); // 液滴的颜色跟得快一点，点亮那一下就是橙的
       U.uVeil.value.fromArray(it.veil); U.uEdge.value.fromArray(it.edge); U.uDropTint.value.fromArray(it.dtint);
       const hw = r.width / 2, hh = r.height / 2, cx = r.left + hw, cy = r.top + hh;
-      U.uBox.value.set(cx * k, (VH - cy) * k, hw * k, hh * k); U.uRad.value = rad * k; U.uK.value = k;
+      U.uBox.value.set(cx * k, (H - cy) * k, hw * k, hh * k); U.uRad.value = rad * k; U.uK.value = k;
       U.uBlur.value = soft * 0.22 * k; U.uBez.value = Math.min(16, Math.min(hh, Math.max(rad, 6)) * 0.72) * k;
       // 液滴：分几小步算弹簧，卡一下也不会飞出去
       const n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;
@@ -249,18 +255,18 @@ export function buildGlass({ renderer, grab, tilt, ptr }) {
         dh = half / Math.sqrt(st2); dw = (ln.w / 2 + 20) * sz * st2;
         const a = Math.max(r.left - ov, dx - dw), b = Math.min(r.right + ov, dx + dw); dx = (a + b) / 2; dw = Math.max(4, (b - a) / 2);
       }
-      U.uL.value = L; U.uDrop.value.set(dx * k, (VH - dy) * k, dw * k, dh * k);
+      U.uL.value = L; U.uDrop.value.set(dx * k, (H - dy) * k, dw * k, dh * k);
       // 槽：比按钮左右各宽 5 像素，上下离按钮条的边 4 像素；靠近两头时贴到离边 4 像素的地方，圆角 = 按钮条圆角 - 4，和外框同心
       const G = it.solo ? 0 : Math.max(0, ln.G), ins = 4, L0 = r.left + ins, R0 = r.right - ins; let gl = ln.x - ln.w / 2 - 5, gr = ln.x + ln.w / 2 + 5;
       gl += (L0 - gl) * Math.min(1, Math.max(0, 1 - (gl - L0) / 14)); gr += (R0 - gr) * Math.min(1, Math.max(0, 1 - (R0 - gr) / 14));
       // 分隔线：槽或胶囊盖到它、离它不到 4 像素时淡出，不让一条竖线穿过去
       if (it.seps) for (const sp of it.seps) { const q = sp.getBoundingClientRect(), x = q.left + q.width / 2, near = Math.max(G * Math.min(1, Math.max(0, 1 - Math.max(gl - x, x - gr, 0) / 4)), it.solo ? 0 : Math.min(1, L) * Math.min(1, Math.max(0, 1 - Math.max(dx - dw - x, x - dx - dw, 0) / 4))), o = (1 - near).toFixed(2); if (sp.style.opacity !== o) sp.style.opacity = o === '1.00' ? '' : o; }
-      U.uG.value = G; U.uGroove.value.set((gl + gr) / 2 * k, (VH - cy) * k, Math.max(4, (gr - gl) / 2) * k, Math.max(4, hh - ins) * k); U.uGR.value = Math.max(2, Math.min(rad, hh) - ins) * k;
+      U.uG.value = G; U.uGroove.value.set((gl + gr) / 2 * k, (H - cy) * k, Math.max(4, (gr - gl) / 2) * k, Math.max(4, hh - ins) * k); U.uGR.value = Math.max(2, Math.min(rad, hh) - ins) * k;
       if (L > 0 || ln.tL > 0 || ln.G > 0 || ln.tG > 0) moving = moving || Math.abs(ln.Gv) > 0.01 || Math.abs(ln.G - ln.tG) > 0.01 || Math.abs(ln.Lv) + Math.abs(ln.xv) / 60 + Math.abs(ln.yv) / 60 + Math.abs(ln.wv) / 60 > 0.01 || Math.abs(ln.L - ln.tL) > 0.01 || Math.abs(ln.x - ln.tx) > 0.2;
       // 要画的范围：玻璃和液滴，外面再留一圈影子
       const pad = 26, x0 = Math.min(r.left, dx - dw) - pad, x1 = Math.max(r.right, dx + dw) + pad, y0 = Math.min(r.top, dy - dh) - pad, y1 = Math.max(r.bottom, dy + dh) + pad;
-      U.uQuad.value.set(x0 / VW * 2 - 1, (VH - y1) / VH * 2 - 1, (x1 - x0) / VW * 2, (y1 - y0) / VH * 2);
-      it.px = [x0 * k, (VH - y1) * k, x1 * k, (VH - y0) * k];
+      U.uQuad.value.set(x0 / VW * 2 - 1, (H - y1) / VH * 2 - 1, (x1 - x0) / VW * 2, (y1 - y0) / VH * 2);
+      it.px = [x0 * k, (H - y1) * k, x1 * k, (H - y0) * k];
       // 光：默认从左上来；鼠标在玻璃附近时，亮线转向鼠标那边；手机允许读方向后跟着倾斜转
       let lx = -0.45, ly = 0.9;
       if (tilt && tilt.on && tilt.base) { lx += (tilt.r - tilt.base[0]) * 2; ly -= (tilt.d - tilt.base[1]) * 2; }

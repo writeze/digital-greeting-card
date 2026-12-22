@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#c9ae88">
+<!-- 添加到主屏幕：全屏打开，没有浏览器工具栏。清单里不写 start_url，存的就是当前这本书的网址 -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <title>小书</title>
 <meta name="description" content="给你攒的一本小书">
 <meta property="og:type" content="website">
@@ -13,6 +19,39 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://writeze.github.io/digital-greeting-card/docs/preview-studio.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='21' height='26' rx='3' fill='%23e8899c'/%3E%3Crect x='11' y='8' width='12' height='5' rx='1' fill='%23fdf8ee'/%3E%3C/svg%3E">
+<script>
+/* iPhone 的 Safari（26 起）：状态栏和底部工具栏是透明的玻璃，但只透出「跟着页面滚动」的内容；固定定位的画布到不了它们下面，
+   Safari 会用一条纯色补上，和桌面接不上。所以这里让页面比屏幕高一截、滚到中间锁住，画布上下各多画一段，桌面就一直铺到屏幕的边。
+   __under.t / b：画布比可见区域上、下各多出多少像素。别的浏览器都是 0，还是原来的固定定位。
+   从主屏幕全屏打开时，iOS 给的高度会少一个状态栏，底下露出一条纯色：同样把画布往下多画一段 */
+(function () {
+  var U = window.__under = { t: 0, b: 0, side: 0, duo: false }, u = navigator.userAgent, v = /Version\/(\d+)/.exec(u), d = document.documentElement, app = navigator.standalone === true;
+  if (app) d.classList.add('app');
+  if (!/iPhone/.test(u) || (!app && (!v || +v[1] < 26 || !/Safari\//.test(u) || /CriOS|FxiOS|EdgiOS|MicroMessenger/.test(u))) || window.self !== window.top || /[?&](studio|bake|plain)/.test(location.search)) return;
+  // 折叠屏（iPhone Duo）单独一套，只认这两块屏的尺寸：外屏 466 × 678、内屏 669 × 951。别的手机、平板、电脑都不走这一套，样子不变
+  var sa = Math.min(screen.width, screen.height), sb = Math.max(screen.width, screen.height);
+  U.duo = (sa === 466 && sb === 678) || (sa === 669 && sb === 951); if (U.duo) d.classList.add('duo');
+  function fit() {
+    if (d.className.indexOf('plain') >= 0) return;
+    var wide = innerWidth > innerHeight, all = Math.max(0, (wide ? screen.width : screen.height) - innerHeight);
+    U.t = wide ? all : Math.min(64, all); U.b = wide ? 24 : Math.max(0, all - 40);
+    if (app) { U.t = 0; U.b = all; }
+    if (U.duo && !app) {
+      all = Math.max(0, outerHeight - innerHeight); // 展开以后 screen 还是外屏的尺寸，要看 outerHeight
+      // 合上时，Safari 的按钮在左边或右边竖着一条，地址栏在底下、顶上没有东西。那一条底下透不出网页内容，只有底色：side 告诉桌面往哪一边渐变过去
+      U.side = outerWidth - innerWidth > 40 ? (screen.orientation && screen.orientation.angle === 90 ? -1 : 1) : 0;
+      if (U.side) { U.t = 0; U.b = all; } else { U.t = all; U.b = 24; } // 展开：栏全在顶上
+    }
+    d.style.setProperty('--ih', innerHeight + 'px'); d.style.setProperty('--ut', U.t + 'px'); d.style.setProperty('--ub', U.b + 'px');
+    lock();
+  }
+  // 开合、转屏时，系统先后更新几个尺寸，第一次算的可能是半新半旧的：过一会儿再算，变了就通知画布重排
+  var again = 0; function settle(e) { if (e && e.isTrusted === false) return; clearTimeout(again); var n = 0; (function next() { again = setTimeout(function () { var k = [U.t, U.b, U.side].join(); fit(); if (k !== [U.t, U.b, U.side].join()) dispatchEvent(new Event('resize')); if (++n < 4) next(); }, 250); })(); }
+  function lock() { if (d.className.indexOf('plain') < 0 && Math.abs(scrollY - U.t) > 0.5) scrollTo(0, U.t); } // 点状态栏会滚回顶上：马上拉回来
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  d.classList.add('under'); addEventListener('resize', fit); if (U.duo) addEventListener('resize', settle); addEventListener('scroll', lock, { passive: true }); document.addEventListener('DOMContentLoaded', fit); addEventListener('load', fit); addEventListener('pageshow', fit);
+})();
+</script>
 <style>
 :root { --ink: #2b2622; --mute: #8b8279; --red: #d8402e; --glass: rgba(255,255,255,.78); --desk: #c9ae88; --desk0: #e3c9a5; --ink-on: #3b2b1d; --mute-on: #6f5b45; --red-on: #b8301f; }
 * { box-sizing: border-box; }
@@ -21,6 +60,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--desk);
   touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 img { -webkit-user-drag: none; }
 #gl { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* 画布一直铺到 Safari 的状态栏、工具栏下面（见最上面那段脚本） */
+.under, .under body { overflow: visible; height: auto; }
+.under body { position: relative; height: calc(var(--ih, 100svh) + var(--ut, 0px) + var(--ub, 0px)); }
+.under #gl { position: absolute; }
+html.duo, .duo body { transition: background-color .3s; } html.duo:has(body:not(.ready)), .duo body:not(.ready) { background: var(--desk0); } /* 折叠屏：装订的时候，侧栏的底色和加载页一样 */
+.app.under #foot { bottom: calc(env(safe-area-inset-bottom) + 18px - var(--ub, 0px)); }
+.under #loading { position: absolute; top: var(--ut, 0px); bottom: var(--ub, 0px); box-shadow: 0 0 0 220px var(--desk0); }
 #chap { position: fixed; left: calc(env(safe-area-inset-left) + 24px); top: calc(env(safe-area-inset-top) + 20px); pointer-events: none; }
 #no { font: 600 11px/1 "SF Mono", ui-monospace, Menlo, monospace; letter-spacing: .12em; color: var(--red-on); min-height: 11px; }
 #title { margin-top: 6px; font-size: 22px; font-weight: 600; letter-spacing: -.01em; color: var(--ink-on); }
@@ -93,6 +139,15 @@ body[data-sp="wish"] { --g-veil: rgba(150,68,16,.5); --g-ink: #fff; --g-shadow: 
 body[data-sp="finale"] { --g-veil: rgba(252,244,228,.3); --g-tint: rgba(252,244,228,.56); --g-hint: rgba(252,244,228,.72); --g-ink: #b8301f; --g-shadow: none; --g-r: 14px; --g-hr: 10px; --g-line: rgba(184,48,31,.25); }
 body[data-sp="finale"] #bar, body[data-sp="finale"] #hint { outline: 1.5px dashed rgba(184,48,31,.42); outline-offset: -5px; }
 body[data-sp="finale"] #bar svg, body[data-sp="finale"] #emb { filter: none; }
+/* iPhone 的 Safari 底下已经有一条系统工具栏：按钮条平时收成一颗页码，点一下展开，几秒后自己收回（main.js 的 setMini）。?mini 可以在电脑上看 */
+.mini #bar { cursor: pointer; }
+.mini #bar button, .mini #bar .sep { overflow: hidden; transition: width .34s cubic-bezier(.3,0,.2,1), min-width .34s cubic-bezier(.3,0,.2,1), height .34s cubic-bezier(.3,0,.2,1), padding .34s, margin .34s, opacity .2s; }
+.mini #bar button { width: 40px; }
+.mini:not(.bar-open) #bar { gap: 0; }
+.mini:not(.bar-open) #bar button { width: 0; min-width: 0; height: 32px; padding: 0; opacity: 0; visibility: hidden; }
+.mini:not(.bar-open) #bar .sep { width: 0; margin: 0; opacity: 0; }
+.mini:not(.bar-open) #count { padding: 0 12px; }
+.mini #bar { position: relative; } .mini:not(.bar-open) #bar::after { content: ''; position: absolute; inset: -6px -10px; } /* 看着小，点得到的范围够大 */
 /* 换页的时候玻璃软软地弹一下，图标跳一下 */
 .swap #bar { animation: jelly .7s; } .swap #emb { animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
 body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
@@ -102,53 +157,54 @@ body[data-sp="launch"].swap #bar { animation: jelly-big .7s; }
 /* 放在别的网页里（iframe）：竖着滑动交给外面的页面，横着滑、捏合、点击还是书的 */
 .embed, .embed body, .embed #gl { touch-action: pan-y; overscroll-behavior: auto; }
 .studio-view #chap, .studio-view #brand, .studio-view #bar [data-go="clawd"], .studio-view #clawdMenu { display: none !important; }
-/* Clawd 快捷菜单（磨砂玻璃浮层，悬在底栏上方） */
+/* Clawd 快捷菜单：和按钮条同一种液态玻璃（glass.js 画，边上透明、会折射，中间磨砂，字才看得清）。
+   没有 WebGL 玻璃的浏览器用下面 CSS 的磨砂。字和选项的颜色跟着每页的 --g-ink 走；--cm-inv 是选中项上的字 */
 #clawdMenu {
-  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 74px);
-  transform: translate(-50%, 8px) scale(.97); opacity: 0; pointer-events: none;
-  width: 268px; max-width: calc(100vw - 24px); padding: 10px;
-  border-radius: 18px; border: 0.5px solid rgba(255,255,255,.72);
-  background: rgba(255,255,255,.82); color: #1d1d1f;
-  backdrop-filter: blur(26px) saturate(185%); -webkit-backdrop-filter: blur(26px) saturate(185%);
-  box-shadow: 0.3px 0.5px 1px hsl(220 10% 18% / .14), 1.8px 6px 12px hsl(220 10% 18% / .12), 3.6px 12px 24px hsl(220 10% 18% / .12), 7.2px 24px 48px hsl(220 10% 18% / .12);
-  z-index: 25; transition: opacity .5s ease, transform .55s cubic-bezier(.3,0,.2,1); /* 收起：慢慢淡掉 */
+  --g-veil: rgba(255,250,242,.6); --cm-inv: #fff8ee; --cm-fill: rgba(43,28,16,.07); --cm-fill2: rgba(43,28,16,.13); --cm-on: rgba(255,255,255,.82);
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 80px);
+  transform: translate(-50%, 14px) scale(.9); transform-origin: 88% 100%; opacity: 0; pointer-events: none;
+  width: 276px; max-width: calc(100vw - 24px); padding: 14px;
+  border-radius: 26px; background: rgba(255,250,242,.8); color: var(--g-ink);
+  backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  box-shadow: inset 1px 1.5px 1px rgba(255,255,255,.8), 0 0 0 .5px rgba(255,255,255,.6), 0 12px 32px rgba(60,36,14,.2);
+  z-index: 25; transition: opacity .28s ease, transform .4s cubic-bezier(.3,0,.2,1);
   font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
 }
-#clawdMenu.open { opacity: 1; pointer-events: auto; transform: translate(-50%, 0) scale(1); transition: opacity .18s ease, transform .2s cubic-bezier(.2,.85,.3,1); }
+body[data-sp="screen"] #clawdMenu { --g-veil: rgba(18,26,86,.72); --cm-inv: #1a2260; background: rgba(18,26,86,.78); }
+body[data-sp="wish"] #clawdMenu { --g-veil: rgba(126,56,14,.7); --cm-inv: #7a3510; background: rgba(126,56,14,.8); }
+body[data-sp="screen"] #clawdMenu, body[data-sp="wish"] #clawdMenu { --cm-fill: rgba(255,255,255,.12); --cm-fill2: rgba(255,255,255,.2); --cm-on: rgba(255,255,255,.34); }
+.wglass #clawdMenu { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.app.under #clawdMenu { bottom: calc(env(safe-area-inset-bottom) + 80px - var(--ub, 0px)); }
+#clawdMenu.open { opacity: 1; pointer-events: auto; transform: translate(-50%, 0) scale(1); transition: opacity .16s ease, transform .42s cubic-bezier(.3,1.45,.5,1); }
+.cm-open #hintrow, .cm-open #rot { opacity: 0 !important; pointer-events: none !important; transition: opacity .12s !important; } /* 菜单是透明的，底下的提示要先让开 */
 body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 书还没装订好：按钮条和菜单都不接点击 */
-#clawdMenu .cm-hd { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 8px; border-bottom: 0.5px solid rgba(60,60,67,.12); margin-bottom: 8px; }
-#clawdMenu .cm-title { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; }
-#clawdMenu .cm-act { border: 0; background: #0071e3; color: #fff; font: 500 12px/1 inherit; padding: 6px 10px; border-radius: 999px; cursor: pointer; }
-#clawdMenu .cm-act:hover { background: #0077ed; }
-#clawdMenu .cm-lbl { font-size: 11px; color: #6e6e73; margin: 8px 4px 5px; font-weight: 500; }
-#clawdMenu .cm-row { display: flex; flex-wrap: wrap; gap: 5px; }
-#clawdMenu .cm-chip { border: 0; background: rgba(118,118,128,.12); color: #1d1d1f; font: 500 11.5px/1 inherit; padding: 5px 8px; border-radius: 999px; cursor: pointer; }
-#clawdMenu .cm-chip:hover { background: rgba(118,118,128,.2); }
-#clawdMenu .cm-chip.on { background: #1d1d1f; color: #fff; }
-#clawdMenu .cm-togs { display: flex; gap: 6px; margin-top: 8px; }
-#clawdMenu .cm-tog { flex: 1; border: 0; background: rgba(118,118,128,.11); color: #1d1d1f; font: 500 12px/1 inherit; padding: 7px 8px; border-radius: 10px; cursor: pointer; }
-#clawdMenu .cm-tog.on { background: rgba(0,113,227,.13); color: #0071e3; }
-#bar button[data-go="clawd"] svg { stroke: none; fill: currentColor; filter: none !important; } /* 像素小人不加白色投影：投影在腿下面像错开了一道 */
+#clawdMenu .cm-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+#clawdMenu .cm-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; } #clawdMenu .cm-title svg { overflow: visible; }
+#clawdMenu button { border: 0; color: inherit; font: 500 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; background: var(--cm-fill); border-radius: 999px; cursor: pointer; transition: background-color .2s, color .2s, transform .35s cubic-bezier(.3,1.7,.45,1); }
+#clawdMenu button:hover { background: var(--cm-fill2); } #clawdMenu button:active { transform: scale(.94); }
+#clawdMenu button.on { background: var(--cm-on); font-weight: 600; box-shadow: 0 1px 4px rgba(60,36,14,.14), inset 0 .5px 0 rgba(255,255,255,.7); } /* 选中：一片亮一点的玻璃，不用大块黑 */
+#clawdMenu .cm-act { background: var(--g-ink); color: var(--cm-inv); }
+#clawdMenu .cm-act { padding: 8px 12px; }
+#clawdMenu .cm-lbl { font-size: 11.5px; opacity: .72; margin: 0 2px 6px; font-weight: 500; }
+#clawdMenu .cm-row { display: flex; flex-wrap: wrap; gap: 6px; }
+#clawdMenu .cm-chip { padding: 8px 10px; }
+#clawdMenu .cm-togs { display: flex; gap: 6px; margin-top: 8px; } #clawdMenu .cm-row + .cm-togs { margin-top: 12px; }
+#clawdMenu .cm-tog { flex: 1; padding: 10px 8px; }
 /* 按钮自己表达开关：
-   · Clawd：菜单打开时（.sel）小人变成橙色、眯眼笑，玻璃液滴停在它下面（液滴的颜色读 --lens-tint）；
+   · Clawd：和书里那只同一套格子（content.js 的 drawClawdPose，18 列 × 5 行），橙色加一圈贴纸白边，隔一会儿眨眼；
+     菜单打开时（.sel）举手、眯眼笑、左右晃，玻璃液滴停在它下面（液滴的颜色读 --lens-tint）；
    · 音乐：放着的时候（.live）音符跟着轻轻晃，关掉（.off）画上一道斜线；
    · 声音：开着有两道声波，静音时声波收回去、换成一个叉。
    关掉的音乐、声音不像翻到头的箭头那样淡到看不见，斜线和叉本身就说明了 */
-#bar button[data-go="clawd"] svg { transition: transform .45s cubic-bezier(.3,1.7,.45,1), color .35s, scale .45s cubic-bezier(.3,1.7,.45,1); }
+#bar button[data-go="clawd"] svg { width: 30px; height: 30px; flex: none; stroke: none; filter: none !important; overflow: visible; transition: transform .45s cubic-bezier(.3,1.7,.45,1), scale .45s cubic-bezier(.3,1.7,.45,1); }
+.rim { fill: #fffaf1; stroke: #fffaf1; stroke-width: 1.7; stroke-linejoin: round; } .bd { fill: #d97757; stroke: none; } .eye { fill: #2b2622; stroke: none; }
+.smile { fill: none; stroke: #2b2622; stroke-width: .7; stroke-linecap: round; stroke-linejoin: round; }
+#bar .eye { transform-box: fill-box; transform-origin: 50% 50%; animation: cw-blink 4.2s infinite; } @keyframes cw-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.12); } }
 #bar button[data-go="clawd"] .joy { display: none; }
-#bar button[data-go="clawd"].sel { --lens-tint: rgba(255,247,238,.7); }
-#bar button[data-go="clawd"].sel svg { color: #c4572b; scale: 1.3; } /* 点亮：按钮条里凹进去一条浅奶油色的槽（Clawd 橙和木纹一样亮，放在木纹上看不清，所以槽是浅的、橙色深一点），图标换成 Clawd 在电脑前打字。用 scale 而不是 transform，跳的动画做完不会跳回原大小 */
-/* 点亮时的小动画：Clawd 坐在电脑前打字。手一上一下，最后一行代码一点点打出来，光标闪，隔一会儿眨一下眼，身子轻轻晃 */
-#bar button[data-go="clawd"] .pc { display: none; }
-#bar button[data-go="clawd"].sel .still { display: none; } #bar button[data-go="clawd"].sel .pc { display: inline; }
-#bar .pc .ink, #bar .pc .cur { fill: var(--g-ink); } #bar .pc .scr { fill: #fff3e4; } #bar .pc .ln { fill: #c4572b; }
-#bar .pc .cl, #bar .pc .arm, #bar .pc .l3, #bar .pc .ey { transform-box: fill-box; }
-#bar .pc .arm { animation: pc-type .34s steps(2, jump-none) infinite; } @keyframes pc-type { 50% { transform: translateY(-1.1px); } }
-#bar .pc .l3 { transform-origin: 0 50%; animation: pc-code 1.8s steps(5, jump-none) infinite; } @keyframes pc-code { 0% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
-#bar .pc .cur { animation: pc-blink .9s steps(1) infinite; } @keyframes pc-blink { 50% { opacity: 0; } }
-#bar .pc .ey { transform-origin: 50% 50%; animation: pc-eye 3.4s infinite; } @keyframes pc-eye { 0%, 90%, 100% { transform: none; } 94% { transform: scaleY(.15); } }
-#bar .pc .cl { animation: pc-bob 1.7s ease-in-out infinite; } @keyframes pc-bob { 50% { transform: translateY(-.5px); } }
-#bar button[data-go="clawd"].sel .eye { display: none; } #bar button[data-go="clawd"].sel .joy { display: inline; }
+#bar button[data-go="clawd"].sel .still { display: none; } #bar button[data-go="clawd"].sel .joy { display: inline; }
+#bar button[data-go="clawd"].sel { --lens-tint: rgba(255,247,238,.55); } #bar button[data-go="clawd"].sel svg { scale: 1.08; }
+#bar .joy { transform-box: fill-box; transform-origin: 50% 100%; animation: cw-sway .9s ease-in-out infinite alternate; } @keyframes cw-sway { from { transform: rotate(-6deg); } 50% { transform: translateY(-.7px); } to { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { #bar .eye, #bar .joy { animation: none; } }
 #bar button[data-go="music"].off, #bar button[data-go="sound"].off { opacity: .62; }
 #bar .x { stroke-dasharray: 24; stroke-dashoffset: 24; opacity: 0; transition: stroke-dashoffset .35s cubic-bezier(.4,0,.2,1), opacity .1s .25s; } /* 收起时线头的圆帽会留一个点，所以同时隐藏 */
 #bar button.off .x { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .35s cubic-bezier(.4,0,.2,1), opacity 0s; }
@@ -167,23 +223,55 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
 @keyframes kick-l { 0% { transform: translateX(0); } 35% { transform: translateX(-4px); } 100% { transform: none; } }
 @keyframes kick-spin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
 @keyframes kick-hop { 0% { transform: scale(1.15, .8); } 35% { transform: translateY(-5px) scale(.92, 1.1); } 70% { transform: translateY(0) scale(1.06, .94); } 100% { transform: none; } }
-/* 加载时：桌垫、彩旗、一本翻着的小书。只动 transform，主线程忙的时候动画也不停 */
-#loading { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--desk0); transition: opacity .3s ease, visibility .3s; pointer-events: none; }
+/* 加载时：桌垫、彩旗、一本正在装订的小书。只动 transform 和 opacity，主线程忙的时候动画也不停 */
+#loading { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--desk0); transition: opacity .3s ease, visibility .3s, background-color .16s; pointer-events: none; }
 #loading.done { opacity: 0; visibility: hidden; }
 #loading svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-#mini { position: absolute; left: 50%; top: 50%; width: 132px; height: 90px; margin: -62px 0 0 -66px; perspective: 520px; transform: rotateX(38deg); transform-style: preserve-3d; }
-#mini i { position: absolute; top: 0; right: 0; width: 50%; height: 100%; background: #fdf8ee; border-radius: 1px 4px 4px 1px; transform-origin: 0 50%; -webkit-backface-visibility: visible; backface-visibility: visible; }
-#mini i.c { background: #e8899c; top: -4px; height: calc(100% + 8px); width: calc(50% + 4px); right: -4px; border-radius: 2px 6px 6px 2px; box-shadow: 0 10px 18px rgba(80,50,22,.25); } #mini i.c.l { transform: rotateY(180deg); }
-#mini i.p { animation: turn 1.5s cubic-bezier(.45,.05,.35,1) infinite; background: linear-gradient(90deg, #e9e1d2, #fdf8ee 30%); will-change: transform; } #mini i.p:nth-of-type(5) { animation-delay: .22s; } #mini i.p:nth-of-type(6) { animation-delay: .44s; }
-@keyframes turn { 0% { transform: rotateY(0); } 62%, 100% { transform: rotateY(-180deg); } }
 /* 加载时先看到的封面卡。没跑脚本时（比如访达里的文件预览）只显示它，所以做大一点 */
 #loading { --cw: min(58vw, 40vh); }
-#loading.js { --cw: min(34vw, 27vh); }
-@keyframes covf { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 5px)); } }
+#loading.js { --cw: min(38vw, 29vh); }
 #cov { position: absolute; left: 50%; top: 46%; width: var(--cw); height: calc(var(--cw) * 1.383); transform: translate(-50%, -50%); border-radius: calc(var(--cw) * .014) calc(var(--cw) * .035) calc(var(--cw) * .035) calc(var(--cw) * .014);
   background: repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(122,58,72,.07) 0 1px, transparent 1px 3px), var(--cloth, #f0a5b3);
   box-shadow: 0 calc(var(--cw) * .05) calc(var(--cw) * .1) rgba(90,56,24,.3), inset calc(var(--cw) * .025) 0 0 rgba(122,58,72,.13); }
-#loading.js #cov { animation: covf 2.6s ease-in-out infinite; }
+/* 装订：书壳摊开，书页一张张落进来，沿书脊缝线，封面合上。什么时候落、缝、合由下面脚本里的 __bind 按加载进度安排。1em = 封面的宽 */
+#bind { position: absolute; left: 50%; top: 46%; width: 1em; height: 1.383em; margin: -.69em 0 0 -.5em; font-size: var(--cw); perspective: 5.5em; }
+#bind .tl, #bind .fc, #bind .nd { transform-style: preserve-3d; } #bind .tl, #bind .tl > div, #bind .fc > div { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#bind .tl { transform: translateX(50%) rotateX(36deg); }
+#bind .shd { background: radial-gradient(closest-side, rgba(50,28,10,.42), rgba(50,28,10,.2) 62%, transparent); transform: translate3d(-.5em, .1em, -.02em) scale(2.24, 1.14); }
+#bind .bk, #bind .in { border-radius: .014em .035em .035em .014em; background: var(--cloth, #f0a5b3); box-shadow: 0 .022em 0 rgba(0,0,0,.28), 0 .022em 0 var(--cloth, #f0a5b3); }
+#bind .bk::before, #bind .in::before { content: ""; position: absolute; inset: 2.4% 3% 2.4% 0; border-radius: 0 .02em .02em 0; background: linear-gradient(90deg, rgba(90,60,40,.24), transparent 9%), var(--p6, #fdf4e6); }
+#bind .bk { transform: translateZ(0); }
+/* 一张书页：纸、上面一条彩带、几行字，右边露出索引标签 */
+#bind .sh { top: 1.9% !important; width: 96% !important; height: 96.2% !important; border-radius: 0 .018em .018em 0; opacity: 0; will-change: transform, opacity; box-shadow: 0 .008em 0 rgba(120,95,70,.35), .004em 0 .02em rgba(60,40,20,.16);
+  background: linear-gradient(90deg, rgba(90,60,40,.26), transparent 8%), linear-gradient(var(--b) 0 19%, transparent 19%), repeating-linear-gradient(transparent 0 .074em, rgba(80,60,45,.17) .074em .084em) .13em .37em / .6em .5em no-repeat, var(--p); }
+#bind .sh s { position: absolute; right: -.052em; width: .056em; height: .125em; border-radius: 0 .016em .016em 0; background: var(--t); }
+@keyframes b-hold { from { transform: translate3d(.34em, -.4em, .66em) rotateX(-16deg) rotateZ(7deg); } to { transform: translate3d(.33em, -.36em, .56em) rotateX(-12deg) rotateZ(4.5deg); } }
+@keyframes b-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes b-fall { 0% { opacity: var(--o, 0); transform: translate3d(.335em, -.38em, .61em) rotateX(-14deg) rotateZ(6deg); } 30% { opacity: 1; } 62% { transform: translate3d(.012em, .004em, .1em) rotateX(3deg) rotateZ(-.7deg); } 100% { opacity: 1; transform: translate3d(0, 0, var(--z)); } }
+#bind .sh.wait { animation: b-hold 1.1s ease-in-out infinite alternate, b-show .3s both; }
+#bind .sh.go { animation: b-fall .52s var(--d, 0ms) cubic-bezier(.45,.1,.25,1) both; }
+/* 书口：叠起来的纸边，跟着张数变厚 */
+#bind .eg { top: 98.1% !important; width: 96% !important; height: .09em !important; transform-origin: 50% 0; transform: rotateX(90deg) scaleY(var(--k, 0)); transition: transform .3s .25s; background: repeating-linear-gradient(#efe6d6 0 .008em, #cfc2ae .008em .012em); }
+/* 缝线：一针一针露出来；针在线头那里上下穿 */
+#bind .st { transform: translateZ(.092em); } #bind .st i { position: absolute; left: .045em; width: .014em; height: .115em; border-radius: 9px; background: #c23b2a; box-shadow: .004em .004em 0 rgba(70,20,10,.35); transform: scaleY(0); transform-origin: 50% 0; }
+@keyframes b-sew { from { transform: scaleY(0); } to { transform: none; } } #bind .st i.go { animation: b-sew .2s var(--d, 0ms) ease-out both; }
+#bind .nd { opacity: 0; transform: translate3d(0, var(--y, 0), .1em); transition: transform .22s var(--d, 0ms) ease-out, opacity .2s var(--d, 0ms); }
+#bind .nd.on { opacity: 1; } #bind .nd b { position: absolute; left: .043em; top: -.01em; width: .021em; height: .25em; border-radius: 9px 9px 50% 50%; background: linear-gradient(90deg, #f7f7f9, #8d919b); box-shadow: .03em .02em .02em rgba(50,30,15,.3); transform-origin: 50% 100%; animation: b-needle .3s ease-in-out infinite alternate; }
+@keyframes b-needle { from { transform: translateZ(.02em) rotateX(-62deg) rotateZ(-14deg); } to { transform: translate3d(0, .02em, .16em) rotateX(-40deg) rotateZ(-24deg); } }
+/* 封面：先摊在左边，最后绕书脊合上 */
+#bind .fc { transform-origin: 0 50%; transform: translateZ(.004em) rotateY(-179.5deg); } #bind .fc > div { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+#bind .in { transform: rotateY(180deg); } #bind .in::before { inset: 2.4% 0 2.4% 3%; border-radius: .02em 0 0 .02em; background: linear-gradient(270deg, rgba(90,60,40,.24), transparent 9%), linear-gradient(var(--b6, #f5aebd) 0 21%, transparent 21%), var(--p6, #fdf4e6); }
+@keyframes b-close { 0% { transform: translateZ(.004em) rotateY(-179.5deg); } 100% { transform: translateZ(.1em) rotateY(0); } } @keyframes b-mid { from { transform: translateX(50%) rotateX(36deg); } to { transform: rotateX(36deg); } } @keyframes b-shd { from { transform: translate3d(-.5em, .1em, -.02em) scale(2.24, 1.14); } to { transform: translate3d(.02em, .1em, -.02em) scale(1.3, 1.16); } }
+#bind.shut .fc { animation: b-close .66s var(--d, 0ms) cubic-bezier(.5,.02,.3,1) both; } #bind.shut .tl { animation: b-mid .66s var(--d, 0ms) cubic-bezier(.5,.02,.3,1) both; } #bind.shut .shd { animation: b-shd .66s var(--d, 0ms) cubic-bezier(.5,.02,.3,1) both; }
+#bind.still .fc { transform: translateZ(.1em); } #bind.still .tl { transform: rotateX(36deg); } #bind.still .shd { transform: translate3d(.02em, .1em, -.02em) scale(1.3, 1.16); }
+/* 合上以后还要等显卡准备好（几百毫秒到几秒）：书轻轻起伏，一道光从烫金上扫过去 */
+@keyframes b-wait { from { transform: none; } to { transform: translateY(-.028em); } } @keyframes b-glint { 0% { transform: translateX(-130%) skewX(-18deg); } 55%, 100% { transform: translateX(260%) skewX(-18deg); } }
+#bind.shut { animation: b-wait 1.1s calc(var(--d, 0ms) + 640ms) ease-in-out infinite alternate; }
+#cov .lb { overflow: hidden; border-radius: inherit; } #bind .lb::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 42%; background: linear-gradient(90deg, transparent, rgba(255,246,214,.42), transparent); transform: translateX(-130%) skewX(-18deg); }
+#bind.shut .lb::after { animation: b-glint 1.9s calc(var(--d, 0ms) + 560ms) ease-in-out infinite; }
+#bind { transition: transform .34s cubic-bezier(.4,0,.8,.5), opacity .16s; opacity: 0; } .dyed #bind { opacity: 1; } /* dyed：boot.js 把这本书的颜色设好了再露出来，不闪默认的粉色 */
+.done #bind { animation: none !important; transform: translateY(-.3em) scale(1.1); } /* 装好了：书拿起来，接着真的那本落到桌上 */
+#loading.js #cov { transform: none; }
 /* 和书的封面一样（颜色跟着主题，boot.js 里设）：布面，烫金的双线框、手写体标题、圆窗、名字。打包时换成封面本身的图 */
 #cov::before, #cov::after { content: ""; position: absolute; border: 1px solid #d6a94c; pointer-events: none; }
 #cov::before { inset: 4%; border-width: calc(var(--cw) * .005); } #cov::after { inset: 5.6%; }
@@ -193,8 +281,16 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
 #cov b { font: italic 600 calc(var(--cw) * .16) / 1 "Iowan Old Style", "Palatino", Georgia, serif; }
 #cov span { margin-top: .8em; font: 600 calc(var(--cw) * .027) "Iowan Old Style", Georgia, serif; letter-spacing: .32em; }
 #loading p { position: absolute; left: 0; right: 0; top: calc(46% + var(--cw) * .69 + 18px); margin: 0; text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--ink-on); }
-#prog { position: absolute; left: 50%; top: calc(46% + var(--cw) * .69 + 46px); width: min(180px, 46vw); height: 3px; transform: translateX(-50%); border-radius: 99px; background: rgba(59,43,29,.16); overflow: hidden; }
-#prog i { display: block; width: 6%; height: 100%; border-radius: 99px; background: var(--red-on); transition: width .22s ease; }
+/* 进度：一根针带着线往前缝。--x 是 0 到 1；线用两层反方向的位移露出来，只动 transform */
+#prog { position: absolute; left: 50%; top: calc(46% + var(--cw) * .69 + 46px); --w: min(200px, 50vw); width: var(--w); height: 14px; margin-left: calc(var(--w) / -2); }
+#prog::before, #prog i::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: repeating-linear-gradient(90deg, currentColor 0 9px, transparent 9px 14px); }
+#prog::before { color: var(--ink-on); opacity: .22; }
+#prog span { position: absolute; inset: 0; overflow: hidden; } #prog u, #prog i { position: absolute; inset: 0; transition: transform .4s cubic-bezier(.3,.6,.4,1); }
+#prog u { overflow: hidden; transform: translateX(calc(var(--w) * (var(--x, .06) - 1))); } #prog i { color: var(--red-on); transform: translateX(calc(var(--w) * (1 - var(--x, .06)))); } #prog i::before { height: 3px; top: 5.5px; border-radius: 9px; }
+#prog b { position: absolute; left: 0; top: 5px; width: 26px; height: 4px; transition: transform .4s cubic-bezier(.3,.6,.4,1); transform: translateX(calc(var(--w) * var(--x, .06) - 3px)); }
+#prog b::before { content: ""; position: absolute; inset: 0; border-radius: 3px 60% 60% 3px / 3px 50% 50% 3px; background: linear-gradient(#fbfbfd, #8b8f99); box-shadow: 0 2px 3px rgba(40,24,10,.35); animation: b-prick .7s ease-in-out infinite alternate; transform-origin: 0 50%; }
+@keyframes b-prick { from { transform: rotate(-9deg); } to { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { #prog b::before { animation: none; } #prog u, #prog i, #prog b { transition: none; } }
 /* 书还没准备好的时候，按钮先不出来 */
 #bar, #chap, #hintrow { opacity: 0; } .ready #bar, .ready #chap, .ready #hintrow { opacity: 1; transition: opacity .5s .5s; }
 /* 画不了 3D 的时候：一页一页的图 */
@@ -245,12 +341,12 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
     <button data-go="reset" aria-label="回正"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
     <button data-go="music" aria-label="音乐"><svg viewBox="0 0 24 24"><g class="nt"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></g><path class="x" d="M3.5 3.5l17 17"/></svg></button>
     <button data-go="sound" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6"/><path class="w w2" d="M19 6.5a7.6 7.6 0 0 1 0 11"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
-    <button data-go="clawd" aria-label="Clawd 菜单"><svg viewBox="0 0 24 24"><g class="still"><rect x="6" y="5" width="12" height="9" rx="1.2"/><rect x="3" y="8" width="3" height="4" rx=".8"/><rect x="18" y="8" width="3" height="4" rx=".8"/><rect x="7" y="14" width="1.8" height="5" rx=".6"/><rect x="9.73" y="14" width="1.8" height="5" rx=".6"/><rect x="12.47" y="14" width="1.8" height="5" rx=".6"/><rect x="15.2" y="14" width="1.8" height="5" rx=".6"/><g class="eye"><rect x="9" y="8.2" width="1.8" height="2.4" fill="rgba(255,255,255,.88)"/><rect x="13.2" y="8.2" width="1.8" height="2.4" fill="rgba(255,255,255,.88)"/></g><g class="joy" fill="rgba(255,255,255,.92)"><rect x="8.5" y="9.7" width="1" height="1"/><rect x="9.4" y="8.8" width="1" height="1"/><rect x="10.3" y="9.7" width="1" height="1"/><rect x="12.7" y="9.7" width="1" height="1"/><rect x="13.6" y="8.8" width="1" height="1"/><rect x="14.5" y="9.7" width="1" height="1"/></g></g><g class="pc"><rect class="ink" x="1.5" y="19.3" width="21" height="1.2" rx=".5"/><g class="cl"><rect x="2.4" y="8.6" width="9" height="6.6" rx="1"/><rect x=".9" y="10.8" width="1.8" height="2.6" rx=".6"/><rect class="arm" x="11.1" y="12.4" width="2.6" height="1.7" rx=".6"/><rect x="3.2" y="15" width="1.4" height="4.3" rx=".5"/><rect x="5.3" y="15" width="1.4" height="4.3" rx=".5"/><rect x="7.4" y="15" width="1.4" height="4.3" rx=".5"/><rect x="9.5" y="15" width="1.4" height="4.3" rx=".5"/><rect class="ey" x="6.6" y="10.3" width="1.3" height="2" fill="#fff"/><rect class="ey" x="9.2" y="10.3" width="1.3" height="2" fill="#fff"/></g><rect class="ink" x="13.4" y="7.2" width="9.4" height="9.8" rx=".9"/><rect class="scr" x="14.4" y="8.2" width="7.4" height="7.8" rx=".3"/><rect class="ln" x="15.3" y="9.5" width="3.6" height=".9"/><rect class="ln" x="15.3" y="11.3" width="5" height=".9"/><rect class="ln l3" x="15.3" y="13.1" width="2.8" height=".9"/><rect class="cur" x="18.6" y="13.1" width=".9" height=".9"/><rect class="ink" x="12.1" y="17.1" width="11.2" height="1.7" rx=".5"/></g></svg></button>
+    <button data-go="clawd" aria-label="Clawd 菜单"><svg viewBox="-1 -5 20 20"><g class="still"><path class="rim" d="M3 0H15V4H17V6H15V8H14V10H13V8H12V10H11V8H7V10H6V8H5V10H4V8H3V6H1V4H3Z"/><path class="bd" d="M3 0H15V4H17V6H15V8H14V10H13V8H12V10H11V8H7V10H6V8H5V10H4V8H3V6H1V4H3Z"/><g class="eye"><rect x="5" y="2" width="1" height="2"/><rect x="12" y="2" width="1" height="2"/></g></g><g class="joy"><path class="rim" d="M3 0H15V2H16V0H17V2H16V4H15V8H14V10H13V8H12V10H11V8H7V10H6V8H5V10H4V8H3V4H2V2H1V0H2V2H3Z"/><path class="bd" d="M3 0H15V2H16V0H17V2H16V4H15V8H14V10H13V8H12V10H11V8H7V10H6V8H5V10H4V8H3V4H2V2H1V0H2V2H3Z"/><path class="smile" d="M4.7 3.8L5.5 2.3L6.3 3.8M11.7 3.8L12.5 2.3L13.3 3.8"/></g></svg></button>
   </div>
 </div>
 <div id="clawdMenu" aria-hidden="true">
   <div class="cm-hd">
-    <span class="cm-title"><svg width="16" height="16" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="10" rx="1.5" fill="#d97757"/><rect x="2" y="7" width="3" height="4.5" rx=".8" fill="#d97757"/><rect x="19" y="7" width="3" height="4.5" rx=".8" fill="#d97757"/><rect x="6.5" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="10" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="13.5" y="14" width="2.3" height="5.5" rx=".6" fill="#d97757"/><rect x="16.2" y="14" width="2" height="5.5" rx=".6" fill="#d97757"/><rect x="8.8" y="7.8" width="2" height="2.8" fill="#1d1d1f"/><rect x="13.2" y="7.8" width="2" height="2.8" fill="#1d1d1f"/></svg>Clawd</span>
+    <span class="cm-title"><svg width="25" height="15" viewBox="0 -1 18 12"><path class="rim" d="M3 0H15V4H17V6H15V8H14V10H13V8H12V10H11V8H7V10H6V8H5V10H4V8H3V6H1V4H3Z"/><path class="bd" d="M3 0H15V4H17V6H15V8H14V10H13V8H12V10H11V8H7V10H6V8H5V10H4V8H3V6H1V4H3Z"/><g class="eye"><rect x="5" y="2" width="1" height="2"/><rect x="12" y="2" width="1" height="2"/></g></svg>Clawd</span>
     <button type="button" class="cm-act" id="cmPoke">演示这一页</button>
   </div>
   <div class="cm-lbl">换配饰</div>
@@ -290,7 +386,31 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
   s += '<path d="' + g + '" stroke="#563818" stroke-opacity=".2" fill="none"/>';
   function rz(x) { var u = ((((x + 10.5) % 21) + 21) % 21) / 21; return -D / 2 - 7.8 + 3.4 * (1 - Math.pow(2 * u - 1, 2)) - Math.abs(x) * 0.03; }
   for (x = -60; x < 60; x += 4.05) { var z = rz(x), a = Math.atan2(rz(x + 0.5) - z, 0.5), ca = Math.cos(a), sa = Math.sin(a); s += poly([P(x - 1.75 * ca, 0.2, z - 1.75 * sa), P(x + 1.75 * ca, 0.2, z + 1.75 * sa), P(x - 4.2 * sa, 0.5, z + 4.2 * ca)], 0.16); }
-  el.className = 'js'; el.innerHTML = '<svg>' + s + '</svg>' + el.innerHTML + '<p>正在装订……</p><div id="prog"><i></i></div>';
+  el.className = 'js';
+  // 装订的几层：影子、封底、七张书页（最下面的先落）、书口、缝线、针、封面
+  var NS = 7, NT = 6, k, b = '<div class="shd"></div><div class="bk"></div><div class="eg"></div>', still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (k = 0; k < NS; k++) b += '<div class="sh" style="--z:' + (0.012 * (k + 1)).toFixed(3) + 'em;--p:var(--p' + k + ',#fbf3e4);--b:var(--b' + k + ',#eac9b4);--t:var(--t' + k + ',#d98a6a)">' + (k < 6 ? '<s style="top:' + (79 - k * 13) + '%"></s>' : '') + '</div>';
+  b += '<div class="st">'; for (k = 0; k < NT; k++) b += '<i style="top:' + (25 + k * 12) + '%"></i>';
+  b += '</div><div class="nd"><b></b></div>';
+  el.className = 'js'; el.innerHTML = '<svg>' + s + '</svg><div id="bind"' + (still ? ' class="still"' : '') + '><div class="tl">' + b + '<div class="fc"><div class="in"></div>' + el.innerHTML + '</div></div></div><p>正在装订……</p><div id="prog"><span><u><i></i></u></span><b></b></div>';
+  // 进度（0–100）→ 动作：画好一张书页落一张，准备立体件时缝线，最后合上封面。
+  // 加载很快时几步会挤在一起，所以给每一步排队：错开 90 毫秒，用动画延迟实现，页面卡住也照样往下演。返回：还要多少毫秒演完
+  var B = document.getElementById('bind'), sh = B.querySelectorAll('.sh'), st = B.querySelectorAll('.st i'), nd = B.querySelector('.nd'), pr = document.getElementById('prog'), ns = 0, nt = 0, shut = false, free = 0, end = 0;
+  function later(e, now, gap, dur) { var t = Math.max(now, free); e.style.setProperty('--d', Math.round(t - now) + 'ms'); free = t + gap; end = Math.max(end, t + dur); }
+  function hold(o) { if (ns < NS && !shut) { sh[ns].classList.add('wait'); } }
+  window.__bind = function (pct) {
+    var now = performance.now(), a, c; pr.style.setProperty('--x', Math.max(0.05, Math.min(1, pct / 100))); if (still) return 0;
+    a = pct >= 58 ? NS : pct < 34 ? 0 : Math.min(NS, Math.ceil((pct - 34) / 24 * NS)); c = pct >= 89 ? NT : pct < 60 ? 0 : Math.min(NT, Math.ceil((pct - 58) / 31 * NT));
+    for (; ns < a; ns++) { var e = sh[ns], w = e.classList.contains('wait'); later(e, now, 90, 520); e.style.setProperty('--o', w && free - now < 100 ? 1 : 0); e.classList.remove('wait'); e.classList.add('go'); }
+    B.querySelector('.eg').style.setProperty('--k', ns / NS); hold();
+    if (c > nt && !nt) free = Math.max(free, end - 160);
+    for (; nt < c; nt++) { later(st[nt], now, 90, 200); nd.style.setProperty('--d', st[nt].style.getPropertyValue('--d')); nd.style.setProperty('--y', (0.245 + nt * 0.166).toFixed(3) + 'em'); nd.classList.add('on'); st[nt].classList.add('go'); }
+    if (pct >= 95 && !shut) { shut = true; free = Math.max(free, end - 60); later(B, now, 0, 660); nd.style.setProperty('--d', B.style.getPropertyValue('--d')); nd.classList.remove('on'); B.classList.add('shut'); }
+    return Math.max(0, end - now);
+  };
+  // 都准备好了、动画还没演完：剩下的部分加快，最多再等 max 毫秒
+  window.__bindRush = function (max) { var left = Math.max(0, end - performance.now()); if (left > max && B.getAnimations) { B.getAnimations({ subtree: true }).forEach(function (x) { if (x.playbackRate > 0) x.playbackRate = left / max; }); left = max; } return left; };
+  __bind(6);
 })();
 </script>
 <script>

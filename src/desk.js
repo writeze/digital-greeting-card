@@ -2,32 +2,19 @@
 // 碎纸、雪花、彩旗都很轻，书页落下来的风会把它们带起来一点。
 import * as THREE from 'three';
 import { cv, TH, motifParts } from './content.js';
+import { DESKS } from '../themes/desks.js';
 
 const PI = Math.PI, HALF = PI / 2;
 let rs = 1; const rnd = (seed) => { if (seed !== undefined) rs = seed; rs = (rs * 16807) % 2147483647; return rs / 2147483647; };
 const pickOf = (a) => a[Math.floor(rnd() * a.length) % a.length];
 
-// 几套桌面。主题里写用哪一套（themes/index.js 的 desk），?desk=oak / walnut / linen / aqua / map / pine / snow / butter / lace（纹饰桌布）/ memory（回忆桌面）可以临时换
-export const DESKS = {
-  snow: { kind: 'gingham', a: '#e9f0f4', b: '#d3e1ea', c: '#b5cddc', far: '#b9cedb', ink: '#26313a', mute: '#4d5f6d', red: '#c7331f', shadow: '#2c4560' },
-  pine: { kind: 'mat', a: '#54836f', line: 'rgba(238,248,232,0.34)', fine: 'rgba(238,248,232,0.13)', far: '#48735f', ink: '#fdf8ea', mute: '#eaf3ea', red: '#ffd58a', shadow: '#12291f' },
-  oak: { kind: 'wood', a: '#dcc5a2', far: '#c9ae88', ink: '#3b2b1d', mute: '#6f5b45', red: '#b8301f', shadow: '#5e3d22' },
-  walnut: { kind: 'wood', a: '#b48862', far: '#9a7050', ink: '#2b1d12', mute: '#5a4330', red: '#b8301f', shadow: '#3b2414' },
-  linen: { kind: 'gingham', a: '#f3f7ee', b: '#e2eedb', c: '#c8dfbd', far: '#d6e6cc', ink: '#2a3324', mute: '#56654c', red: '#c7331f', shadow: '#3e5a30' },
-  aqua: { kind: 'gingham', a: '#eef8fb', b: '#cfeaf3', c: '#9fd3e6', far: '#b8e0ec', ink: '#16323c', mute: '#3f6470', red: '#e0503a', shadow: '#1f4c5c' },
-  map: { kind: 'mat', a: '#3d5f7a', line: 'rgba(238,244,248,0.34)', fine: 'rgba(238,244,248,0.13)', far: '#36566f', ink: '#fdf8ea', mute: '#e4edf3', red: '#ffd58a', shadow: '#10202c' },
-  butter: { kind: 'gingham', a: '#fdf6e2', b: '#f8e8bd', c: '#f0d58f', far: '#f0dca8', ink: '#2f281c', mute: '#6b5c3c', red: '#c7331f', shadow: '#6a4a1e' },
-};
-// 定样：木桌上铺一块纹饰桌布（花边、刺绣边框、菱格里印主题图案）；木桌上散着拍立得、车票、便签（照片和字从内容里取）
-DESKS.lace = { ...DESKS.oak, cloth: true };
-DESKS.memory = { ...DESKS.oak, memory: true };
 // 每个跨页一套景：桌面的色调（乘在木纹上，按 sRGB 算）、天光和主光的颜色与强弱、彩旗的花色。
 // 翻页时用一秒左右慢慢变过去，彩旗从一头到另一头挨个翻面，露出下一页的花色
 const MOODS = [
   { tint: [1, 1, 1], sky: 0xeef0ff, hemi: 2.15, sun: 0xffeed8, sunI: 1.95, flags: ['dot:#f2a9b9', '#ffd36a', 'gingham', 'stripe:#9fc8ee', '#fdf7ea', 'dot:#d8402e', 'stripe:#a9d8c0'] }, // 封面
   { tint: [1.03, 1.0, 0.94], sky: 0xf4f0ff, hemi: 2.15, sun: 0xfff0d6, sunI: 2.0, flags: ['stripe:#f2a9b9', 'dot:#ffd36a', '#fdf7ea', 'gingham', 'dot:#9fc8ee', '#a9d8c0'] }, // 目录
   { tint: [0.9, 0.93, 1.0], sky: 0xdfe6ff, hemi: 1.95, sun: 0xe9efff, sunI: 1.75, flags: ['dot:#3a4a8c', '#9fc8ee', 'stripe:#5b6fb8', '#fdf7ea', 'dot:#9fc8ee', '#2c3a72'] }, // 屏幕里：傍晚，偏蓝
-  { tint: [1.05, 1.02, 0.9], sky: 0xfff6e6, hemi: 2.2, sun: 0xfff0c8, sunI: 2.1, flags: ['dot:#ffd36a', '#f4a37a', 'stripe:#ffd36a', '#fdf7ea', 'dot:#d8402e', '#ffe9a0'] }, // 笑点：大太阳
+  { tint: [1.03, 1.01, 0.95], sky: 0xfff6ea, hemi: 2.2, sun: 0xfff2d6, sunI: 2.05, flags: ['dot:#ffd36a', '#f4a37a', 'stripe:#ffd36a', '#fdf7ea', 'dot:#d8402e', '#ffe9a0'] }, // 笑点：大太阳
   { tint: [0.97, 1.0, 1.05], sky: 0xf0f6ff, hemi: 2.25, sun: 0xf3f7ff, sunI: 1.95, flags: ['dot:#cfe0ee', '#ffffff', 'stripe:#9fc8ee', '#e6eef5', 'dot:#7fa6c9', '#fdf7ea'] }, // 合照：雪天
   { tint: [0.93, 0.93, 0.95], sky: 0xf2f2f6, hemi: 2.05, sun: 0xffffff, sunI: 2.05, flags: ['#e8584a', '#f4a37a', '#ffd36a', '#a9d8c0', '#9fc8ee', '#b9a2e0'] }, // 发布会：彩虹
   { tint: [0.84, 0.76, 0.68], sky: 0xffe4c8, hemi: 1.7, sun: 0xffcf98, sunI: 1.7, flags: ['dot:#f4a37a', '#ffd36a', 'stripe:#f0b25a', '#fdf0d3', 'dot:#d8402e', '#f6c88c'] }, // 许个愿：暗一点，烛光
@@ -214,18 +201,24 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   const flagsGroup = new THREE.Group(); flagsGroup.visible = showFlags; root.add(flagsGroup);
   const propsGroup = new THREE.Group(); propsGroup.visible = showProps; root.add(propsGroup);
   const clickable = [];
-  const lam = (o) => new THREE.MeshLambertMaterial(o);
+  // 折叠屏的 Safari 侧栏旁边：桌面、彩旗、道具在一段距离里慢慢变成网页底色，和侧栏接上。书不受影响。
+  // edge：x 从哪开始变，y 到哪变完（画布像素，从左往右数）；平时在屏幕外面，不起作用
+  const far = new THREE.Color(P.far).convertLinearToSRGB(), U = { far: { value: far.clone() }, tint: { value: new THREE.Color(1, 1, 1) }, edge: { value: new THREE.Vector2(1e6, 2e6) } };
+  const DUO = !!(typeof window !== 'undefined' && window.__under?.duo); // 只在折叠屏上加这一段，别的设备用的还是原来的材质
+  const EDGE = !DUO ? '' : 'float ek = clamp((gl_FragCoord.x - uEdge.x) / (uEdge.y - uEdge.x), 0., 1.); gl_FragColor.rgb = mix(gl_FragColor.rgb, uFar, ek * ek * (3. - 2. * ek));';
+  const fade = (sh) => { sh.uniforms.uFar = U.far; sh.uniforms.uEdge = U.edge; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uFar; uniform vec2 uEdge;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + EDGE); };
+  const lam = (o) => { const m = new THREE.MeshLambertMaterial(o); if (DUO) m.onBeforeCompile = fade; return m; };
+  function setEdge(side, w, len) { if (side > 0) U.edge.value.set(w - len, w); else if (side < 0) U.edge.value.set(len, 0); else U.edge.value.set(1e6, 2e6); }
   const add = (geo, mat, parent = root, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; };
 
   // ---- 桌面：一整块，远处过渡成纯色（和网页背景同一个颜色，所以看不到边）
   const [tile, cm] = P.kind === 'mat' ? matTile(P) : P.kind === 'wood' ? woodTile(P) : ginghamTile(P), SIZE = 520, gt = tex(tile); gt.repeat.set(SIZE / cm, SIZE / cm); gt.anisotropy = 16;
   const gm = lam({ map: gt });
-  const far = new THREE.Color(P.far).convertLinearToSRGB(), U = { far: { value: far.clone() }, tint: { value: new THREE.Color(1, 1, 1) } };
   gm.onBeforeCompile = (sh) => {
-    sh.uniforms.uFar = U.far; sh.uniforms.uTint = U.tint;
+    sh.uniforms.uFar = U.far; sh.uniforms.uTint = U.tint; sh.uniforms.uEdge = U.edge;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDesk;').replace('#include <project_vertex>', '#include <project_vertex>\nvDesk = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDesk; uniform vec3 uFar; uniform vec3 uTint;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= uTint;')
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat dr = length(vDesk - vec2(0., 2.)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uFar, smoothstep(34., 105., dr));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDesk; uniform vec3 uFar; uniform vec3 uTint; uniform vec2 uEdge;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= uTint;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat dr = length(vDesk - vec2(0., 2.)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uFar, smoothstep(34., 105., dr)); ' + EDGE);
   };
   const ground = add(new THREE.PlaneGeometry(SIZE, SIZE), gm, root, false); ground.rotation.x = -HALF; ground.rotation.z = P.kind === 'gingham' ? 0.1 : 0.06; ground.position.y = -0.005;
   const flat = (o) => lam({ ...o, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); // 平铺在桌上的布、照片：往前挪一点，不和桌面打架
@@ -286,17 +279,21 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
     const o = { kind: 'roll', g, base: y, y: 0, v: 0, spin: 0, body, R, h }; body.traverse((m) => { if (m.isMesh) { m.userData.desk = o; clickable.push(m); } }); rolls.push(o); return o;
   }
   const rolls = [];
-  roll('gingham', '#f6d9d4', -25.2, 5.6, { tail: 6.5, dir: -0.5 });
-  roll(COL.yellow, '#ffe6a8', -24.4, -1.6, { R: 2.0, r: 1.3, h: 1.2 });
-  roll('dot:' + COL.pink, '#f9d0d8', 21, 17.6, { R: 2.1, r: 1.35, h: 1.3, tail: 5, dir: 0.25 });
-  roll('stripe:' + COL.mint, '#cfe9db', -16.6, 18.6, { R: 2.2, r: 1.4, h: 1.4 });
+  const rTail = roll('gingham', '#f6d9d4', 0, 0, { tail: 6.5, dir: -0.5 });
+  const rTop = roll(COL.yellow, '#ffe6a8', 0, 0, { R: 2.0, r: 1.3, h: 1.2, y: 1.4 }); // 叠在薄荷色那卷上面
+  const rLow = roll('stripe:' + COL.mint, '#cfe9db', 0, 0, { R: 2.25, r: 1.4, h: 1.4 }); rLow.on = rTop;
+  const rPink = roll('dot:' + COL.pink, '#f9d0d8', 0, 0, { R: 2.1, r: 1.35, h: 1.3, tail: 4.6, dir: 0.35 });
 
   // ---- 铅笔
+  let pencil;
   {
-    const g = new THREE.Group(); g.position.set(25.6, 0.42, 1.5); g.rotation.set(0, 1.32, 0); propsGroup.add(g); const b = new THREE.Group(); b.rotation.z = HALF; g.add(b);
+    const g = new THREE.Group(); g.position.y = 0.42; propsGroup.add(g); const b = new THREE.Group(); b.rotation.z = HALF; g.add(b);
     const seg = (r0, r1, len, y, color, n = 6) => { const m = add(new THREE.CylinderGeometry(r0, r1, len, n), lam({ color, flatShading: true }), b); m.position.y = y; m.rotation.y = PI / 6; return m; };
     seg(0.42, 0.42, 13, 0, COL.red); seg(0.11, 0.42, 1.6, 7.3, '#ecd0a0', 12); seg(0.02, 0.115, 0.45, 8.3, '#33302e', 10); seg(0.44, 0.44, 0.9, -6.9, '#d9cfbd', 16); seg(0.4, 0.4, 0.9, -7.8, COL.pink, 16);
-    const o = { kind: 'roll', pencil: true, g, base: 0.42, y: 0, v: 0, spin: 0, body: b }; b.traverse((m) => { if (m.isMesh) { m.userData.desk = o; clickable.push(m); } }); rolls.push(o);
+    const o = { kind: 'roll', pencil: true, g, base: 0.42, y: 0, v: 0, spin: 0, body: b }; b.traverse((m) => { if (m.isMesh) { m.userData.desk = o; clickable.push(m); } }); rolls.push(o); pencil = o;
+    // 笔杆朝上的那一面烫一行金字
+    const c = cv(512, 32), q = c.getContext('2d'); q.fillStyle = '#f3cf7d'; q.font = '700 24px "Iowan Old Style", Baskerville, Georgia, serif'; q.textBaseline = 'middle'; q.fillText('HB', 8, 17); q.fillRect(56, 15, 120, 2.5); q.fillText('✦', 188, 17); q.fillRect(222, 15, 280, 2.5);
+    const pm = add(new THREE.PlaneGeometry(6.4, 0.4).rotateX(-HALF), lam({ map: tex(c, false), transparent: true, depthWrite: false }), g, false); pm.position.set(-2.6, 0.385, 0);
   }
 
   // ---- 轻的东西：剪纸雪花、碎纸。会被风带起来
@@ -306,28 +303,38 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   function flakeGeo(R) { const g = new THREE.CircleGeometry(R, 12, PI / 12).rotateX(-HALF), p = g.attributes.position; for (let i = 1; i < p.count; i++) p.setY(i, i % 2 ? 0.2 * R / 2.5 : 0.02); p.setY(0, 0.14 * R / 2.5); const q = g.toNonIndexed(); q.computeVertexNormals(); return q; }
   const flakeM = TH.motif === 'flake' ? [3, 7, 11].map((s) => lam({ map: tex(snowflakeArt(s), false), alphaTest: 0.5, side: THREE.DoubleSide, color: '#ffffff' }))
     : [TH.motifColor, TH.confetti[0], TH.confetti[1]].map((col) => lam({ map: tex(motifCut(TH.motif, col), false), alphaTest: 0.5, side: THREE.DoubleSide, color: '#ffffff' }));
-  const white = name === 'butter' ? [0, 1, 2] : [0, 1, 2];
-  [[-27.5, -9.5, 3.4], [26.4, -9.2, 3.0], [23.4, 11.6, 2.3], [-22.8, 13.2, 1.9], [12.2, 20.6, 1.7], [-33, 1.5, 2.6], [33, 4.6, 2.8], [-9.4, 19.6, 1.5], [33.5, -15, 2.4], [-36, -16, 2.6]].forEach(([x, z, R], i) => { const m = new THREE.Mesh(flakeGeo(R), flakeM[white[i % 3]]); m.castShadow = m.receiveShadow = true; m.rotation.y = i * 1.7; bit(m, x, z, 1.3, R); });
-  {
+  // 每样东西两套位置：横着看（书的左右两边）和手机竖着看（书的上面、下面）。[x, z, 转多少]
+  const cuts = [[2.6, [-31.4, 5.4], [-13.6, -29.4]], [2.0, [22.4, 12.4], [15.6, 16.6]], [2.4, [32.6, 6.2], [-17.2, 29.6]], [1.8, [-22.9, 12.6], [16.4, 32.2]], [2.2, [-34, -14], [12.6, -36]]];
+  cuts.forEach(([R, w, p], i) => { const m = new THREE.Mesh(flakeGeo(R), flakeM[i % 3]); m.castShadow = m.receiveShadow = true; m.rotation.y = i * 1.7; bit(m, w[0], w[1], 1.3, R).spots = [w, p]; });
+  { // 碎纸：几小撮，都在胶带和贴纸张旁边，像刚剪完
     const cols = TH.flags ? [...TH.confetti, COL.cream] : [COL.pink, COL.yellow, COL.blue, COL.orange, COL.red, COL.mint, COL.cream], mats = cols.map((c) => lam({ color: c, side: THREE.DoubleSide }));
     const shape = (pts) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); return new THREE.ShapeGeometry(s).rotateX(-HALF); };
     const geos = [shape([[-0.5, -0.4], [0.55, -0.3], [0, 0.6]]), shape([[-0.9, -0.16], [0.9, -0.2], [0.85, 0.18], [-0.9, 0.2]]), new THREE.CircleGeometry(0.42, 16).rotateX(-HALF), shape([[-0.45, -0.4], [0.4, -0.45], [0.5, 0.38], [-0.4, 0.42]])];
     rnd(29);
-    const spots = []; for (const [cx, cz, sx, sz, n] of [[-24.5, 10, 3.6, 4, 7], [24, 6, 3, 5, 6], [22.6, -6, 1.8, 6, 4], [-22.6, -9, 1.6, 5, 4], [14.5, 17.4, 4, 2, 5], [-13, 17.6, 4, 2, 5], [0, -16.6, 22, 0.7, 5], [-31, -5, 4, 10, 4], [31, -3, 4, 10, 4]]) for (let i = 0; i < n; i++) spots.push([cx + (rnd() - 0.5) * 2 * sx, cz + (rnd() - 0.5) * 2 * sz]);
-    for (const [x, z] of spots) { const m = new THREE.Mesh(pickOf(geos), pickOf(mats)); m.castShadow = m.receiveShadow = true; m.rotation.y = rnd() * 6.28; const k = 0.8 + rnd() * 0.5; m.scale.set(k, 1, k); bit(m, x, z, 0.6 + rnd() * 0.5, 0.5); }
+    [[[-13.4, 15.4], [-3, 17.4]], [[-12.6, 16.7], [-1.6, 18.2]], [[-14.2, 17.8], [-3.6, 18.8]], [[-21.4, 14.9], [-15.6, 16.4]], [[-21.2, 1.6], [-16.8, 17.6]], [[22, 4.4], [17.2, 18.4]], [[23.3, 3.7], [16.6, 31]], [[21.6, 9.4], [14.6, 31.6]], [[27.8, 11.4], [-13, 28.8]], [[-11.2, 18.2], [-11.8, 29.6]], [[-21.9, 9.6], [-4, -25.6]], [[-8, -16.3], [-8, -16.3]], [[5, -16.8], [5, -16.8]], [[7.2, -16.2], [7.2, -16.2]]]
+      .forEach(([w, p]) => { const m = new THREE.Mesh(pickOf(geos), pickOf(mats)); m.castShadow = m.receiveShadow = true; m.rotation.y = rnd() * 6.28; const k = 0.8 + rnd() * 0.5; m.scale.set(k, 1, k); bit(m, w[0], w[1], 0.6 + rnd() * 0.5, 0.5).spots = [w, p]; });
   }
+  rTail.spots = [[-24.4, 4.6, -0.2], [-14.2, 34.2, 0.2]]; rLow.spots = [[-17.4, 16.5, 0], [14.6, 35.6, 0]]; rTop.spots = [[-17.2, 16.3, 0.6], [14.8, 35.4, 0.6]]; rPink.spots = [[24.2, 7.0, 0], [15.2, -27.2, 0]]; pencil.spots = [[15.2, 16.5, 0.07], [2.4, -28.6, 0.1]]; pencil.g.scale.setScalar(0.86); pencil.base *= 0.86; pencil.shut = { '-1': 12.5 }; for (const o of [rLow, rTop]) o.shut = { '-1': 8.6, 1: -7 };
+  rTail.g.rotation.order = rTop.g.rotation.order = 'YXZ';
 
-  // ---- 书合着的时候，封面那半边是空的：这一侧的东西往书边挪；封面一掀开就让到两边，正好不被压住
-  const movers = [...rolls, ...bits].map((o) => { const x = o.kind === 'bit' ? o.x : o.g.position.x, z = o.kind === 'bit' ? o.z : o.g.position.z; return Math.abs(x) > 21 && Math.abs(z) < 16.5 ? { o, x, side: Math.sign(x), k: 4 + rnd() * 5 } : null; }).filter(Boolean);
-  for (const m of movers) m.o.off = 0;
-  const SHIFT = 10.5, bookX = (m) => -m.side * SHIFT * m.o.off;
-  let closed = 0;
-  function placeMover(m) { if (m.o.kind === 'bit') m.o.m.position.x = m.o.x + bookX(m); else m.o.g.position.x = m.x + bookX(m); }
-  function settle(c) { closed = c; for (const m of movers) { m.o.off = m.side === c ? 1 : 0; placeMover(m); } }
+  // ---- 位置。合着书的时候，封面那半边是空的：横着看，这一侧的东西往书边挪，封面一掀开就让到两边，正好不被压住；
+  // 竖着看，书的上面、下面这些跟着镜头一起挪到书的正前方
+  const movers = [], SHIFT = 10.5, TALL = 9.5; let tallNow = null, upNow = 0, closed = 0;
+  function mover(o, set, k) { const m = { o, set, k: k || 4 + rnd() * 5, dx: 0, dz: 0 }; o.dx = 0; movers.push(m); if (tallNow !== null) lay(m); return o; }
+  const goalX = (m) => { const [x, z] = m.o.spots[tallNow ? 1 : 0]; if (!tallNow && m.o.shut) return m.o.shut[closed] || 0; if (tallNow) return Math.abs(z) > D / 2 + 2 && closed ? -closed * TALL : 0; return Math.abs(x) > 20.5 && Math.abs(z) < 16.5 && Math.sign(x) === closed ? -closed * SHIFT : 0; };
+  const goalZ = (m) => (tallNow && !closed && m.o.low ? -upNow : 0); // 平板竖着、书翻开时，书下面那两样往上挪
+  const put = (m) => m.set(m.o, m.dx, m.dz);
+  for (const o of rolls) mover(o, (q, dx) => { q.g.position.x = q.x + dx; q.g.position.z = q.z; });
+  for (const o of bits) mover(o, (q, dx) => { q.dx = dx; q.m.position.set(q.x + dx, q.y, q.z); });
+  function lay(m) { const o = m.o, [x, z, ry] = o.spots[tallNow ? 1 : 0]; o.x = o.hx = x; o.z = o.hz = z; if (ry !== undefined && o.g) o.g.rotation.y = ry; o.lay?.(tallNow); m.dx = goalX(m); m.dz = goalZ(m); put(m); }
+  // 换成横着或竖着的摆法（屏幕比例变了才动）
+  // up：平板竖着时书下面的地方矮，书翻开以后信封和贴纸张往书那边挪这么多厘米，不压在底栏下面
+  function arrange(tall, up = 0) { if (tall === tallNow && Math.abs(up - upNow) < 0.05) return; tallNow = tall; upNow = up; movers.forEach(lay); }
+  function settle(c) { closed = c; for (const m of movers) { m.dx = goalX(m); m.dz = goalZ(m); put(m); } }
 
   // ---- 风、戳一下
   let t = 0;
-  const clear = (o) => Math.abs(o.x) > W + 1.6 || Math.abs(o.z) > D / 2 + 1.6;
+  const clear = (o) => Math.abs(o.x + o.dx) > W + 1.6 || Math.abs(o.z) > D / 2 + 1.6;
   function toss(o, vy, dx, dz) { o.rest = false; o.vy = vy / o.mass; o.vx = dx / o.mass; o.vz = dz / o.mass; o.wr = (rnd() - 0.5) * 9 / o.mass; o.tx = (rnd() - 0.5) * 5; o.tz = (rnd() - 0.5) * 5; }
   // 书页落在 side 这一侧（-1 左 +1 右），风从页边往外吹；离得越近越明显，已经被吹远的就少走一点
   function wind(side, power) {
@@ -375,19 +382,20 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   const ready = new Set(), prep = [];
   function prepOne() { if (!prep.length || busy() || t - mood.at < 2.5) return; const k = prep.shift(); flagMat(k, true); flagMat(k, false); }
   // 胶带卷：Clawd 撞上会被弹开，也能站在卷的顶上。返回现在的位置（隐藏周边装扮时返回空）
-  const solids = () => (propsGroup.visible ? rolls.filter((o) => !o.pencil).map((o) => ({ o, x: o.g.position.x, z: o.g.position.z, R: o.R, top: o.g.position.y + o.h })) : []);
+  const solids = () => (propsGroup.visible ? rolls.filter((o) => !o.pencil).map((o) => ({ o, x: o.g.position.x, z: o.g.position.z, R: o.R, top: o.g.position.y + o.h })).sort((a, b) => b.top - a.top) : []);
   function setDecor({ flags: f, props: p } = {}) {
     if (typeof f === 'boolean') flagsGroup.visible = f;
     if (typeof p === 'boolean') propsGroup.visible = p;
   }
-  function bump(o, k) { o.v = Math.max(o.v, 3 + 5 * k); o.spin += (rnd() - 0.5) * 3 * k; }
+  function bump(o, k) { o.v = Math.max(o.v, 3 + 5 * k); o.spin += (rnd() - 0.5) * 3 * k; if (o.on) o.on.v = Math.max(o.on.v, 4 + 6 * k); }
   function poke(o) {
     if (o.kind === 'bit') toss(o, 13, (o.hx - o.x) * 2 + (rnd() - 0.5) * 5, (o.hz - o.z) * 2 + (rnd() - 0.5) * 5);
-    else { o.v = 9; o.spin += 2.2; }
+    else if (o.poke) return o.poke();
+    else { o.v = 9; o.spin += 2.2; if (o.on) { o.on.v = 10.5; o.on.spin -= 1.4; } }
     sound?.({ size: o.kind === 'bit' ? 0.14 : 0.24, up: true });
   }
   function update(dt, c = 0) {
-    t += dt; closed = c;
+    t += dt; closed = c; if (tallNow === null) arrange(false);
     for (const o of bits) {
       if (o.rest) continue;
       o.vy -= 20 * dt; // 纸轻，落得慢
@@ -397,7 +405,7 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
       const air = Math.min(1, o.y / 1.2);
       o.m.rotation.set(Math.sin(t * 9 + o.hx) * 0.5 * air * Math.sign(o.tx), o.ry, Math.sin(t * 7 + o.hz) * 0.5 * air * Math.sign(o.tz));
       if (o.y <= 0.03) { o.y = 0.03; if (o.vy < -6) { o.vy *= -0.18; } else { o.vy = 0; } o.vx *= Math.exp(-dt * 9); o.vz *= Math.exp(-dt * 9); o.wr *= Math.exp(-dt * 9); if (Math.abs(o.vx) + Math.abs(o.vz) + Math.abs(o.vy) < 0.15) { o.rest = true; o.m.rotation.set(0, o.ry, 0); } }
-      o.m.position.set(o.x + (o.off ? -Math.sign(o.x) * SHIFT * o.off : 0), o.y, o.z);
+      o.m.position.set(o.x + o.dx, o.y, o.z);
     }
     if (mood.k < 1) { mood.k = Math.min(1, mood.k + dt / 1.1); applyMood(mood.k); } else prepOne();
     if (mood.flipping) { // 每面旗子绕自己的中线翻过去，翻的时候往上抬，不穿到桌子里；带一点回弹
@@ -410,9 +418,9 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
     }
     for (const f of flags) { if (Math.abs(f.th - f.rest) < 1e-3 && Math.abs(f.v) < 1e-2) continue; f.v += (-70 * (f.th - f.rest) - 5 * f.v) * dt; f.th += f.v * dt; if (f.th < 0.02) { f.th = 0.02; f.v *= -0.3; } if (f.th > 1.1) { f.th = 1.1; f.v = 0; } f.hinge.rotation.x = -f.th; }
     for (const m of movers) {
-      const to = m.side === closed ? 1 : 0, d = to - m.o.off; if (Math.abs(d) < 1e-3) continue;
-      const step = d * (1 - Math.exp(-dt * m.k * (to ? 0.45 : 1))); m.o.off += step; placeMover(m);
-      if (m.o.kind === 'bit') { m.o.ry += step * m.side * 1.2; m.o.m.rotation.y = m.o.ry; } else m.o.g.rotation.y += step * m.side * 1.1 * (m.o.pencil ? 0.1 : 1);
+      const d = goalX(m) - m.dx, e = goalZ(m) - m.dz; if (Math.abs(d) < 0.01 && Math.abs(e) < 0.01) { if (d || e) { m.dx += d; m.dz += e; put(m); } continue; }
+      const f = 1 - Math.exp(-dt * m.k * (closed ? 0.45 : 1)), step = d * f; m.dx += step; m.dz += e * f; put(m);
+      if (m.o.kind === 'bit') { m.o.ry += step * 0.11; m.o.m.rotation.y = m.o.ry; } else if (m.o.kind === 'roll' && !m.o.pencil) m.o.g.rotation.y -= step * 0.1;
     }
     for (const o of rolls) { if (!o.y && !o.v && Math.abs(o.spin) < 1e-3) continue; o.v -= 46 * dt; o.y += o.v * dt; if (o.y <= 0) { o.y = 0; o.v = o.v < -4 ? -o.v * 0.3 : 0; } o.g.rotation.y += o.spin * dt; o.spin *= Math.exp(-dt * 3); o.g.position.y = o.base + o.y; }
   }
@@ -420,5 +428,5 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   // 界面颜色跟着桌面走
   const st = document.documentElement.style; st.setProperty('--desk', P.far); st.setProperty('--ink-on', P.ink); st.setProperty('--mute-on', P.mute); st.setProperty('--red-on', P.red);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', P.far);
-  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, setMemories, propsVisible: () => propsGroup.visible, uni: U }; // uni：主循环判断「画面变没变」时要看桌面着色器的两个颜色
+  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, setMemories, setEdge, arrange, kit: { group: propsGroup, lam, clickable, mover }, propsVisible: () => propsGroup.visible, uni: U }; // uni：主循环判断「画面变没变」时要看桌面着色器的两个颜色
 }

@@ -2,6 +2,8 @@
 // 坐标都是书摊平后的世界坐标：x<0 左页，x>0 右页，z 往读者方向变大。单位厘米。
 import * as THREE from 'three';
 import * as C from './content.js';
+import { applyFoil } from './foil.js';
+import { laserArt, laserFor, goldMask } from './foil-art.js';
 
 const PI = Math.PI, HALF = PI / 2, { W, D } = C.BOOK;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -28,12 +30,22 @@ function gravity(yaw) { const r = tilt.on ? tilt.r : 0, d = tilt.on ? tilt.d : 1
 
 // ------------------------------------------------------------------ 能揭下来的贴纸
 export function buildTray(ctx) {
-  const { root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick, stickers = [], pageStickers: initPageStickers = true, pinOnDrag = false, onPin = null } = ctx;
+  const { root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick, stickers = [], pageStickers: initPageStickers = true, pinOnDrag = false, onPin = null, recast = () => {} } = ctx;
   const geo = new THREE.PlaneGeometry(1, 1), mats = new Map(), bodies = [], pool = [];
   let showDefault = initPageStickers;
+  const maskOf = (c, sp) => { const t = texOf(c, false, sp); t.colorSpace = THREE.NoColorSpace; return t; };
+  function laserMat(kind, sp, off = -3) {
+    const a = laserArt(kind), m = new THREE.MeshLambertMaterial({ map: texOf(a.map, false, sp), transparent: true, alphaTest: 0.02, depthWrite: false, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
+    return applyFoil(m, maskOf(a.mask, sp), { cells: [30, 30], facet: 0.2 });
+  }
   const mat = (o, sp) => {
-    const k = o.slot != null && stickers.length ? 'img:' + (o.slot % stickers.length) : o.kind + (o.color || ''); if (mats.has(k)) return mats.get(k);
-    const m = new THREE.MeshLambertMaterial({ map: texOf(C.looseArt(o, stickers), false, sp), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); mats.set(k, m); return m;
+    const pic = o.slot != null && stickers.length, laser = !pic && C.LASER_ON ? laserFor(o) : null;
+    const k = pic ? 'img:' + (o.slot % stickers.length) : laser ? 'laser:' + laser : o.kind + (o.color || ''); if (mats.has(k)) return mats.get(k);
+    if (laser) { const m = laserMat(laser, sp); mats.set(k, m); return m; }
+    const face = C.looseArt(o, stickers);
+    const m = new THREE.MeshLambertMaterial({ map: texOf(face, false, sp), transparent: true, alphaTest: 0.02, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); mats.set(k, m);
+    if (pic) { const g = goldMask(face, 'loose:img:' + (o.slot % stickers.length) + ':m'); if (g) applyFoil(m, maskOf(g, sp), { tint: '#f7c75e', cells: [40, 40], facet: 0.16, ink: 0.75 }); }
+    return m;
   };
   function make(o, customMat = null) {
     const b = { ...o, x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, a: 0, va: 0, k: 1, held: null, live: false, wait: 0 };
@@ -49,8 +61,9 @@ export function buildTray(ctx) {
     const prev = bodies.find((b) => b.placed && b.id === item.id);
     if (prev) removePlaced(item.id);
     const r = (item.scale || 1) * 1.72;
-    const tx = texOf(C.makeStickerCanvas(img), false, Math.max(0, item.spread));
-    const m = new THREE.MeshLambertMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const sp = Math.max(0, item.spread), face = img.laser ? null : C.makeStickerCanvas(img);
+    const m = img.laser ? laserMat(img.laser, sp, -4) : new THREE.MeshLambertMaterial({ map: texOf(face, false, sp), transparent: true, alphaTest: 0.02, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    if (face) { let g = null; try { g = goldMask(face); } catch (e) { /* 跨域的图读不了像素，就不烫金 */ } if (g) applyFoil(m, maskOf(g, sp), { tint: '#f7c75e', cells: [40, 40], facet: 0.16, ink: 0.75 }); }
     const x = clamp(item.x ?? 14.2, -W + r + 0.5, W - r - 0.5);
     const z = clamp(item.z ?? 3.2, -D / 2 + r + 0.5, D / 2 - r - 0.5);
     const rot = item.rot || 0;
@@ -60,9 +73,9 @@ export function buildTray(ctx) {
   }
   function removePlaced(id) {
     const idx = bodies.findIndex((b) => b.placed && b.id === id);
-    if (idx < 0) return;
+    if (idx < 0) return; if (cu.b === bodies[idx]) curlOff();
     const [b] = bodies.splice(idx, 1);
-    root.remove(b.m); b.m.material?.map?.dispose?.(); b.m.material?.dispose?.();
+    root.remove(b.m); b.m.material?.userData?.foil?.uFoilMask.value.dispose(); b.m.material?.map?.dispose?.(); b.m.material?.dispose?.();
   }
   function scalePlaced(id, scale) {
     const b = bodies.find((x) => x.placed && x.id === id);
@@ -94,12 +107,43 @@ export function buildTray(ctx) {
     M.makeBasis(bx, by, n0).setPosition(p0); b.m.matrix.copy(M); b.m.matrixWorldNeedsUpdate = true;
     return L;
   }
+  // ---- 揭贴纸：从手指按着的那一角卷起来，卷边扫过整张，才离开纸面；放下时卷边倒着走回去，把它压平。
+  // 同一时间只有一张在揭：它临时换上一块细分的面，每帧算顶点。背面是白色的底纸
+  const PEEL = 0.34, PRESS = 0.26, SEG = 18, cg = new THREE.PlaneGeometry(1, 1, SEG, SEG), flat0 = cg.attributes.position.array.slice();
+  const backMat = new THREE.MeshLambertMaterial({ color: '#fbf7ef', emissive: '#6b655c', side: THREE.BackSide, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  backMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = diffuse;'); };
+  const back = new THREE.Mesh(cg, backMat); back.visible = false; back.matrixAutoUpdate = false; back.frustumCulled = false; back.renderOrder = 2; root.add(back);
+  const depMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.5 });
+  const cu = { b: null, dx: 0.7, dy: 0.7, f: 0, t: 0, mode: '', bend: 0 };
+  function curlOn(b, x, z) {
+    if (cu.b && cu.b !== b) curlOff(); const c = Math.cos(b.a), n = Math.sin(b.a), wx = x - b.x, wz = z - b.z; // 按着的点，换到贴纸自己的方向
+    let lx = wx * c + wz * n, ly = -(-wx * n + wz * c); const l = Math.hypot(lx, ly); if (l < b.size * 0.08) { lx = 0.75; ly = -0.66; } else { lx /= l; ly /= l; }
+    Object.assign(cu, { b, dx: -lx, dy: -ly, t: 0, mode: 'peel', bend: 0 }); b.m.geometry = cg; b.m.castShadow = true; b.m.material.depthWrite = true;
+    for (const m of [backMat, depMat]) { const had = !!m.map; m.map = b.m.material.map; if (!had) m.needsUpdate = true; } b.m.customDepthMaterial = depMat; back.visible = true; recast();
+  }
+  function curlOff() { const b = cu.b; if (!b) return; b.m.geometry = geo; b.m.castShadow = false; b.m.material.depthWrite = false; back.visible = false; cu.b = null; recast(); cu.mode = ''; }
+  function curl(dt) {
+    const b = cu.b; if (!b) return; if (!b.m.visible) return curlOff(); cu.t += dt; let front, R = 0.26, top = 1.05;
+    if (cu.mode === 'peel') { const k = Math.min(1, cu.t / PEEL); front = -0.62 + 1.3 * k * k * (3 - 2 * k); if (k >= 1) { cu.mode = 'hold'; cu.t = 0; } } else front = 0.68;
+    if (cu.mode === 'hold') { const k = Math.min(1, cu.t / 0.2), v = Math.min(1, Math.hypot(b.vx, b.vz) / 60); top = 1.05 + (0.3 + 0.35 * v - 1.05) * (1 - (1 - k) ** 3); R = 0.26 + 1.1 * k; cu.bend = top; if (!b.held && b.glued) { cu.mode = 'press'; cu.t = 0; } else if (!b.held) return curlOff(); }
+    if (cu.mode === 'press') { const k = Math.min(1, cu.t / PRESS), e = 1 - (1 - k) ** 2; front = 0.68 - 1.36 * e; top = cu.bend; R = 0.5; b.y = 0.55 * (1 - k) ** 3; if (k >= 1) { b.y = 0; place(b, bodies.indexOf(b)); return curlOff(); } }
+    const p = cg.attributes.position, sz = b.size;
+    for (let i = 0; i < p.count; i++) {
+      const x = flat0[i * 3], y = flat0[i * 3 + 1], q = x * cu.dx + y * cu.dy, u = front - q; let z = 0, m = 0;
+      if (u > 0) { const an = Math.min(u / R, top), over = Math.max(0, u - R * top); m = u - (R * Math.sin(an) + over * Math.cos(top)); z = R * (1 - Math.cos(an)) + over * Math.sin(top); }
+      p.setXYZ(i, x + cu.dx * m, y + cu.dy * m, z * sz);
+    }
+    p.needsUpdate = true; cg.computeVertexNormals(); back.matrix.copy(b.m.matrix); back.matrixWorldNeedsUpdate = true;
+  }
+  // 刚从桌上拿来的一枚：已经在纸面上方了，从一角开始压平
+  function land(b) { place(b, bodies.indexOf(b)); curlOn(b, b.x + b.size * 0.3, b.z + b.size * 0.26); Object.assign(cu, { mode: 'press', t: 0, bend: 0.62 }); }
   let tickT = 0, lastYaw = 0, openT = 0, openS = -1;
   const hitSound = (v, t) => { if (v > 7 && t - tickT > 0.07) { tickT = t; tick(clamp(v / 160, 0.05, 0.2)); } };
   // 一步：积分、碰撞。在书页平面上当圆片算
   function step(list, dt, t, obst) {
     for (const b of list) {
       if (b.k < 1) b.k = Math.min(1, b.k + dt * 5);
+      if (b.held && cu.b === b && cu.mode === 'peel') { b.vx = b.vz = 0; b.y = lerp(b.y, 0.12, 1 - Math.exp(-dt * 10)); continue; } // 还没揭下来，先不跟手走
       if (b.held) { const ox = b.x, oz = b.z, k = 1 - Math.exp(-dt * 26); b.x = lerp(b.x, b.held[0], k); b.z = lerp(b.z, b.held[1], k); b.vx = lerp(b.vx, (b.x - ox) / dt, 0.35); b.vz = lerp(b.vz, (b.z - oz) / dt, 0.35); b.y = lerp(b.y, 1.1, 1 - Math.exp(-dt * 14)); b.vy = 0; b.va *= 0.9; b.a += b.va * dt; continue; }
       if (b.glued) continue;
       if (b.y > 0 || b.vy > 0) { b.vy -= 62 * dt; b.y += b.vy * dt; if (b.y <= 0) { b.y = 0; hitSound(-b.vy, t); b.vy = b.vy < -10 ? -b.vy * 0.3 : 0; b.vx *= 0.8; b.vz *= 0.8; b.va *= 0.7; } }
@@ -159,13 +203,14 @@ export function buildTray(ctx) {
     }
     lastYaw = yaw;
     bodies.forEach((b, i) => { if (b.spread < 0 || (b.builtIn && !showDefault)) { b.m.visible = false; return; } if (!b.live) { b.m.visible = false; return; } const L = place(b, i); b.m.visible = L.visible && spreadPhi(b.spread) > 0.06 * PI; });
+    curl(dt);
   }
   return {
-    bodies, update, spawn, shake, unglue, addPlaced, removePlaced, scalePlaced, setPageStickers,
+    bodies, update, spawn, shake, unglue, land, addPlaced, removePlaced, scalePlaced, setPageStickers,
     meshes: (n) => bodies.filter((b) => b.m.visible && b.spread === n).map((b) => b.m),
     has: (n) => bodies.some((b) => b.spread === n && b.live && (!b.builtIn || showDefault)),
     hit: (b, uv) => Math.hypot(uv.x - 0.5, uv.y - 0.5) < 0.46,
-    grab(b, x, z) { b.glued = false; b.held = [x, z]; b.va += (Math.random() - 0.5) * 3; tick(0.18); },
+    grab(b, x, z) { if (b.glued) curlOn(b, x, z); b.glued = false; b.held = [x, z]; b.va += (Math.random() - 0.5) * 1.2; tick(0.18); },
     drag(b, x, z) { b.held = [clamp(x, -W + b.r, W - b.r), clamp(z, -D / 2 + b.r, D / 2 - b.r)]; },
     release(b) {
       b.held = null;
@@ -175,7 +220,9 @@ export function buildTray(ctx) {
         onPin?.(b);
         return;
       }
-      const v = Math.hypot(b.vx, b.vz); if (v > 70) { b.vx *= 70 / v; b.vz *= 70 / v; } b.vy = 2;
+      const v = Math.hypot(b.vx, b.vz);
+      if (v < 14) { b.glued = true; b.y = 0; b.vx = b.vz = b.vy = b.va = 0; b.home = [b.x, b.z, b.a]; tick(0.12); return; } // 卷边压平见 curl()； 轻轻放下就粘在这里；甩出去才会飞
+      if (v > 70) { b.vx *= 70 / v; b.vz *= 70 / v; } b.vy = 2;
     },
     poke(b) { if (b.glued) return unglue(b); b.vy = 15; b.vx += (Math.random() - 0.5) * 14; b.vz -= 12; b.va += (Math.random() - 0.5) * 14; tick(0.16); },
   };

@@ -1,11 +1,17 @@
 // 入口：看看这个浏览器能不能画 3D。能就打开书，不能就换成一页一页的图。
 import B from '../content/book.js';
 import THEMES from '../themes/index.js';
+import { DESKS } from '../themes/desks.js';
 { // 等待页、标签页标题先换成这本书的字
   const q = (s) => document.querySelector(s), set = (s, v) => { const e = q(s); if (e) e.textContent = v; };
   document.title = B.meta.title; set('#loading .lb em', B.cover.script); set('#loading .lb b', B.cover.name); set('#loading .lb span', B.cover.vol.replace(/\s+/g, ' ')); set('#title', B.bookName);
   const T = THEMES[new URLSearchParams(location.search).get('theme')] || THEMES[window.__THEME] || THEMES[B.theme] || THEMES.winter, st = document.documentElement.style;
+  // 加载页、网页底色、状态栏一开始就用这本书的桌面颜色：以前写死米黄色，换了主题，Safari 上下两条就和页面接不上
+  { const D = DESKS[new URLSearchParams(location.search).get('desk') || B.deskOverride || T.desk] || DESKS.oak; st.setProperty('--desk0', D.a); st.setProperty('--desk', D.far); st.setProperty('--ink-on', D.ink); st.setProperty('--mute-on', D.mute); st.setProperty('--red-on', D.red); q('meta[name=theme-color]')?.setAttribute('content', D.far); }
+  // 装订动画里的七张书页：从最下面一张（最后一页）到最上面一张，颜色就是这本书各页的颜色
+  { const g = T.pages, L = [g.finale, g.wish, g.launch, g.photo, g.laugh, g.screen, g.intro]; L.forEach((p, i) => { st.setProperty('--p' + i, p.paper); st.setProperty('--b' + i, p.band || p.night || (p.ray && p.ray[0]) || T.tabs[5 - i] || p.paper); if (i < 6) st.setProperty('--t' + i, T.tabs[5 - i]); }); }
   st.setProperty('--cloth', T.cover.cloth); st.setProperty('--sky1', T.cover.sky[0]); st.setProperty('--sky2', T.cover.sky[1]);
+  document.documentElement.classList.add('dyed');
   // 书名可能来自分享链接（#c=…），只当文字放，不当网页代码解析
   if (B.lang === 'en') { // English book: replace the Chinese in the page before it shows
     document.documentElement.lang = 'en';

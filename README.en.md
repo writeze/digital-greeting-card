@@ -9,7 +9,7 @@
   <a href="README.md">简体中文</a> · <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
 </p>
 
-An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and Web Audio sound effects & music-box tunes synthesized on the fly.
+An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and sound effects and music-box tunes, part recorded and part synthesized in the browser.
 
 - **Live Overview & Demos**: <https://writeze.github.io/digital-greeting-card/start.html?lang=en>
 - **Live Customizer Studio (Edit every spread, drag-to-pin stickers, Minimal Mode, Clawd Menu, zero-code share links & offline mobile QR code)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=en>
@@ -30,7 +30,7 @@ A front-end web card template split cleanly into three layers (**Engine + Themes
 
 - **No 3D setup needed**: Curved pages, pop-up hinges, desk lighting, mouse/trackpad/touch gestures, and Web Audio synthesis are all built into `src/`.
 - **Edit one file for your story**: Names, text, photos, character cutouts, foldable calendar date, color theme, and finale tune all live in `content/*.js`.
-- **Single-file offline HTML export**: Pack everything into one ~8 MB `.html` file with zero external font or audio dependencies. Send the file directly or host it on any static site.
+- **Single-file offline HTML export**: Pack everything into one ~9 MB `.html` file. Fonts and sounds are inside it, so it works offline. Send the file directly or host it on any static site.
 
 ## Seasonal Editions & Personal Concepts
 
@@ -39,6 +39,8 @@ Beyond fixed templates, themes, desks, falling particles, and sticker packs can 
 - **Christmas Edition (`?theme=christmas&stickers=christmas`)**: Pine green cloth cover with gold foil, falling snow, dark walnut desk, red-and-green bunting, plus 3 illustrated Christmas stickers (mini tree, hot cocoa, golden jingle bell).
 - **Lunar New Year Edition (`?theme=newyear&stickers=newyear`)**: Festive red-and-gold cloth cover with golden sparkles and 3 illustrated New Year stickers (lantern, lucky envelope, tangerines).
 - **Minimal Mode (`?minimal=1`) & Selective Accessories**: Toggle off desk tape rolls, top bunting flags, desk mascot, falling particles, and default page stickers individually for a calm, uncluttered desk—or place individual stickers onto the current spread and drag them directly on the page to pin their spot inside [studio.html](https://writeze.github.io/digital-greeting-card/studio.html?lang=en).
+- **Holographic stickers and a gold foil cover (on by default)**: Page stickers are holographic film, and the cover lettering, frame and ornaments are gold foil. The shine follows only the viewing angle, the pointer and the tilt of the phone, so nothing flickers on its own. Stickers peel up from a corner: put one down gently and it stays there, throw it and it flies off. For the older flat printed stickers, add `?stickers=classic` or set `stickerPack: 'classic'` in the content file.
+- **An envelope and a sticker sheet on the desk**: Tap the envelope and it opens; the letter carries the name from the cover. Next to it is a sheet of eight holographic stickers. Drag one onto a page, or tap it and it finds an empty spot. What the reader sticks in is remembered on their own device.
 - **Custom Sticker Packs & Live Studio**: Switch between 8 built-in illustrated sticker packs (Christmas, New Year, Birthday, Cozy, plus Spring, Summer, Autumn and Travel to pair with the matching themes, e.g. `?theme=spring&stickers=spring`) or upload your own PNG/WebP/SVG stickers (or paste image URLs from free asset sites) right in [studio.html](https://writeze.github.io/digital-greeting-card/studio.html?lang=en)—they automatically get crisp white die-cut paper edges.
 - **Personal Concept Ideas**: Turn it into a couple's inside-joke archive, a pet's annual keynote report, a travel Polaroid log, or a mini portfolio booklet.
 
@@ -75,7 +77,7 @@ Then ask Claude for a birthday or anniversary card. The plugin is in [plugin/](p
 | **Photos & Characters** | `assets/` + `content/*.js` | Couple/friend photo, presenter cutout, 4-pose wisher cutout; cover circle supports 2 characters, 1 character, or a photo |
 | **Foldable Phone** | `pages.intro.phone` / `assets.phone` | Auto-drawn monthly calendar & countdown, or your own landscape screenshot (tap to zoom); set `null` to hide |
 | **Themes** | `theme` / `themes/index.js` | 7 built-in themes (`christmas`, `newyear`, `travel`, `winter`, `spring`, `summer`, `autumn`), or copy one to make your own |
-| **Audio & Tunes** | `pages.finale.tune` / `src/play.js` | Synthesized BGM, 8-bit chiptune, laugh SFX & music box (`anniversary` / `birthday` / custom melody) |
+| **Audio & Tunes** | `pages.finale.tune` / `src/play.js` / `assets/sfx/` | Recorded book thump, button and bell sounds; synthesized page turns, BGM, 8-bit chiptune, laugh SFX & music box (`anniversary` / `birthday` / custom melody) |
 | **Gestures & Mobile** | `src/main.js` | Mouse, trackpad & keyboard shortcuts (`←`/`→`, `0`–`8`, `M`/`S` audio, `A` auto-flip, `F` fullscreen, `C` Clawd menu) on desktop; single-finger swipe, pinch zoom & pan on phones. Details in [docs/可替换清单.md](docs/可替换清单.md) |
 
 ![Mobile Portrait Demo](docs/preview-mobile.jpg)

@@ -10,7 +10,11 @@
 | `assets/demo/photo.jpg` | 原创绘本风通用占位合照（完全虚构，无真人肖像） | 和代码一样，MIT |
 | `assets/stickers/{christmas,newyear,birthday,cute}/*.webp` | 原创节日与主题绘本贴纸包（圣诞、新年、生日、日常可爱共 12 枚） | 和代码一样，MIT |
 | `assets/stickers/{spring,summer,autumn,travel}/*.webp` | 四季和旅行贴纸包共 12 枚。2026 年 12 月用 OpenAI 的图像生成（通过 Codex）按上面那 12 枚的画风生成，逐张挑选后去背景、缩小到 256 像素 | 和代码一样，MIT |
-| 背景音乐、八音盒小曲、屏幕页的 8-bit 音乐 | 运行时用 Web Audio 现场合成，仓库里没有音频文件 | 曲子是本项目写的。《生日快乐》的旋律属于公有领域 |
+| `assets/sfx/thump-*.mp3`、`land-*.mp3` | Kenney「Impact Sounds」<https://kenney.nl/assets/impact-sounds>，裁短、统一音量、转成 MP3 | CC0 |
+| `assets/sfx/tick.mp3`、`on.mp3`、`off.mp3` | Kenney「UI Audio」<https://kenney.nl/assets/ui-audio>，处理同上 | CC0 |
+| `assets/sfx/triangle.mp3` | Freesound，cabled_mess <https://freesound.org/people/cabled_mess/sounds/349504/>，处理同上 | CC0 |
+| `assets/sfx/ding.mp3` | Freesound，LegitCheese <https://freesound.org/people/LegitCheese/sounds/571513/>，处理同上 | CC0 |
+| 翻页的纸声、背景音乐、八音盒小曲、屏幕页的 8-bit 音乐 | 运行时用 Web Audio 现场合成，没有音频文件 | 曲子是本项目写的。《生日快乐》的旋律属于公有领域 |
 | Clawd（像素小螃蟹） | Anthropic 的吉祥物形象，这里是用像素重新画的 | 本项目是非官方的个人作品，和 Anthropic 没有关系。要商用，请换成你自己的角色 |
 
 手写字体没有放进仓库。推荐霞鹜文楷，它用 SIL Open Font License 授权。下载后转成 WOFF2，放到 `fonts/hand.woff2`，再在内容文件的 `assets` 里打开 `handFont: 'fonts/hand.woff2'` 那一行。

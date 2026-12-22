@@ -37,6 +37,7 @@ export const STICKER_PACKS = {
 export function stickerSources() {
   const pack = QS.get('stickers') ?? B.stickerPack ?? (BASE_TH === THEMES.newyear ? 'newyear' : '');
   if (pack === 'none') return [];
+  // laser：镭射贴纸，不用图片；classic：以前的纯色印刷贴纸
   const list = [];
   if (Array.isArray(B.customStickers)) list.push(...B.customStickers.filter(Boolean));
   if (pack && pack !== 'theme' && STICKER_PACKS[pack]) list.push(...STICKER_PACKS[pack]);
@@ -186,7 +187,8 @@ function sealStamp(g, text, x, y, size, rot, alpha = 0.88) {
   g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = alpha;
   g.strokeStyle = '#d0281c'; g.lineWidth = size * 0.06; rr(g, -size / 2, -size / 2, size, size, size * 0.08); g.stroke();
   g.fillStyle = '#d0281c'; g.font = `900 ${size * 0.36}px ${FONT.serif}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const [a, b] = [text.slice(0, 2), text.slice(2)]; g.fillText(a, 0, -size * 0.19); g.fillText(b, 0, size * 0.21);
+  const sp = text.indexOf(' '), [a, b] = sp > 0 ? [text.slice(0, sp), text.slice(sp + 1)] : [text.slice(0, 2), text.slice(2)]; // 英文按单词分两行
+  { const wd = Math.max(g.measureText(a).width, g.measureText(b).width), mx = size * 0.84; if (wd > mx) g.font = `900 ${size * 0.36 * mx / wd}px ${FONT.serif}`; } g.fillText(a, 0, -size * 0.19); g.fillText(b, 0, size * 0.21);
   g.globalCompositeOperation = 'destination-out'; rnd(9); for (let i = 0; i < 120; i++) { g.globalAlpha = rnd() * 0.5; g.fillRect((rnd() - 0.5) * size, (rnd() - 0.5) * size, 2 + rnd() * 4, 2 + rnd() * 3); }
   g.restore();
 }
@@ -274,11 +276,13 @@ function checks(g, w, h, y0 = 0, s = 42, color = TP.intro.check) { g.fillStyle =
 function polka(g, w, h, color, step = 54, r = 8, y0 = 0) { g.fillStyle = color; for (let j = 0, y = y0; y < h; j++, y += step / 2) for (let x = j % 2 ? step / 2 : 0; x < w + step; x += step) { g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill(); } }
 // 页面上飘的东西，按主题换：雪、花瓣、落叶、泡泡、小星星。pixel：画成像素方块（第一章那幅像素画用）
 const FALL_COL = { petal: ['#f7b6c6', '#fbd3dd', '#f39ab0'], leaf: ['#e8955a', '#d9662f', '#f2c14e', '#b8502a'], star: ['#fff3c4', '#ffffff', '#ffd36a'] };
-function snowfall(g, w, y0, y1, n, seed, color = '#ffffff', pixel = false) {
+const HEAD_BOX = [70, 80, 600, 326]; // 页眉写字的地方，飘落物避开，免得和字混在一起
+function snowfall(g, w, y0, y1, n, seed, color = '#ffffff', pixel = false, skip = null) {
   const k = TH.fall; if (k === 'none') return; rnd(seed);
   for (let i = 0; i < n; i++) {
     const x = rnd() * w, y = y0 + rnd() * (y1 - y0), r = 3 + rnd() * 7, rot = rnd() * 6.28, cols = FALL_COL[k], c = cols ? cols[(rnd() * cols.length) | 0] : color;
     g.globalAlpha = 0.55 + rnd() * 0.45; g.fillStyle = g.strokeStyle = c;
+    if (skip && x > skip[0] && y > skip[1] && x < skip[2] && y < skip[3]) continue;
     if (pixel) { const s = 8 * (1 + (rnd() * 2 | 0)), px = Math.round(x / 8) * 8, py = Math.round(y / 8) * 8; if (k === 'star') { g.fillRect(px, py - 8, 8, 24); g.fillRect(px - 8, py, 24, 8); } else if (k === 'bubble') { g.strokeStyle = color; g.lineWidth = 4; g.strokeRect(px, py, s + 4, s + 4); } else g.fillRect(px, py, s, k === 'petal' || k === 'leaf' ? s / 2 + 4 : s); continue; }
     g.save(); g.translate(x, y); g.rotate(rot); g.beginPath();
     if (k === 'petal') { g.ellipse(0, 0, r * 1.5, r * 0.8, 0, 0, 6.29); g.fill(); }
@@ -428,6 +432,8 @@ export function makeStickerCanvas(im, key) {
   if (key) return art(key, S, S, draw);
   const c = cv(S, S); draw(c.getContext('2d')); return c;
 }
+// 页面上的贴纸是哪一种：默认是镭射的；?stickers=classic 或 stickerPack: 'classic' 换回纯色印刷
+export const LASER_ON = !['classic', 'none'].includes(QS.get('stickers') ?? B.stickerPack);
 export function looseArt(o, stickers = []) {
   if (o.slot != null && stickers && stickers.length) {
     const idx = o.slot % stickers.length, im = stickers[idx];
@@ -464,6 +470,9 @@ function drawKeynote(g, w, h) { g.fillStyle = '#1d1d1f'; rr(g, 0, 0, w, h, w * 0
 
 // ---------------------------------------------------------------- 16 个面（8 张，每张正反面）
 // 面序号：2i = 第 i 张的正面（在右边时朝上），2i+1 = 反面（翻到左边后朝上）
+// 封面上哪里是烫金：和封面同时画出来的一张遮罩，main.js 用它给金色的地方加上金属反光
+let coverFoil = null;
+export function coverMask(img) { return art('face0:m', COVER_PX[0], COVER_PX[1], (g, w, h) => { if (!coverFoil) FACE[0](cv(w, h).getContext('2d'), w, h, img); g.drawImage(coverFoil, 0, 0); }); }
 export function faceArt(f, img) {
   const [pw, ph] = PAGE_PX, [cw, ch] = COVER_PX;
   const isCover = f === 0 || f === 1 || f === 2 * NLEAF - 2 || f === 2 * NLEAF - 1;
@@ -477,7 +486,8 @@ const FACE = [
     const G = g.createLinearGradient(0, 0, w, h * 0.9);
     [[0, '#b07d2c'], [0.2, '#e8c672'], [0.36, '#fff1c2'], [0.5, '#d6a94c'], [0.66, '#b98630'], [0.82, '#f0d48a'], [1, '#c4923a']].forEach(([t, c]) => G.addColorStop(t, c));
     // 烫金是压进布里的：下面一道深的、上面一道浅的，再上金
-    const foil = (draw) => { g.save(); g.translate(0, 3); draw(rgba(TH.cover.dark, 0.4)); g.restore(); g.save(); g.translate(0, -1.5); draw('rgba(255,240,245,0.3)'); g.restore(); draw(G); };
+    coverFoil = cv(w, h); const page = g, mk = coverFoil.getContext('2d'); mk.fillStyle = '#000'; mk.fillRect(0, 0, w, h);
+    const foil = (draw) => { g = mk; draw('#ff0000'); g = page; g.save(); g.translate(0, 3); draw(rgba(TH.cover.dark, 0.4)); g.restore(); g.save(); g.translate(0, -1.5); draw('rgba(255,240,245,0.3)'); g.restore(); draw(G); };
     const spark = (x, y, r) => foil((c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr2 = i % 2 ? r * 0.28 : r; g.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } g.closePath(); g.fill(); });
     foil((c) => { g.strokeStyle = c; g.lineWidth = 5; g.strokeRect(56, 56, w - 112, h - 112); g.lineWidth = 2; g.strokeRect(76, 76, w - 152, h - 152); });
     const corner = (x, y, sx, sy) => foil((c) => { g.save(); g.translate(x, y); g.scale(sx, sy); g.fillStyle = c; g.strokeStyle = c; g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 0); g.lineTo(0, 15); g.lineTo(-10, 0); g.closePath(); g.fill(); g.lineWidth = 2.5; g.beginPath(); g.moveTo(18, 0); g.lineTo(58, 0); g.moveTo(0, 22); g.lineTo(0, 62); g.stroke(); g.restore(); });
@@ -507,6 +517,7 @@ const FACE = [
     // 烫金的像素 Clawd，眼睛是压下去的两个小坑
     const u = 6, v = 12, ox = w / 2 - 9 * u, oy = 1238, px = (cc, r, cw = 1, rh = 1) => g.fillRect(ox + cc * u, oy + r * v, cw * u, rh * v);
     foil((c) => { g.fillStyle = c; px(3, 0, 12, 4); px(1, 2, 2, 1); px(15, 2, 2, 1); [4, 6, 11, 13].forEach((k) => px(k, 4, 1, 1)); });
+    g = mk; g.fillStyle = '#000'; px(5, 1, 1, 1); px(12, 1, 1, 1); g = page;
     g.fillStyle = TH.cover.eye; px(5, 1, 1, 1); px(12, 1, 1, 1);
   },
   // 1 封面里（目录）
@@ -543,7 +554,7 @@ const FACE = [
   // 3 第 1 章左：夜里的雪，像素画
   (g, w, h) => {
     paper(g, w, h, 'right', TP.screen.paper);
-    torn(g, band(w, [372, 396, 376, 408, 400], -60), TP.screen.night, { seed: 5, deco: (q) => snowfall(q, w, 0, 420, 46, 31, '#ffffff', true) });
+    torn(g, band(w, [372, 396, 376, 408, 400], -60), TP.screen.night, { seed: 5, deco: (q) => snowfall(q, w, 0, 420, 46, 31, '#ffffff', true, HEAD_BOX) });
     header(g, 'no.1', SPREADS[SP.screen].title, PG.screen.sub, ...PG.screen.count, { ink: '#fff6e4', soft: '#c4d4f5', red: '#ffd36a' });
     txt(g, PG.screen.big, 88, 580, { size: 88, font: FONT.serif, weight: 700, lh: 1.28 });
     txt(g, PG.screen.small, 92, 820, { size: 44, color: TP.screen.small });
@@ -579,15 +590,15 @@ const FACE = [
   // 7 第 3 章左（参数表）
   (g, w, h) => {
     paper(g, w, h, 'right', TP.photo.paper);
-    torn(g, band(w, [356, 378, 352, 380, 362], -60), TP.photo.band, { seed: 7, deco: (q) => snowfall(q, w, 0, 390, 34, 41) });
+    torn(g, band(w, [356, 378, 352, 380, 362], -60), TP.photo.band, { seed: 7, deco: (q) => snowfall(q, w, 0, 390, 34, 41, '#ffffff', false, HEAD_BOX) });
     header(g, 'no.3', PG.photo.title, PG.photo.sub, ...PG.photo.count, { ink: TP.photo.ink || INK, soft: TP.photo.soft || '#33536b', red: TP.photo.red || '#c22f22' });
     const rows = PG.photo.specs;
     rows.forEach(([k, v], i) => {
       const y = 486 + i * 108;
       if (i % 2 === 0) { g.fillStyle = 'rgba(255,255,255,0.85)'; rr(g, 70, y - 72, w - 140, 108, 16); g.fill(); }
-      const kw = Math.max(...rows.map(([k]) => k.length)) * 40 + 150;
+      const kw = Math.max(...rows.map(([k]) => k.length * (/^[ -~]+$/.test(k) ? 28 : 40))) + 150; // 英文字母窄，少留一点，免得右边的字压到贴纸下面
       txt(g, k, 104, y, { size: 38, weight: 600, color: TP.photo.key });
-      txt(g, v, Math.max(300, kw), y, { size: fitSize(v, FONT.serif, 700, 58, w - 110 - Math.max(300, kw)), font: FONT.serif, weight: 700 });
+      txt(g, v, Math.max(300, kw), y, { size: fitSize(v, FONT.serif, 700, 58, (i === 1 ? 740 : i === 3 ? 770 : w - 110) - Math.max(300, kw)), font: FONT.serif, weight: 700 });
     });
     snowGround(g, w, h, 0.83, 17); stepTrail(g, 360, 1350, 660, 1130, 6);
     sealStamp(g, PG.photo.stamp, 800, 1240, 180, -0.12);
@@ -598,7 +609,7 @@ const FACE = [
     torn(g, band(w, [560, 500, 590, 540, 470], h + 60), TP.photo.layers[0], { seed: 8 }); torn(g, band(w, [760, 720, 650, 700, 740], h + 60), TP.photo.layers[1], { seed: 9 }); torn(g, band(w, [930, 960, 900, 850, 900], h + 60), TP.photo.layers[2], { seed: 10 });
     stepTrail(g, 110, 1340, 300, 1010, 6);
     tape(g, 60, 80, 190, 56, -0.15, '#ffd36a', 2);
-    txt(g, PG.photo.caption, 470, 1318, { size: 44, font: FONT.hand, color: TP.photo.caption, rot: -0.02 });
+    txt(g, PG.photo.caption, 470, 1318, { size: fitSize(PG.photo.caption, FONT.hand, 400, 44, w - 470 - 56), font: FONT.hand, color: TP.photo.caption, rot: -0.02 });
   },
   // 9 发布会左：彩虹拱门的左半边，上面淌着玻璃水珠
   (g, w, h) => {

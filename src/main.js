@@ -4,11 +4,15 @@
 // 立体件的立起程度只由所在跨页的开合角度决定，再过一个带回弹的弹簧。
 import * as THREE from 'three';
 import { PaperSound } from './paper-sound.js';
+import { Foley } from './foley.js';
 import * as C from './content.js';
 import * as S from './surface.js';
 import { buildDesk } from './desk.js';
+import { buildProps } from './props.js';
+import { LASER } from './foil-art.js';
 import { Sheet, NU, NV, setSurf, surf, keepOrder } from './sheet.js';
 import { buildTray, buildLiquid, LIQ_LAYER, Music, laugh, tilt, askTilt } from './play.js';
+import { applyFoil, foilTilt, foilUpdate } from './foil.js';
 import { buildGlass } from './glass.js';
 import B from '../content/book.js';
 Object.assign(window.PIX_CFG || (window.PIX_CFG = {}), { bubs: B.pages.screen.chat, who: B.pages.screen.who, beat: B.pages.screen.beat, stamp: B.pages.screen.stamp, theme: C.TH.pixel });
@@ -24,6 +28,9 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const EMBED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })(); if (EMBED) document.documentElement.classList.add('embed');
 // 窗口尺寸只在 resize 时读一次。每帧读 innerWidth 会让浏览器重新排版，手机上很费时
 let VW = innerWidth, VH = innerHeight;
+// 画布比可见区域上、下各多出多少（只有 iPhone 的 Safari 有，见 index.html）。CH：画布的高。
+// 镜头照旧按可见区域 VW × VH 摆，多出来的是同一个画面往上、往下的延伸
+const UNDER = window.__under || { t: 0, b: 0 }; let CH = VH + UNDER.t + UNDER.b;
 const $ = (s) => document.querySelector(s);
 
 // ------------------------------------------------------------------ 资源
@@ -35,8 +42,7 @@ const breathe = () => (Q.has('bake') || window.__virt?.on ? Promise.resolve() : 
 // English books: interface text in English (the Chinese stays the default)
 const EN_UI = B.lang === 'en', tx = (zh, en) => (EN_UI ? en : zh);
 function setProg(pct, text) {
-  const bar = $('#prog i'), p = $('#loading p');
-  if (bar) bar.style.width = clamp(pct, 4, 100) + '%';
+  const p = $('#loading p'); if ($('#prog')) window.__bind?.(clamp(pct, 4, 100)); // 装订动画跟着进度走，见 index.html
   if (p && text) p.textContent = text;
 }
 function bytes(u) { const b = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; }
@@ -105,7 +111,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, context: window.__gl, antiali
 // 没有显卡加速的电脑（用处理器算图）：一开始就用低一档的清晰度
 const SOFT = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { return false; } })();
 // 清晰度：最多 2 倍，总像素有上限（大屏幕不会拖慢）。只有连续几秒都慢，才往下降一档
-const dprFor = () => Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt((touch ? 3.4e6 : 5.4e6) / Math.max(1, VW * VH))));
+const dprFor = () => Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt((touch ? 3.4e6 : 5.4e6) / Math.max(1, VW * CH))));
 const quality = { dpr: SOFT ? 1 : dprFor(), ema: 1 / 60, work: 0, t: -3, n: 0, up: 0, cap: SOFT ? 1 : 2, slow: SOFT }; quality.max = quality.dpr;
 renderer.setPixelRatio(quality.dpr); renderer.debug.checkShaderErrors = Q.has('debug');
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -244,6 +250,7 @@ class Leaf {
       const surf = (outside) => (outside ? { nrm: tiled(WEAVE, CW, CD, WEAVE_CM), nScale: 0.9, cloth: true } : { nrm: tiled(FIBRE, CW, CD, FIBRE_CM) });
       const fm = new THREE.Mesh(fg, paperMat(texOf(C.faceArt(fIdx, IMG), false, spreadOfFace(fIdx)), { rev: fRev && edgeReveal[1], ...surf(fIdx === 0) }));
       const bm = new THREE.Mesh(bg, paperMat(texOf(C.faceArt(bIdx, IMG), false, spreadOfFace(bIdx)), { rev: bRev && edgeReveal[0], ...surf(bIdx === 2 * N - 1) }));
+      if (fIdx === 0) { const mt = texOf(C.coverMask(IMG), false, 0); mt.colorSpace = THREE.NoColorSpace; applyFoil(fm.material, mt, { tint: /^#/.test(C.TH.cover.foil) ? C.TH.cover.foil : '#f0b942', cells: [96, 131], facet: 0.12, wear: 0.34, ink: 0 }); } // 烫金：布的凹陷里没压实，留一点颗粒
       fm.receiveShadow = bm.receiveShadow = true;
       this.group.add(box, fm, bm); this.meshes.push(box, fm, bm);
     } else {
@@ -518,7 +525,7 @@ function nearRibbonTail(cx, cy) {
   let best = 1e9, px = 0, py = 0;
   for (let i = RIB.NP; i < ribbon.pts.length; i++) {
     _pr.copy(ribbon.pts[i]); root.localToWorld(_pr); _pr.project(camera);
-    const x = (_pr.x + 1) / 2 * VW, y = (1 - _pr.y) / 2 * VH;
+    const x = (_pr.x + 1) / 2 * VW, y = (1 - _pr.y) / 2 * CH - UNDER.t;
     if (i > RIB.NP) { const dx = x - px, dy = y - py, L2 = dx * dx + dy * dy || 1, t = clamp(((cx - px) * dx + (cy - py) * dy) / L2, 0, 1); best = Math.min(best, Math.hypot(cx - px - t * dx, cy - py - t * dy)); }
     px = x; py = y;
   }
@@ -606,7 +613,8 @@ function pullTo(d, x, y, root) {
 }
 
 // ------------------------------------------------------------------ 声音
-const sfx = new PaperSound({ spacing: 0.12, spacingJitter: 0.04, volume: 0.9 });
+const sfx = new PaperSound({ spacing: 0.12, spacingJitter: 0.04, volume: 0.9 }), foley = new Foley(sfx); // 有录音的放录音，没有的用合成纸声
+if (!Q.has('bake')) foley.fetch();
 // iPhone 拨到静音时，网页声音默认也静音。设成 playback 后按媒体播放处理，静音模式下照常响，音量键照常管用
 function audioMode(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) { /* 不支持就算了 */ } }
 audioMode('playback');
@@ -616,7 +624,7 @@ const music = new Music(); // 背景音乐是现场合成的八音盒，不用�
 document.addEventListener('visibilitychange', () => { const c = sfx.ctx; if (c) document.hidden ? c.suspend() : c.resume(); });
 function landed(L, w) {
   const now = performance.now(); if (now - L.landT < 250) return; L.landT = now;
-  sfx.flap({ size: L.cover ? 0.9 : clamp(0.35 + w * 0.06, 0.35, 0.7), up: false, pan: L.tb > HALF ? -0.4 : 0.4 });
+  const pan = L.tb > HALF ? -0.4 : 0.4; if (!(L.cover && foley.play('thump', { gain: 0.8, pan }))) sfx.flap({ size: L.cover ? 0.9 : clamp(0.35 + w * 0.06, 0.35, 0.7), up: false, pan });
   desk.wind(L.tb > HALF ? -1 : 1, (L.cover ? 1 : 0.55) * clamp(w / 5, 0.4, 1.2));
   bump.v -= (L.cover ? 5 : 1.6) * clamp(w / 4, 0.3, 1.3); bump.w += (L.tb > HALF ? 1 : -1) * (L.cover ? 0.1 : 0.03) * clamp(w / 4, 0.3, 1.3);
   for (const p of pieces) if (p.u > 0.6) p.wobv += (Math.random() - 0.5) * (L.cover ? 1.4 : 0.8);
@@ -641,9 +649,9 @@ function bookUpdate(dt) {
   }
   root.position.y = y; root.rotation.z = r; root.rotation.x = intro.on ? -intro.a * 0.35 : 0;
 }
-function thump(k) { desk.wind(-1, k); desk.wind(1, k); sfx.flap({ size: 0.95, up: false }); bump.v -= 5 * k; }
+function thump(k) { desk.wind(-1, k); desk.wind(1, k); if (!foley.play('thump', { gain: clamp(k, 0.5, 1.2) })) sfx.flap({ size: 0.95, up: false }); bump.v -= 5 * k; }
 function startIntro() { Object.assign(intro, { on: true, y: 26, v: 0, a: 0.2, w: 0, hits: 0, landed: false, slap: false, t: 0 }); bud.p.set(-6.5, 0, 9.5); bud.hopAt = -1; cam.cur.zoom = 1.16; }
-function lift(L) { sfx.flap({ size: L.cover ? 0.8 : 0.5, up: true, pan: L.tb > HALF ? -0.4 : 0.4 }); }
+function lift(L) { const pan = L.tb > HALF ? -0.4 : 0.4; if (!foley.play(L.cover ? 'cover' : 'turn', { pan })) sfx.flap({ size: L.cover ? 0.8 : 0.5, up: true, pan }); }
 function noiseBurst(dur, f0, f1, gain) {
   const ctx = sfx.ctx; if (!ctx || muted) return; const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) { const t = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2) * Math.min(1, t * 30); }
@@ -656,7 +664,7 @@ function tone(freq, dur = 0.18, gain = 0.05) {
   o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur + 0.05);
 }
 async function unlockAudio() {
-  const ctx = sfx.unlock(); music.load(ctx);
+  const ctx = sfx.unlock(); music.load(ctx); foley.load(ctx);
 }
 // 屏幕页的那一小段：8-bit 方波，节拍和像素动画对齐（150 BPM，一格 16 分音符 = 0.1 秒）。全是现合成的
 function playBeat() {
@@ -714,7 +722,7 @@ function measureUI() {
 function fitDist() {
   const a = camera.aspect, vf0 = camera.fov * PI / 180, hf = 2 * Math.atan(Math.tan(vf0 / 2) * a);
   const vf = 2 * Math.atan(Math.tan(vf0 / 2) * Math.max(0.4, (VH - ui.top - ui.bot) / VH));
-  const open = nTurned > 0 && nTurned < N, tall = a < 0.8, halfW = open ? (tall ? W + 1.0 : W + 3.2) : W / 2 + (tall ? 2.4 : 3.5);
+  const open = nTurned > 0 && nTurned < N, tall = a < 0.8, halfW = open ? (UNDER.side ? W + 3.6 : tall ? W + 1.0 : W + 3.2) : W / 2 + (tall ? 2.4 : 3.5);
   // 竖着要放下的高度：下边是书的近边（近大远小，按 1.14 倍算），上边是立起来的东西和伸出页面的照片
   const dH = halfW / Math.tan(hf / 2), dV = (D / 2 * Math.sin(cam.cur.pitch) * 1.1 + 4.6 * Math.cos(cam.cur.pitch)) / Math.tan(vf / 2);
   return Math.max(dH, dV);
@@ -732,16 +740,19 @@ function updateCamera(dt) {
   c.yaw = lerp(c.yaw, cam.yaw, k); c.pitch = lerp(c.pitch, cam.pitch + cam.tilt, k); c.zoom = lerp(c.zoom, cam.zoom, k); c.tx = lerp(c.tx, cam.tx, 1 - Math.exp(-dt * 3.4)); c.px = lerp(c.px, cam.px, k); c.pz = lerp(c.pz, cam.pz, k);
   c.dist = lerp(c.dist, fitDist() * c.zoom, 1 - Math.exp(-dt * 5));
   const sh = (ui.top - ui.bot) / 2; ui.shift = lerp(ui.shift, sh, k);
-  camera.setViewOffset(VW, VH, 0, -ui.shift, VW, VH);
+  camera.setViewOffset(VW, VH, 0, -ui.shift - UNDER.t, VW, CH);
   const tgt = cam.focus ? new THREE.Vector3(cam.focus[0], 1, cam.focus[1]) : new THREE.Vector3(c.tx + c.px, 2.2, 1.2 + c.pz); // focus 只给截图检查用
   camera.position.set(tgt.x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist, tgt.y + Math.sin(c.pitch) * c.dist, tgt.z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist);
   camera.lookAt(tgt);
   blobs[0].material.opacity = lerp(blobs[0].material.opacity, nTurned > 0 ? 1 : 0, k); blobs[1].material.opacity = lerp(blobs[1].material.opacity, nTurned < N ? 1 : 0, k);
 }
 function resize() {
-  VW = innerWidth; VH = innerHeight; const w = VW, h = VH; quality.dpr = Math.min(quality.cap, dprFor()); renderer.setPixelRatio(quality.dpr); renderer.setSize(w, h, false); camera.aspect = w / h;
+  VW = innerWidth; VH = innerHeight; CH = VH + UNDER.t + UNDER.b; const w = VW, h = VH; quality.dpr = Math.min(quality.cap, dprFor()); renderer.setPixelRatio(quality.dpr); renderer.setSize(w, CH, false); camera.aspect = w / h;
   camera.fov = w / h < 0.8 ? 38 : 30; camera.updateProjectionMatrix(); rotHint(); measureUI();
+  { const k = renderer.getPixelRatio(); desk.setEdge(UNDER.side || 0, VW * k, Math.min(150, VW * 0.3) * k); } // 折叠屏的 Safari 侧栏：桌面往那一边渐变成底色
+  desk.arrange(VW / VH < 0.8, clamp(VW / VH - 0.6, 0, 0.15) * 30); // 手机竖着看，东西摆在书的上面和下面
   SIG.pn = -1; // setSize 会清空画布，强制下一帧重画
+  if (glass) { glass.update(0, VW, CH, UNDER.t); draw(); } // 当场先补画一帧：自动调清晰度是在一帧画完之后，不补就会闪一下空白
 }
 // 手机竖着拿、书翻开时，提示横过来看；点一下就不再出现
 let rotOff = false;
@@ -751,7 +762,9 @@ const pageFocus = () => false;
 function focusSide(sd) { if (pf.side !== sd) { pf.side = sd; pf.auto = false; sfx.flap({ size: 0.12, up: sd > 0 }); } }
 function rotHint() { const el = $('#rot'); if (el) el.classList.toggle('show', !rotOff && VW / VH < 0.8 && nTurned > 0 && nTurned < N); }
 $('#rot')?.addEventListener('click', () => { rotOff = true; rotHint(); });
-addEventListener('resize', () => { const p0 = PITCH.last; resize(); if (PITCH() !== p0 && Math.abs(cam.pitch - p0) < 0.02) cam.pitch = PITCH(); PITCH.last = PITCH(); });
+addEventListener('resize', () => {
+  if (innerWidth === VW && innerHeight === VH && CH === VH + UNDER.t + UNDER.b) return; // 大小没变（Safari 收放工具栏时会多发几次）：不清画布
+  const p0 = PITCH.last; resize(); if (PITCH() !== p0 && Math.abs(cam.pitch - p0) < 0.02) cam.pitch = PITCH(); PITCH.last = PITCH(); });
 PITCH.last = PITCH();
 
 // ------------------------------------------------------------------ 交互
@@ -759,9 +772,10 @@ PITCH.last = PITCH();
 for (const t of ['selectstart', 'dragstart', 'gesturestart']) document.addEventListener(t, (e) => e.preventDefault());
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function aim(e) { ndc.set(e.clientX / VW * 2 - 1, 1 - (e.clientY + UNDER.t) / CH * 2); ray.setFromCamera(ndc, camera); } // 屏幕上的点 → 射线
 const pointers = new Map(); let dragState = null, pinch0 = null;
 function pick(e) {
-  ndc.set(e.clientX / VW * 2 - 1, -(e.clientY / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
+  aim(e);
   if (bud.g && bud.g.visible) for (const h of ray.intersectObjects([bud.front, bud.backM], false)) if (hitOpaque(bud, h.uv)) return { buddy: true, h };
   const objs = []; leaves.forEach((L) => L.visible && objs.push(...L.meshes)); pieces.forEach((p) => p.group.visible && objs.push(p.front, p.backM)); tabs.forEach((t) => t.g.visible && objs.push(t.m, t.mb));
   stuck.forEach((o) => o.m.visible && objs.push(o.m, o.mb)); if (ribbon) objs.push(ribbon.m); if (desk.propsVisible()) objs.push(...desk.clickable);
@@ -774,13 +788,13 @@ function pick(e) {
     if (ud.piece) { if (hitOpaque(ud.piece, h.uv)) return { piece: ud.piece, h }; continue; }
     if (ud.stuck) { if (hitOpaque(ud.stuck, h.uv)) return { stuck: ud.stuck, h }; continue; }
     if (ud.ribbon) return { ribbon: true, h };
-    if (ud.desk) return { desk: ud.desk, h };
+    if (ud.desk) { if (!h.object.visible || (ud.desk.kind === 'prop' && !props.hit(ud.desk, h.uv))) continue; return { desk: ud.desk, h }; }
     return { leaf: ud.leaf, tab: ud.tab, h };
   }
   return {};
 }
 function pointerAngle(e, L, z) {
-  ndc.set(e.clientX / VW * 2 - 1, -(e.clientY / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
+  aim(e);
   const pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), q = new THREE.Vector3(); if (!ray.ray.intersectPlane(pl, q)) return null;
   const dx = q.x, dy = q.y - L.py; if (dx * dx + dy * dy < 1) return null; return clamp(Math.atan2(dy, dx), 0, PI);
 }
@@ -792,16 +806,17 @@ function cornerAt(hit) {
 }
 // 手指落在书页这个平面上的哪一点
 function pagePoint(e) {
-  ndc.set(e.clientX / VW * 2 - 1, -(e.clientY / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
+  aim(e);
   const q = new THREE.Vector3(), y = nTurned < N ? leaves[nTurned].py : 0; return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), q);
 }
 function clearPeek() { for (const L of leaves) L.pkT = 0; }
 function setPeek(c, k) { clearPeek(); if (c) { c.L.pkT = k; c.L.pz = c.zr >= 0 ? 1 : -1; if (!c.L.sheet.awake) c.L.sheet.wake(); } }
 // 指针射线落在 z 这个竖直面上的哪一点
 function planePoint(e, z) {
-  ndc.set(e.clientX / VW * 2 - 1, -(e.clientY / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
+  aim(e);
   return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), new THREE.Vector3());
 }
+const foilPtr = { x: -1, y: -1 }; canvas.addEventListener('pointermove', (e) => { foilPtr.x = e.clientX; foilPtr.y = e.clientY; }); // 箔的反光跟着鼠标走
 let hoverEv = null, peekNow = null;
 canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !pointers.size) hoverEv = { clientX: e.clientX, clientY: e.clientY }; });
 // 指针落在书页平面上的哪个角：外缘 20% 宽、上下各 1/4 高。已经在掀的那个角，范围放宽一点，指针在边上不会一掀一落
@@ -815,7 +830,7 @@ function cornerAtPoint(e) {
 function hoverUpdate() {
   const e = hoverEv; if (!e || pointers.size) return; hoverEv = null;
   const hit = pick(e), c = hit.piece || hit.tab || hit.buddy || hit.stuck || hit.ribbon ? null : cornerAtPoint(e); peekNow = c; setPeek(c, c ? 0.35 + 0.65 * c.k : 0);
-  canvas.style.cursor = c || hit.loose || hit.drop ? 'grab' : hit.desk || hit.ribbon || hit.piece || hit.buddy || hit.tab || (hit.stuck && hit.stuck.hinge !== null && stuckExposed(hit.stuck)) ? 'pointer' : '';
+  canvas.style.cursor = c || hit.loose || hit.drop || props?.canCarry(hit.desk) ? 'grab' : hit.desk || hit.ribbon || hit.piece || hit.buddy || hit.tab || (hit.stuck && hit.stuck.hinge !== null && stuckExposed(hit.stuck)) ? 'pointer' : '';
 }
 canvas.addEventListener('pointerleave', () => { hoverEv = null; peekNow = null; if (!pointers.size) clearPeek(); });
 canvas.addEventListener('pointerdown', (e) => {
@@ -848,6 +863,7 @@ canvas.addEventListener('pointermove', (e) => {
     if (s.hit.buddy) { s.kind = 'buddy'; buddyGrab(); }
     if (s.hit.loose) { s.kind = 'loose'; const q = pagePoint(e); if (q) tray.grab(s.hit.loose, q.x, q.z); }
     if (s.hit.drop) s.kind = 'drop';
+    if (props?.canCarry(s.hit.desk) && bookOpen() && !Q.has('studio') && props.sheet.grab(s.hit.desk)) s.kind = 'carry';
     if (s.hit.piece?.spec.id === 'face') s.kind = 'tickle';
     if (s.kind === 'pending') { s.kind = e.pointerType === 'mouse' ? 'orbit' : cam.zoom < 0.95 ? 'pan' : 'swipe'; blowHold = false; clearPeek(); }
   }
@@ -856,6 +872,7 @@ canvas.addEventListener('pointermove', (e) => {
     else { const q = planePoint(e, s.z), d = s.L.drag; if (q) { pullTo(d, q.x + d.dx, q.y, s.L.sheet.root); const t = performance.now(); if (s.pt) d.vx = lerp(d.vx || 0, (d.tx - s.px) / Math.max(1, t - s.pt) * 1000, 0.5); s.pt = t; s.px = d.tx; } }
   }
   if (s.kind === 'buddy') buddyDrag(e);
+  if (s.kind === 'carry') { aim(e); const q = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -3), new THREE.Vector3()); if (q) props.sheet.drag(q.x, 3, q.z - (e.pointerType === 'mouse' ? 0 : 1.6)); }
   if (s.kind === 'loose' || s.kind === 'drop') { const q = pagePoint(e); if (q) s.kind === 'loose' ? tray.drag(s.hit.loose, q.x, q.z) : liquid.drag(s.hit.drop, q.x, q.z); }
   if (s.kind === 'tickle') lg.next -= Math.hypot(e.clientX - s.lx, e.clientY - s.ly) * 0.006; // 挠得越快笑得越勤
   if (s.kind === 'pan') panBy(s.lx - e.clientX, s.ly - e.clientY);
@@ -886,6 +903,7 @@ function endPointer(e) {
   if (s.kind === 'orbit') { const fresh = performance.now() - (s.tm || 0) < 60; cam.vyaw = fresh ? clamp(s.vy || 0, -1.2, 1.2) : 0; cam.vpitch = fresh ? clamp(s.vp || 0, -0.8, 0.8) : 0; return; }
   if (s.kind === 'buddy') return buddyRelease();
   if (s.kind === 'loose') return tray.release(s.hit.loose);
+  if (s.kind === 'carry') { const q = props.sheet.cur.tgt; return props.sheet.drop(s.hit.desk, bookOpen() && Math.abs(q.x) < W - 0.6 && Math.abs(q.z) < D / 2 - 0.6 ? pageSpot(q.x, q.z) : null); }
   if (s.kind === 'drop') return liquid.release(s.hit.drop);
   if (s.kind === 'pending' && tNow - s.t0 < 0.6) tap(s.hit);
 }
@@ -987,12 +1005,45 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
   else if (e.key === 'Escape') { setAutoFlip(false); closeLightbox(); }
 });
+// ---- 从桌上拿一枚镭射贴纸贴进书里
+let props = null, keepLasers = () => {};
+const bookOpen = () => nTurned > 0 && nTurned < N && !pagesMoving(), LZ = 1.72 * 2.35; // LZ：贴到书上以后的大小，和 tray.addPlaced 里 scale 为 1 时一样
+const _pp = new THREE.Vector3(), _pn = new THREE.Vector3();
+function pageSpot(x, z) { const L = leaves[x >= 0 ? nTurned : nTurned - 1]; x = clamp(x, -W + 2.3, W - 2.3); z = clamp(z, -D / 2 + 2.3, D / 2 - 2.3); leafPoint(L, Math.abs(x), z / (L.depth / 2), _pp, _pn); return { x, y: _pp.y + 0.12, z, size: LZ }; }
+// 这一页哪里最空：把左右两页的图缩小，看哪一块没有字和画；再避开立体件、别的贴纸、Clawd
+const busyMap = new Map();
+function pageBusy(n, right) {
+  const key = n + (right ? 'r' : 'l'); if (busyMap.has(key)) return busyMap.get(key);
+  const F = right ? leaves[n] : leaves[n - 1], im = F.meshes[(right ? 0 : 1) + (F.cover ? 1 : 0)].material.map?.image, w = 76, h = 104, out = new Float32Array(w * h); if (!im) return out;
+  const c = C.cv(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, L = (i) => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.6 + d[i * 4 + 2] * 0.1;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; out[i] = Math.min(60, Math.abs(L(i + 1) - L(i - 1)) + Math.abs(L(i + w) - L(i - w))); }
+  busyMap.set(key, out); return out;
+}
+function freeSpot() {
+  if (!bookOpen()) { if (nTurned === 0 || nTurned === N) say(B.lang === 'en' ? 'Open the book first' : '先翻开书，再来贴', 2); return null; }
+  if (Q.has('studio')) return null; let best = null, bs = 1e9; const n = nTurned;
+  for (const side of [1, -1]) {
+    const map = pageBusy(n, side > 0);
+    for (let x = 2.6; x <= W - 2.4; x += 0.9) for (let z = -D / 2 + 2.4; z <= D / 2 - 2.4; z += 0.9) {
+      const X = side * x, u = side > 0 ? x / W : 1 - x / W, cx = Math.round(u * 76), cy = Math.round((z + D / 2) / D * 104); let s = 0, k = 0;
+      for (let j = -8; j <= 8; j += 2) for (let i = -8; i <= 8; i += 2) if (i * i + j * j <= 66) { const a = cx + i, b = cy + j; if (a > 0 && b > 0 && a < 76 && b < 104) { s += map[b * 76 + a]; k++; } }
+      s = s / Math.max(1, k) + Math.random() * 0.4;
+      for (const p of pieces) if (p.spread === n && p.group.visible) { const px = p.back ? p.spec.x - W : p.spec.x, pz = p.spec.z - D / 2, dx = Math.abs(X - px) - p.spec.wcm / 2 - 1.7, dz = z - pz; if (dx < 0 && dz < 2 && dz > -(p.spec.hcm || 6) * 0.9 - 1.5) s += 26; }
+      for (const b of tray.bodies) if (b.spread === n && b.live && b.m.visible && Math.hypot(b.x - X, b.z - z) < b.r + 2.1) s += 40;
+      if (Math.hypot(bud.p.x - X, bud.p.z - z) < 4.4) s += 40;
+      if (s < bs) { bs = s; best = [X, z]; }
+    }
+  }
+  return best && { ...pageSpot(best[0], best[1]), rot: (Math.random() - 0.5) * 0.5 };
+}
 function tap(hit) {
   if (hit.loose) { wantTilt(); return tray.poke(hit.loose); }
   if (hit.drop) { wantTilt(); tone(660 + Math.random() * 220, 0.12, 0.03); return liquid.poke(hit.drop); }
   if (hit.buddy) return buddyPoke();
   if (hit.tab) return jumpTo(hit.tab.spread);
   if (hit.ribbon) return ribbonTap();
+  if (hit.desk?.id === 'lz') return props.sheet.tap(hit.desk);
+  if (hit.desk?.id === 'sheet') { const it = props.slotAt(hit.h.point); if (it?.state === 'gone') return props.sheet.tap(it); }
   if (hit.desk) return desk.poke(hit.desk);
   if (hit.stuck) { if (stuckTap(hit.stuck)) return; hit = { leaf: hit.stuck.L }; }
   if (hit.piece) return pieceAction(hit.piece);
@@ -1060,7 +1111,7 @@ function micOff() {
 }
 function relight() {
   flame.allOut = false; flame.blow = 0; decals.wished.target = 0;
-  flame.list.forEach((f, i) => setTimeout(() => { f.on = true; tone(523 + i * 45, 0.12, 0.02); }, i * 90));
+  flame.list.forEach((f, i) => setTimeout(() => { f.on = true; }, i * 90));
 }
 function flameUpdate(dt, active) {
   const p = pieceById.cake; if (!flame.list.length) return;
@@ -1097,7 +1148,7 @@ let confNext = 0; const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _
 function burst(p, n = 60, hf = 0.75) {
   p.hinge.updateMatrixWorld(true); const o = p.hinge.localToWorld(new THREE.Vector3(0, p.hC * hf, 0.3));
   for (let k = 0; k < n; k++) { const c = conf[confNext++ % CONF], a = Math.random() * PI * 2, sp = 6 + Math.random() * 14; c.p.copy(o); c.v.set(Math.cos(a) * sp * 0.6, 8 + Math.random() * 16, Math.sin(a) * sp * 0.45 + 3); c.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); c.w.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18); c.rest = false; c.alive = true; }
-  noiseBurst(0.18, 2600, 900, 0.18); tone(1568, 0.2, 0.03);
+  noiseBurst(0.18, 2600, 900, 0.18);
 }
 // 只有真在动的彩纸才更新位置：落定的彩纸每帧重写一遍，会让画面和影子每帧都重画（以前结尾页一直在重画就是这个）
 function confUpdate(dt, active) {
@@ -1128,11 +1179,11 @@ function pieceAction(p) {
   if (a === 'beat') { if (scr.mode === 'chat') { scr.mode = 'beat'; scr.t = Math.max(scr.t, LEAD - 0.4); scr.hold = 0; } return; }
   if (a === 'photo') return openLightbox();
   if (a === 'phone') return openPhoneShot(p);
-  if (a === 'wave') { p.waveUntil = tNow + 1.6; tone(988, 0.25, 0.03); return; }
+  if (a === 'wave') { p.waveUntil = tNow + 1.6; foley.play('triangle', { gain: 0.6, rate: 0.75 }); return; }
   if (a === 'candle') { if (flame.list.some((f) => !f.on)) relight(); return; }
   if (a === 'burst') { burst(p); buddyReact('burst'); return; }
   if (a === 'pop') return popBalloon(p);
-  if (a === 'jingle') { [1568, 2093, 1760].forEach((f, i) => setTimeout(() => tone(f, 0.5, 0.03), i * 70)); return; }
+  if (a === 'jingle') { [0.75, 1, 0.84].forEach((r, i) => setTimeout(() => foley.play('triangle', { rate: r }), i * 95)); return; }
   if (!a) { if (p.spread === nTurned) { if (p.back) prev(); else next(); } }
 }
 
@@ -1179,7 +1230,7 @@ function nextSlide() {
   const only = /^Only /.test(C.COPY.slides[kn.i][0]); kn.hop = 0; kn.spin = only;
   if (kn.i === C.COPY.slides.length - 1) setTimeout(() => { burst(pieceById.keynote, 80, 0.9); buddyReact('love'); }, 450);
   else if (only) { onlySound(); setTimeout(() => buddyReact('only'), 1250); }
-  else { tone(880, 0.1, 0.02); buddyReact('slide'); }
+  else buddyReact('slide');
 }
 // 主讲人：每翻一张原地跳一下；到「Only …」那张，跳起来转一圈（转的时候背后的支架先收起来）
 function keynoteUpdate(dt) {
@@ -1219,7 +1270,7 @@ function liquidTouch() {
         let nx = ex * Math.sign(dx), nz = dz; const l = Math.hypot(nx, nz); if (l < 1e-3) { nx = Math.sign(dx) || 1; nz = 0; } else { nx /= l; nz /= l; }
         if (!b.held) { b.x += nx * (R - d); b.z += nz * (R - d); b.vx = nx * 13 + b.vx * 0.2; b.vz = nz * 13 + b.vz * 0.2; }
         if (tNow - dropHit > 0.9) {
-          dropHit = tNow; b.puff = 0.22; tone(1046 + Math.random() * 160, 0.09, 0.028); setTimeout(() => tone(1568, 0.08, 0.018), 60);
+          dropHit = tNow; b.puff = 0.22; foley.play('land', { gain: 0.6, rate: 1.2 });
           if (bud.state === 'ground' && !bud.task && !bud.dodge) { jump(12, 'wow', 0.8); if (tNow - dropSaid > 5) { dropSaid = tNow; say(line('drop'), 1.8); } }
         }
       }
@@ -1228,7 +1279,7 @@ function liquidTouch() {
       const dx = b.x - kx, dz = b.z - kz;
       if (Math.abs(dx) < kw + b.r * 0.4 && dz > -0.4 && dz < b.r * 0.85) {
         if (!b.held) { b.z = kz + b.r * 0.85; b.vz = Math.abs(b.vz) * 0.4 + 4; b.vx += Math.sign(dx || 1) * 3; }
-        if (tNow - presHit > 0.7) { presHit = tNow; ck.wobv += (dx > 0 ? -1 : 1) * 1.8; b.puff = 0.16; tone(740, 0.08, 0.02); }
+        if (tNow - presHit > 0.7) { presHit = tNow; ck.wobv += (dx > 0 ? -1 : 1) * 1.8; b.puff = 0.16; foley.play('land', { gain: 0.6 }); }
       }
     }
   }
@@ -1311,7 +1362,8 @@ function toggleClawdMenu(force) {
   if (!clawdMenu) return;
   const open = force !== undefined ? force : !clawdMenu.classList.contains('open');
   if (open && !document.body.classList.contains('ready')) return; // 书还没装订好，不弹菜单
-  clawdMenu.classList.toggle('open', open);
+  clawdMenu.classList.toggle('open', open); document.body.classList.toggle('cm-open', open);
+  if (open) clawdMenu.style.width = clamp($('#bar').offsetWidth, 276, 400) + 'px'; // 和按钮条左右对齐
   clawdMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
   if (open) { cmHover = false; cmArm(); } else clearTimeout(cmTimer);
   const cb = $('#bar [data-go="clawd"]'); if (cb && cb.classList.contains('sel') !== open) { cb.classList.toggle('sel', open); cb.setAttribute('aria-expanded', open ? 'true' : 'false'); }
@@ -1321,16 +1373,31 @@ if (clawdMenu) {
   clawdMenu.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { cmHover = false; cmArm(); } });
   clawdMenu.addEventListener('pointerdown', cmArm);
 }
-// 按钮条的反馈：按下去「嗒」一声很轻的玻璃声（安卓再短震一下）；开关的时候一高一低两个音，开是往上走，关是往下走
-function glassTick() { tone(2650, 0.05, 0.012); tone(3980, 0.035, 0.006); if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {} }
-function chime(up) { const [a, b] = up ? [784, 1175] : [1175, 784]; tone(a, 0.12, 0.022); setTimeout(() => tone(b, 0.16, 0.02), 70); }
+// 按钮条的反馈：按下去很轻的一声「嗒」（安卓再短震一下）；开关是真开关的两声，开的那声亮一点
+function glassTick() { foley.play('tick'); if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {} }
+function chime(up) { foley.play(up ? 'on' : 'off'); }
 function kick(b) { b.classList.remove('kick'); void b.offsetWidth; b.classList.add('kick'); }
 $('#bar').addEventListener('animationend', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) b.classList.remove('kick'); });
 $('#bar').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-go]'); if (!b || (b.classList.contains('off') && (b.dataset.go === 'prev' || b.dataset.go === 'next'))) return; unlockAudio(); glassTick(); });
 function syncBar() { const m = $('#bar [data-go="music"]'); if (m) m.classList.toggle('live', music.playing); }
 music.onChange = syncBar;
+// iPhone 的 Safari：按钮条平时只留页码，点开才展开，4 秒没人碰就收回；Clawd 菜单开着时不收
+const MINI = document.documentElement.matches('.under:not(.app)') || Q.has('mini'); let miniTimer = 0;
+function setMini(open) {
+  if (!MINI) return; clearTimeout(miniTimer); const d = document.documentElement, c = $('#count');
+  d.classList.toggle('bar-open', open); c.setAttribute('aria-expanded', String(open)); lastInput = tNow;
+  if (open) miniTimer = setTimeout(function idle() { if (clawdMenu?.classList.contains('open')) miniTimer = setTimeout(idle, 1000); else setMini(false); }, 4000);
+}
+if (MINI) {
+  document.documentElement.classList.add('mini'); const c = $('#count');
+  c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', tx('展开按钮条', 'Show controls')); c.setAttribute('aria-expanded', 'false');
+  c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMini(!document.documentElement.classList.contains('bar-open')); } });
+  canvas.addEventListener('pointerdown', () => setMini(false)); // 回去翻书：马上收起
+}
 $('#bar').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-go]'); if (!b) return; unlockAudio(); lastInput = tNow;
+  const b = e.target.closest('[data-go]');
+  if (MINI) { const was = document.documentElement.classList.contains('bar-open'); setMini(!was || !!b); if (!was || !b) { unlockAudio(); glassTick(); return; } }
+  if (!b) return; unlockAudio(); lastInput = tNow;
   const g = b.dataset.go; if (g === 'next') stepPage(1); if (g === 'prev') stepPage(-1); if (g === 'reset') { cam.yaw = 0; cam.pitch = PITCH(); cam.zoom = 1; cam.px = cam.pz = 0; }
   if (g === 'sound') { if (!muted) chime(false); muted = !muted; sfx.setMuted(muted); music.setMuted(muted); b.classList.toggle('off', muted); if (!muted) chime(true); }
   if (g === 'music') { const off = music.toggle(); b.classList.toggle('off', off); chime(!off); }
@@ -1361,7 +1428,7 @@ function openPhoneShot(p) {
 const _c = new THREE.Vector3();
 function screenRectOf(mesh) {
   const b = mesh.geometry.boundingBox || (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) { _c.set(x, y, 0); mesh.localToWorld(_c).project(camera); const sx = (_c.x + 1) / 2 * VW, sy = (1 - _c.y) / 2 * VH; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) { _c.set(x, y, 0); mesh.localToWorld(_c).project(camera); const sx = (_c.x + 1) / 2 * VW, sy = (1 - _c.y) / 2 * CH - UNDER.t; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
   return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 };
 }
 function phoneUpdate(dt) {
@@ -1369,11 +1436,11 @@ function phoneUpdate(dt) {
   const here = p.spread === nTurned && p.u >= 0.97;
   if (!here) { p.openAt = 0; p.litAt = 0; p.lit = false; } else if (!p.openAt) p.openAt = tNow + 0.3; // 立稳以后停一下再弹开
   const want = here && tNow >= p.openAt ? 1 : 0;
-  if (want && !p.popped) { p.popped = true; sfx.flap({ size: 0.34, up: true }); tone(523, 0.05, 0.025); } if (!want) p.popped = false;
+  if (want && !p.popped) { p.popped = true; if (!foley.play('stand')) sfx.flap({ size: 0.34, up: true }); } if (!want) p.popped = false;
   p.openV += ((want - p.open) * 230 - p.openV * 11) * dt; p.open += p.openV * dt; // 弹簧：弹开时会多张开一点再回来
   if (!want && p.open < 0) { p.open = 0; p.openV = 0; }
   if (want && !p.litAt && tNow > p.openAt + 0.55) p.litAt = tNow;
-  if (p.litAt && !p.lit) { p.lit = true; tone(1318, 0.16, 0.022); setTimeout(() => tone(1976, 0.24, 0.018), 110); }
+  if (p.litAt && !p.lit) { p.lit = true; foley.play('ding'); }
   const mat = p.front.material, tex = p.lit ? p.texB : p.texA; if (mat.map !== tex) { mat.map = mat.emissiveMap = tex; }
   const k = p.lit ? Math.min(1, (tNow - p.litAt) / 0.5) : 1, f = Math.max(0, 1 - (tNow - p.flashAt) / 0.3);
   mat.color.setScalar(p.lit ? 0.3 + 0.7 * k : 1); mat.emissiveIntensity = (p.lit ? 0.3 * k : 0) + 1.4 * f * f; // 慢慢亮起来；截屏时闪一下
@@ -1487,7 +1554,6 @@ function say(text, dur = 2.6) {
   if (!decorState.mascot || !bud.bubble) return;
   bud.sayText = text; bubbleArt(bubbleSide());
   bud.sayAt = tNow; bud.sayUntil = tNow + dur; bud.bubble.visible = true;
-  tone(880, 0.07, 0.022); setTimeout(() => tone(1175, 0.09, 0.022), 70);
 }
 function jump(vy, pose = 'happy', hold = 0.8) { if (bud.state === 'held') return; bud.v.y = Math.max(bud.v.y, vy); bud.state = 'air'; bud.sqv += 3; bud.poseHold = pose; bud.poseUntil = tNow + hold; }
 function hop(tx, tz, h = 4) {
@@ -1531,7 +1597,7 @@ function buddyPoke() {
 }
 function buddyGrab() { bud.task = null; bud.returnAt = -1; bud.state = 'held'; bud.hopAt = -1; bud.arriving = false; bud.heldY = Math.max(0, surfaceY(bud.p.x, bud.p.z)) + 4.5; bud.hist = []; say(C.COPY.clawd.held, 1.6); sfx.flap({ size: 0.25, up: true }); }
 function buddyDrag(e) {
-  ndc.set(e.clientX / VW * 2 - 1, -(e.clientY / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
+  aim(e);
   const q = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -bud.heldY), q)) return;
   q.x = clamp(q.x, -W - 6, W + 6); q.z = clamp(q.z, -D / 2 - 4, D / 2 + 5);
   bud.hist.push({ t: tNow, x: q.x, z: q.z }); if (bud.hist.length > 8) bud.hist.shift();
@@ -1583,7 +1649,7 @@ function collidePieces(P, V) {
       if (p === pieceById.presenter && -vn > 9 && nTurned === SP.launch) setTimeout(nextSlide, 60);
     } else hit = Math.max(hit, 0.01);
   }
-  if (hit > 3 && tNow - bumpT > 0.15) { bumpT = tNow; sfx.flap({ size: clamp(0.18 + hit / 120, 0.18, 0.4), up: false }); }
+  if (hit > 3 && tNow - bumpT > 0.15) { bumpT = tNow; foley.play('land', { gain: clamp(hit / 40, 0.3, 1) }); }
   return hit;
 }
 // 从书的侧面碰上去（起跳时脚比书面低，又水平进了书的范围）：退回去，水平速度反弹
@@ -1659,9 +1725,9 @@ function buddyUpdate(dt) {
     const floor = surfaceY(P.x, P.z);
     if (P.y <= floor && V.y < 0) {
       const imp = -V.y; P.y = floor;
-      if (imp > 16 && !bud.arriving) { V.y = imp * 0.34; V.x *= 0.55; V.z *= 0.55; bud.sqv -= imp * 0.05; sfx.flap({ size: 0.26, up: false }); }
+      if (imp > 16 && !bud.arriving) { V.y = imp * 0.34; V.x *= 0.55; V.z *= 0.55; bud.sqv -= imp * 0.05; foley.play('land', { gain: 0.8 }); }
       else {
-        V.set(0, 0, 0); bud.state = 'ground'; bud.landT = tNow; bud.sqv -= Math.min(imp, 40) * 0.055; sfx.flap({ size: clamp(imp / 70, 0.16, 0.36), up: false });
+        V.set(0, 0, 0); bud.state = 'ground'; bud.landT = tNow; bud.sqv -= Math.min(imp, 40) * 0.055; foley.play('land', { gain: clamp(imp / 45, 0.4, 1) });
         if (floor < 0.05) desk.stomp(P.x, P.z, clamp(imp / 40, 0.15, 1));
         // 扔到书上就留在那儿；扔到桌上，过一会儿自己跳回来
         if (bud.arriving) { bud.arriving = false; if (bud.task) finishTask(bud.task); }
@@ -1785,6 +1851,7 @@ function spMat(m) {
   sp(m.id); sp(m.version); sp(m.opacity); sp(m.visible ? 1 : 0); sp(m.alphaTest);
   if (m.color) spV(m.color); if (m.emissive) { spV(m.emissive); sp(m.emissiveIntensity); }
   if (m.rotation !== undefined) sp(m.rotation); if (m.size !== undefined) sp(m.size); if (m.normalScale) spV(m.normalScale);
+  if (m.userData.foil) { sp(foilTilt.value.x); sp(foilTilt.value.y); }
   for (const k of SIG_TEX) { const t = m[k]; if (t) { sp(t.id); sp(t.version); spV(t.offset); spV(t.repeat); sp(t.rotation); } }
   if (m.uniforms) for (const k in m.uniforms) spV(m.uniforms[k].value);
 }
@@ -1802,8 +1869,8 @@ function sigVisit(o) {
 }
 function sceneChanged() { // 返回 true：和上一次画的不一样
   SIG.n = 0; SIG.diff = false; sigObj = null; sigBase = 0;
-  spV(camera.matrixWorld); spV(camera.projectionMatrix); sp(VW); sp(VH); sp(renderer.getPixelRatio()); sp(renderer.toneMappingExposure);
-  for (const r of reveal) sp(r.value); for (const r of edgeReveal) sp(r.value); if (desk.uni) { spV(desk.uni.tint.value); spV(desk.uni.far.value); }
+  spV(camera.matrixWorld); spV(camera.projectionMatrix); sp(VW); sp(CH); sp(renderer.getPixelRatio()); sp(renderer.toneMappingExposure);
+  for (const r of reveal) sp(r.value); for (const r of edgeReveal) sp(r.value); if (desk.uni) { spV(desk.uni.tint.value); spV(desk.uni.far.value); spV(desk.uni.edge.value); }
   scene.traverseVisible(sigVisit); sigObj = null; if (glass) glass.sig(sp);
   if (SIG.n !== SIG.pn) SIG.diff = true;
   return SIG.diff;
@@ -1820,17 +1887,17 @@ function sim(dt) {
   const STEP = 1 / 240; let k = 0; while (acc >= STEP && k++ < 6) { stepLeaves(STEP); acc -= STEP; } if (acc > STEP) acc = STEP;
   // 合着的时候，封面隔一会儿轻轻掀一下
   if (nTurned === 0 && !dragState && tNow - lastInput > 2.5 && Math.abs(leaves[0].wb) < 0.01 && leaves[0].tb < 0.01) { coverHint += dt; if (coverHint > 3.2) { coverHint = 0; leaves[0].wb = 2.2; } } else coverHint = 0;
-  ambUpdate(dt); desk.light(hemi, sun); layout(dt); updatePieces(dt); for (const o of stuck) placeStuck(o, dt); ribbonUpdate(dt); desk.update(dt, leaves[0].tb < 0.5 ? -1 : leaves[N - 1].tb > PI - 0.5 ? 1 : 0);
+  ambUpdate(dt); desk.light(hemi, sun); layout(dt); updatePieces(dt); for (const o of stuck) placeStuck(o, dt); ribbonUpdate(dt); desk.update(dt, leaves[0].tb < 0.5 ? -1 : leaves[N - 1].tb > PI - 0.5 ? 1 : 0); props?.update(dt);
   screenUpdate(dt, spreadPhi(SP.screen) > 0.4 * PI); flameUpdate(dt, spreadPhi(SP.wish) > 0.5 * PI); confUpdate(dt, nTurned === SP.finale || nTurned === SP.launch); buddyUpdate(dt);
   laughUpdate(dt); phoneUpdate(dt); keynoteUpdate(dt); tray.update(dt, nTurned, tNow, cam.cur.yaw); liquid.update(dt, nTurned, tNow, ambK); liquidTouch(); sceneUpdate();
-  updateCamera(dt); bookUpdate(dt); hoverUpdate();
+  updateCamera(dt); bookUpdate(dt); hoverUpdate(); foilUpdate(dt, tilt, foilPtr, VW, VH);
 }
 // 不发烫：120 赫兹的屏也只画 60 帧；停手 4 秒、书上没东西在动，降到 30 帧；停手半分钟降到 20 帧。
 // 一碰屏幕、翻页、Clawd 跳起来，马上回到 60 帧
 let lastDraw = -1e9, busyT = 0;
 function busyNow() {
   const c = cam.cur;
-  return pagesMoving() || !!dragState || intro.on || desk.busy() || (bud.g && bud.state !== 'ground') || hoverEv !== null || (glass && glass.busy()) ||
+  return pagesMoving() || !!dragState || intro.on || desk.busy() || props?.busy() || (bud.g && bud.state !== 'ground') || hoverEv !== null || (glass && glass.busy()) ||
     Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx) > 2e-3;
 }
 // 水珠透出来的画面：这一帧先把别的都画好，再把水珠那一块屏幕复制到一张贴图里，水珠按透镜的样子去取，
@@ -1884,7 +1951,7 @@ function frame(now) {
   if (now - lastDraw < gapMin) return;
   lastDraw = now;
   const raw = (now - last) / 1000; last = now; const t0 = performance.now();
-  sim(clamp(raw, 0, 0.05)); if (glass) glass.update(clamp(raw, 0, 0.05), VW, VH); const t1 = performance.now();
+  sim(clamp(raw, 0, 0.05)); if (glass) glass.update(clamp(raw, 0, 0.05), VW, CH, UNDER.t); const t1 = performance.now();
   scene.updateMatrixWorld();
   const extSh = renderer.shadowMap.needsUpdate; if (extSh) castersAt = -9;
   const want = shadowWait || extSh || shadowsDirty(), go = want && (!quality.slow || !(odd++ & 1)); if (busyNow()) busyT = tNow;
@@ -1936,17 +2003,33 @@ export const started = (async function start() {
   { const kp = pieceById.keynote, K = C.KEYNOTE; kn.mesh = new THREE.Mesh(new THREE.PlaneGeometry(K.sx, K.sy), new THREE.MeshBasicMaterial({ map: kn.tex, toneMapped: false })); kn.mesh.position.set(0, kp.hC - (K.h - K.sy) / 2 - K.sy / 2, 0.012); kp.hinge.add(kn.mesh); keynoteDraw(); }
   tray = buildTray({
     root, leaves, leafPoint, texOf, spreadPhi, pieces, bud,
-    tick: (v) => sfx.flap({ size: v, up: false }),
+    tick: (v) => sfx.flap({ size: v, up: false }), recast: () => { renderer.shadowMap.needsUpdate = true; }, // 揭起来的贴纸要有影子
     stickers: IMG.stickers || [],
     pageStickers: decorState.pageStickers,
     pinOnDrag: Q.has('studio'),
     onPin: (b) => {
+      keepLasers();
       if (parent !== window && b.placed) {
         try { parent.postMessage({ type: 'stickerMoved', id: b.id, spread: b.spread, x: +b.x.toFixed(2), z: +b.z.toFixed(2) }, '*'); } catch (e) {}
       }
     },
   });
+  // 桌上的信封和镭射贴纸张。收卡的人从这里揭下来贴的，记在这台设备上，下次打开还在；工作室预览和录制不记
+  if (!desk.P.memory) {
+    const memo = !Q.has('studio') && !Q.has('bake') && !Q.has('shot'), key = 'card-lasers:' + [Q.get('book') || '', B.lang || '', [...location.hash].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)].join(':');
+    const mine = () => tray.bodies.filter((b) => b.placed && /^desk:/.test(b.id));
+    keepLasers = () => { if (memo) try { localStorage.setItem(key, JSON.stringify(mine().map((b) => ({ id: b.id, spread: b.spread, x: +b.home[0].toFixed(2), z: +b.home[1].toFixed(2), rot: +b.home[2].toFixed(2) })))); } catch (e) { /* 存不了就不存 */ } };
+    props = buildProps({
+      desk, texOf, sound: (o) => sfx.flap(o), recast: () => { renderer.shadowMap.needsUpdate = true; }, spot: freeSpot,
+      onTake: ({ laser, x, z, rot }) => { const b = tray.addPlaced({ id: 'desk:' + laser, src: 'laser:' + laser, spread: nTurned, x, z, rot, scale: 1 }, { laser }); if (b) tray.land(b); sfx.flap({ size: 0.16, up: false }); keepLasers(); },
+      onReturn: (laser) => { tray.removePlaced('desk:' + laser); keepLasers(); },
+    });
+    let old = []; if (memo) try { old = JSON.parse(localStorage.getItem(key) || '[]') || []; } catch (e) { /* 读不了就当没有 */ }
+    old = old.filter((o) => o && /^desk:/.test(o.id) && LASER.includes(o.id.slice(5)) && o.spread > 0 && o.spread < N);
+    for (const o of old) tray.addPlaced({ ...o, scale: 1 }, { laser: o.id.slice(5) }); props.take(old.map((o) => o.id.slice(5)));
+  }
   function loadImgSimple(src) {
+    if (/^laser:/.test(src)) return Promise.resolve({ laser: src.slice(6) }); // 内置镭射贴纸，现画
     const resolved = (typeof window !== 'undefined' && window.__STICKER_MAP && window.__STICKER_MAP[src]) || src;
     return new Promise((res) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = resolved; });
   }
@@ -2046,12 +2129,13 @@ export const started = (async function start() {
     renderer.setViewport(0, 0, 2, 2); renderer.render(scene, camera); resize();
   }
   setProg(100, tx('准备好了', 'Ready'));
+  if (!Q.has('bake') && !Q.has('shot') && !window.__virt?.on && $('#prog')) { const left = window.__bindRush?.(800) || 0; if (left > 30) await new Promise((r) => setTimeout(r, left)); } // 让封面合完，最多多等 0.8 秒
   try { sfx.warm(); } catch (e) { /* 等第一次点击再说 */ } // 声音设备先准备好，第一次点击就不卡
   for (let s = 0; s <= N; s++) reveal[s].value = s === n0 ? 1 : 0;
   if (n0) { for (const p of pieces) if (p.spread === n0 && p.trig) p.u = 1; }
   if (n0 === 0 && !Q.has('bake') && !matchMedia('(prefers-reduced-motion: reduce)').matches) startIntro();
-  bookUpdate(0); $('#loading').classList.add('done'); document.body.classList.add('ready');
-  window.__book = { startIntro, busyNow: () => { const c = cam.cur; return { pages: pagesMoving(), drag: !!dragState, intro: intro.on, bud: bud.state, hover: hoverEv !== null, cam: +(Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx)).toFixed(4), idle: +(tNow - lastInput).toFixed(1), busy: +(tNow - busyT).toFixed(1) }; }, THREE, renderer, scene, camera, desk, tray, liquid, music, tilt, kn, lg, laughNow, nextSlide, step: (sec) => { for (let t = 0; t < sec; t += 1 / 60) sim(1 / 60); renderer.shadowMap.needsUpdate = true; scene.updateMatrixWorld(); draw(); }, grab, SIG, amb: () => ambK, glass: () => glass, jumpTo, next, prev, leaves, pieces, cam, burst: () => burst(pieceById.gift, 70), pieceAction: (id) => pieceAction(pieceById[id]), flame, bud, homeOf, buddyPoke, say, quality, setBlow: (v) => { blowHold = v; }, stuck, ribbon: () => ribbon, pick: (x, y) => Object.keys(pick({ clientX: x, clientY: y })), pf, ribbonTail: () => ribbon.pts.slice(RIB.NP).map((p) => { const v = root.localToWorld(p.clone()).project(camera); return [Math.round((v.x + 1) / 2 * VW), Math.round((1 - v.y) / 2 * VH)]; }), ready: true };
+  bookUpdate(0); $('#loading').classList.add('done'); setTimeout(() => $('#loading')?.remove(), 700); /* 留着的话，Safari 会一直拿这层全屏的底色去染状态栏和工具栏 */ document.body.classList.add('ready');
+  window.__book = { foley, startIntro, busyNow: () => { const c = cam.cur; return { pages: pagesMoving(), drag: !!dragState, intro: intro.on, bud: bud.state, hover: hoverEv !== null, cam: +(Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx)).toFixed(4), idle: +(tNow - lastInput).toFixed(1), busy: +(tNow - busyT).toFixed(1) }; }, THREE, renderer, scene, camera, desk, props, tray, liquid, music, tilt, kn, lg, laughNow, nextSlide, step: (sec) => { for (let t = 0; t < sec; t += 1 / 60) sim(1 / 60); renderer.shadowMap.needsUpdate = true; scene.updateMatrixWorld(); draw(); }, grab, SIG, amb: () => ambK, glass: () => glass, jumpTo, next, prev, leaves, pieces, cam, burst: () => burst(pieceById.gift, 70), pieceAction: (id) => pieceAction(pieceById[id]), flame, bud, homeOf, buddyPoke, say, quality, setBlow: (v) => { blowHold = v; }, stuck, ribbon: () => ribbon, pick: (x, y) => Object.keys(pick({ clientX: x, clientY: y })), pf, ribbonTail: () => ribbon.pts.slice(RIB.NP).map((p) => { const v = root.localToWorld(p.clone()).project(camera); return [Math.round((v.x + 1) / 2 * VW), Math.round((1 - v.y) / 2 * VH)]; }), ready: true };
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   requestAnimationFrame((t) => { last = t; frame(t); });
   window.__book.ready = true; if (Q.has('bake')) bake();
@@ -2090,7 +2174,7 @@ async function bake() {
     const d = pg.getImageData(0, 0, 256, 256).data; let opaque = true; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { opaque = false; break; }
     let img = c; if (/:b$|^stuckback/.test(k)) { img = C.cv(c.width / 2, c.height / 2); img.getContext('2d').drawImage(c, 0, 0, img.width, img.height); } // 背面很少看到，小一半
     const o = { s: opaque ? img.toDataURL('image/jpeg', 0.84) : img.toDataURL('image/webp', 0.86), w: c.width, h: c.height };
-    if (!opaque && !/^say:|^loose:|^decal|:b$|^stuckback/.test(k)) {
+    if (!opaque && !/^say:|^loose:|^laser:|^desk:|^decal|:b$|^stuckback/.test(k)) {
       const m = alphaMask(c), b = new Uint8Array(512); m.forEach((v, i) => { if (v > 90) b[i >> 3] |= 1 << (i & 7); }); o.m = 'x,' + btoa(String.fromCharCode(...b));
       o.o = S.outlines(c, 160).map((L) => L.map((p) => p.map((v) => Math.round(v * 1e4) / 1e4)));
     }

@@ -27,6 +27,7 @@ Go through these four steps. **At each step offer only 2 or 3 options that fit**
 2. **Set the art style, colours and stickers** (see `docs/en/style-guide.md`).
    - Seven built-in themes can be used as they are or mixed: `christmas` (pine green and gold), `newyear` (red and gold, lanterns), `winter`, `spring`, `summer`, `autumn`, `travel`.
    - Eight hand-drawn sticker packs (`christmas`, `newyear`, `birthday`, `cute`, `spring`, `summer`, `autumn`, `travel`, or `mix`; the seasonal and travel packs go with the theme of the same name). Users can also add their own PNG, WebP or SVG stickers or image links, through `?stickers=`, the custom sticker list, or the upload in `studio.html`.
+   - The default is holographic stickers, drawn at run time in `src/foil-art.js` with no image files. There are eight: `heart` `disc` `star` `seal` `motif` `daisy` `ticket` `spark`. Set `stickerPack: 'classic'` for flat printed stickers or `'none'` for no stickers. Golden areas in the illustrated packs become gold foil automatically.
    - If the user sends a reference picture, colour codes or a web page they like, build a new theme in `themes/index.js` from it.
 3. **Bring in photos and other material.**
    - Ask what they have: real photos (3:4 portrait), a landscape phone screenshot (5:3, shown on the foldable phone), transparent cut-outs of people or pets, objects or sticker patterns they both like.
