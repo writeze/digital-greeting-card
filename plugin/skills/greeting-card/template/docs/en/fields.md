@@ -34,6 +34,7 @@ Length limits in the comments are counted in Chinese characters. For English, `a
 |---|---|---|---|
 | Cover script | `cover.script` | 14–18 letters | Happy Birthday / Happy Anniversary / Merry Christmas / Happy New Year / Congratulations |
 | Cover name | `cover.name` | short | For Maya / To Ann |
+| The two names | `people` | — | `to` the reader, `from` the sender, `code` the spelling on the barcode. When the studio changes the cover name, it looks here to change the book title, tab title, greeting, back cover and barcode too. If you edit the names by hand, update this as well |
 | Cover volume | `cover.vol` | one line | VOL. 1 · 2026 / VOL. 3 · 1000 DAYS |
 | Cover window | `cover.window` | — | `['wisher', 'presenter']` two people / `['wisher']` one person / `'photo'` the photo |
 | Opening title | `pages.intro.title` | 2 short lines | One Year\nTogether. / Happy\nBirthday. |

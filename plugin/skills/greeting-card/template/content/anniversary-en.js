@@ -6,6 +6,8 @@ export default {
   lang: 'en',
   theme: 'christmas',
 
+  people: { to: 'Maya', from: 'Rowan', code: 'MAYA' }, // Reader, sender, and the spelling on the barcode. The studio looks these up when it changes names, so keep them in step
+
   meta: { title: 'For Maya · Year One', description: 'An interactive 3D pop-up greeting card' },
 
   cover: {

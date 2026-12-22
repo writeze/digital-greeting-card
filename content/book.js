@@ -1,3 +1,5 @@
+import { clone, rename } from './names.js';
+
 // 用哪一套内容。做你自己的书：复制 anniversary.js 或 birthday.js，改好字，把下面的 DEFAULT 换成你的文件名。
 // 开发时也可以在网址后面加 ?book=birthday 临时切换；如果从 studio.html 实时预览打开，会合并自定义配置。
 const DEFAULT = 'anniversary';
@@ -11,11 +13,6 @@ const pick = QS.get('book') || (QS.get('lang') === 'en' ? 'anniversary-en' : DEF
 const base = (await (PRESETS[pick] || PRESETS[DEFAULT])()).default;
 
 // 克隆一份，支持通过 URL Hash (#c=...)、window.__STUDIO 或 studio.html 的 sessionStorage 注入定制内容
-function clone(v) {
-  if (typeof v === 'function' || v === null || typeof v !== 'object') return v;
-  if (Array.isArray(v)) return v.map(clone);
-  const o = {}; for (const k of Object.keys(v)) o[k] = clone(v[k]); return o;
-}
 function decodeHashCfg() {
   if (typeof location === 'undefined' || !location.hash) return null;
   const m = location.hash.match(/(?:^|[#&])c=([A-Za-z0-9_-]+)/);
@@ -33,6 +30,7 @@ if (!ov && QS.has('studio')) {
   try { const raw = sessionStorage.getItem('dgc_studio_cfg'); if (raw) ov = JSON.parse(raw); } catch (e) {}
 }
 if (ov) {
+  rename(B, ov.coverName, ov.fromName); // 先整本换名字，再放下面单独填的字
   if (ov.theme) B.theme = ov.theme;
   if (ov.coverScript) B.cover.script = ov.coverScript;
   if (ov.coverName) B.cover.name = ov.coverName;

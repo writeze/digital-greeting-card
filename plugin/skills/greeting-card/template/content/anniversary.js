@@ -16,6 +16,8 @@ export default {
   theme: 'christmas',
 
   // 浏览器标签、分享卡片上的字
+  people: { to: '小满', from: '阿树', code: 'XIAOMAN' }, // 收卡的人、送卡的人、条形码里的拼写。工坊换名字时按这里找，改了名字这里也要改
+
   meta: { title: '给小满 · 一周年', description: '一本翻开会立起来的小书' },
 
   cover: {

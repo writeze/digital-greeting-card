@@ -10,6 +10,8 @@ export default {
   // 整本书的样子。可换成：'christmas' / 'winter' / 'spring' / 'summer' / 'autumn' / 'travel'
   theme: 'travel',
 
+  people: { to: '小禾', from: '阿舟', code: 'XIAOHE' }, // 收卡的人、送卡的人、条形码里的拼写。工坊换名字时按这里找，改了名字这里也要改
+
   meta: { title: '给小禾 · 生日快乐', description: '一本翻开会立起来的小书' },
 
   cover: {

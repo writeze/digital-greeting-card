@@ -955,8 +955,10 @@ function renderPlacedList() {
 const PAGE_SCHEMA = {
   0: [
     ['coverScript', '封面英文', 'Cover Script', 'Happy Anniversary'],
-    ['coverName', '封面名字', 'Recipient Name', '给小满'],
+    ['coverName', '封面名字（整本书一起换）', 'Recipient Name (changes the whole book)', '给小满'],
+    ['fromName', '你的名字', 'Your Name', '阿树'],
     ['coverVol', '封面卷号', 'Volume Line', 'VOL. 1 · 365 DAYS'],
+    ['bookName', '书名（顶部小字，不填会自动生成）', 'Book Title (automatic if empty)', '阿树做给小满的小书'],
   ],
   1: [
     ['introTitle', '开场标题（可用换行）', 'Intro Title', '在一起\\n一年了。', true],
@@ -1162,6 +1164,8 @@ function collectPayload() {
     coverWindow: winMap[state.coverWindow] || undefined,
     coverScript: cleanText('coverScript'),
     coverName: cleanText('coverName'),
+    fromName: cleanText('fromName'),
+    bookName: cleanText('bookName'),
     coverVol: cleanText('coverVol'),
     introTitle: cleanText('introTitle'),
     introLead: cleanText('introLead'),
@@ -1479,9 +1483,9 @@ function downloadFile(name, text, type = 'text/plain;charset=utf-8') {
 $('expJsBtn').onclick = () => {
   closeMenus();
   const p = collectPayload();
-  const src = `// 由 studio.html 导出：放进 content/my-book.js，并在 content/book.js 里把 DEFAULT 改为 'my-book'\n` +
-`import base from './${state.book}.js';\n\n` +
-`const book = structuredClone(base);\n` +
+  const src = `// 由 studio.html 导出：放进 content/my-book.js，在 content/book.js 的 PRESETS 里加一行 'my-book': () => import('./my-book.js')，再把 DEFAULT 改为 'my-book'\n` +
+`import base from './${state.book}.js';\nimport { clone, rename } from './names.js';\n\n` +
+`const book = rename(clone(base), ${JSON.stringify(p.coverName || '')}, ${JSON.stringify(p.fromName || '')});\n` +
 `book.theme = ${JSON.stringify(p.theme)};\n` +
 (p.deskOverride ? `book.deskOverride = ${JSON.stringify(p.deskOverride)};\n` : '') +
 (p.fallOverride ? `book.fallOverride = ${JSON.stringify(p.fallOverride)};\n` : '') +
@@ -1491,6 +1495,7 @@ $('expJsBtn').onclick = () => {
 (p.placedStickers.length ? `book.placedStickers = ${JSON.stringify(p.placedStickers, null, 2)};\n` : '') +
 (p.coverScript ? `book.cover.script = ${JSON.stringify(p.coverScript)};\n` : '') +
 (p.coverName ? `book.cover.name = ${JSON.stringify(p.coverName)};\n` : '') +
+(p.bookName ? `book.bookName = book.spreads[0].title = ${JSON.stringify(p.bookName)};\n` : '') +
 (p.coverVol ? `book.cover.vol = ${JSON.stringify(p.coverVol)};\n` : '') +
 (p.coverWindow ? `book.cover.window = ${JSON.stringify(p.coverWindow)};\n` : '') +
 (p.introTitle ? `book.pages.intro.title = ${JSON.stringify(p.introTitle)};\n` : '') +
@@ -1546,7 +1551,7 @@ $('impJsonFile').onchange = async (e) => {
     state.placedStickers = Array.isArray(d.placedStickers) ? d.placedStickers : [];
     state.phoneEnabled = d.phoneEnabled !== false;
     state.texts = {};
-    for (const k of ['coverScript','coverName','coverVol','introTitle','introLead','introNote','screenBig','screenSmall','screenBeat','screenStamp','laughCta','laughSmall','photoTitle','photoSub','photoCaption','launchBig','wishBig','wishWished','finaleBig','finaleSmall','endBig','backText']) {
+    for (const k of ['coverScript','coverName','fromName','bookName','coverVol','introTitle','introLead','introNote','screenBig','screenSmall','screenBeat','screenStamp','laughCta','laughSmall','photoTitle','photoSub','photoCaption','launchBig','wishBig','wishWished','finaleBig','finaleSmall','endBig','backText']) {
       if (d[k]) state.texts[k] = d[k];
     }
     if (Array.isArray(d.launchSlides)) state.texts.launchSlidesText = d.launchSlides.map(([a, b]) => b ? `${a} | ${b}` : a).join('\n');
