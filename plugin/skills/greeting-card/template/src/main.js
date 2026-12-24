@@ -724,8 +724,11 @@ const ui = { top: 70, bot: 110, shift: 0 };
 function measureUI() {
   const t = $('#chap').getBoundingClientRect(), f = $('#foot').getBoundingClientRect();
   const short = VH < 520 && VW / VH > 1.5;
-  ui.top = short ? 8 : Math.min(VH * 0.2, t.bottom + 6); ui.bot = Math.min(VH * 0.3, VH - f.top + 6);
+  ui.top = short ? 8 : Math.min(VH * 0.2, t.bottom + 6); ui.bot = clamp(VH - f.top + 6, 0, VH * 0.3);
 }
+// 转屏的那一刻，标题和按钮可能还停在旧位置，量出来的高度不对，书会放得太大：一秒里再量 4 次，然后停
+let uiAt = 0;
+function measureSoon() { clearTimeout(uiAt); let n = 4; const again = () => { uiAt = setTimeout(() => { measureUI(); if (--n) again(); }, 250); }; again(); }
 function fitDist() {
   const a = camera.aspect, vf0 = camera.fov * PI / 180, hf = 2 * Math.atan(Math.tan(vf0 / 2) * a);
   const vf = 2 * Math.atan(Math.tan(vf0 / 2) * Math.max(0.4, (VH - ui.top - ui.bot) / VH));
@@ -770,6 +773,7 @@ function focusSide(sd) { if (pf.side !== sd) { pf.side = sd; pf.auto = false; sf
 function rotHint() { const el = $('#rot'); if (el) el.classList.toggle('show', !rotOff && VW / VH < 0.8 && nTurned > 0 && nTurned < N); }
 $('#rot')?.addEventListener('click', () => { rotOff = true; rotHint(); });
 addEventListener('resize', () => {
+  measureSoon();
   if (innerWidth === VW && innerHeight === VH && CH === VH + UNDER.t + UNDER.b) return; // 大小没变（Safari 收放工具栏时会多发几次）：不清画布
   const p0 = PITCH.last; resize(); if (PITCH() !== p0 && Math.abs(cam.pitch - p0) < 0.02) cam.pitch = PITCH(); PITCH.last = PITCH(); });
 PITCH.last = PITCH();
