@@ -51,6 +51,20 @@ test('纸是厚卡纸，合上是平的，翻过去的那边越来越厚', async
   const left = []; for (const n of [2, 4, 7]) { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 * SLOW }); left.push(await p.evaluate((n) => { window.__book.step(2); return window.__book.leaves[n - 1].at(11, 0).y; }, n)); }
   assert.ok(left[1] - left[0] > 0.84 && left[2] - left[1] > 1.26, '每张至少 0.42 厘米：' + left.join()); clean(p);
 });
+test('贴纸和水珠都在纸面上面，不会被纸盖住', async () => {
+  const p = await open('index.html?book=christmas&n=2&shot'), go = async (n) => { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 * SLOW }); };
+  // 从每个点往纸里看：先碰到的必须是贴纸或水珠，纸在它后面
+  const gap = (drops) => p.evaluate((drops) => {
+    const { THREE, tray, scene, step } = window.__book, V = THREE.Vector3, ray = new THREE.Raycaster(), n = +document.querySelector('#cn').textContent, pts = [], pages = []; let put = [];
+    if (!drops) put = [-14, -6, 6, 14].map((x) => tray.addPlaced({ id: 't' + x, src: '', spread: n, x, z: 2, rot: 0, scale: 1 }, { laser: 'seal' }));
+    step(0.6); scene.updateMatrixWorld(true);
+    scene.traverse((o) => { if (!o.isMesh || !o.visible) return; if (o.userData.leaf) pages.push(o); if (drops && o.material.uniforms?.uC) { const q = o.geometry.attributes.position; for (let i = 24; i < q.count - 24; i += 7) pts.push(new V().fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld)); } });
+    for (const b of put) { pts.push(new V().setFromMatrixPosition(b.m.matrixWorld)); tray.removePlaced(b.id); }
+    const down = new V(0, -1, 0), g = pts.map((q) => { ray.set(q.clone().addScaledVector(down, -6), down); const h = ray.intersectObjects(pages, false)[0]; return h ? h.distance - 6 : 9; }); return [pts.length, Math.min(...g)];
+  }, drops);
+  for (const n of [2, 6]) { await go(n); const [k, low] = await gap(false); assert.ok(k === 4 && low > 0 && low < 9, `第 ${n} 页的贴纸在纸下面 ${low}`); }
+  await go(5); const [k, low] = await gap(true); assert.ok(k > 10 && low > 0 && low < 9, `水珠在纸下面 ${k} ${low}`); clean(p);
+});
 test('翻页、键盘、每页报给读屏软件', async () => {
   const p = await open('index.html?book=thanks&n=1'); await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => document.querySelector('#cn').textContent === '2', null, { timeout: 30000 * SLOW });
   await p.waitForFunction(() => /二十分钟/.test(document.querySelector('#aloud').textContent), null, { timeout: 20000 * SLOW }); clean(p);

@@ -30,7 +30,7 @@ function gravity(yaw) { const r = tilt.on ? tilt.r : 0, d = tilt.on ? tilt.d : 1
 
 // ------------------------------------------------------------------ 能揭下来的贴纸
 export function buildTray(ctx) {
-  const { root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick, stickers = [], pageStickers: initPageStickers = true, pinOnDrag = false, onPin = null, recast = () => {} } = ctx;
+  const { root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, tick, stickers = [], pageStickers: initPageStickers = true, pinOnDrag = false, onPin = null, recast = () => {}, paper = 0.03 } = ctx; // paper：半张卡纸的厚度，leafPoint 给的是纸的正中间
   const geo = new THREE.PlaneGeometry(1, 1), mats = new Map(), bodies = [], pool = [];
   let showDefault = initPageStickers;
   const maskOf = (c, sp) => { const t = texOf(c, false, sp); t.colorSpace = THREE.NoColorSpace; return t; };
@@ -100,7 +100,7 @@ export function buildTray(ctx) {
   function place(b, i) {
     const right = b.x >= 0, L = leaves[right ? b.spread : b.spread - 1], s = Math.abs(b.x);
     leafPoint(L, s, b.z / (L.depth / 2), p0, n0); if (!right) n0.negate();
-    p0.addScaledVector(n0, (L.cover ? L.t / 2 : 0.03) + 0.035 + (i % 12) * 0.0025 + b.y);
+    p0.addScaledVector(n0, (L.cover ? L.t / 2 : paper) + 0.035 + (i % 12) * 0.0025 + b.y);
     X.crossVectors(n0, Z).normalize(); Y.crossVectors(n0, X).normalize();
     const c = Math.cos(b.a), sn = Math.sin(b.a), sz = b.size * b.k * (1 + Math.min(b.y, 10) * 0.012);
     bx.copy(X).multiplyScalar(c).addScaledVector(Y, sn).multiplyScalar(sz); by.copy(X).multiplyScalar(-sn).addScaledVector(Y, c).multiplyScalar(sz);
@@ -243,7 +243,7 @@ const NB = 7, NC = NB * 2, FLOOR = D * 1176 / 1401; // 水珠流到台子边上�
 const LIGHT0 = new THREE.Vector3(-0.42, 0.5, 0.76).normalize(); // 光从左前上方来（跟场景里的太阳一致）
 export function buildLiquid(ctx) {
   // 水珠用整个跨页的坐标：x 从左页外边 0 到右页外边 2W，所以能从左页流到右页。两页各铺一层，各自贴着自己那页
-  const { root, leaves, spreadPhi, pageTex, pageTexR, leafPoint, screen, ptr } = ctx, spread = C.SP.launch;
+  const { root, leaves, spreadPhi, pageTex, pageTexR, leafPoint, screen, ptr, paper = 0 } = ctx, spread = C.SP.launch;
   const U = { uC: { value: Array.from({ length: NC }, () => new THREE.Vector4()) }, uA: { value: 0 }, uBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uL: { value: LIGHT0.clone() } };
   const makeMat = (map, off) => new THREE.ShaderMaterial({
     uniforms: { map: { value: map }, uC: U.uC, uA: U.uA, uBox: U.uBox, uL: U.uL, uOff: { value: off }, uScreen: screen.tex, uRes: screen.res, uScr: screen.on }, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
@@ -312,7 +312,7 @@ void main(){
   const GX = 20, GZ = 8, q0 = new THREE.Vector3(), q1 = new THREE.Vector3();
   const sides = [[pageTex, 0, -1], [pageTexR, W, 1]].map(([map, off, k]) => { const geo = new THREE.PlaneGeometry(W, D, GX, GZ), m = new THREE.Mesh(geo, makeMat(map, off)); m.renderOrder = 4; m.visible = false; m.frustumCulled = false; m.layers.set(LIQ_LAYER); root.add(m); return { m, geo, k, off, draped: false }; });
   // 贴着那一页的弧度。左页是上一张纸的背面（离书脊 (1-u)W，往法线反方向抬一点），右页是这一张的正面
-  function drape(S, L) { const gp = S.geo.attributes.position, guv = S.geo.attributes.uv; for (let i = 0; i < gp.count; i++) { leafPoint(L, (S.k < 0 ? 1 - guv.getX(i) : guv.getX(i)) * W, 1 - 2 * guv.getY(i), q0, q1); gp.setXYZ(i, q0.x + S.k * q1.x * 0.07, q0.y + S.k * q1.y * 0.07, q0.z + S.k * q1.z * 0.07); } gp.needsUpdate = true; S.geo.computeBoundingSphere(); }
+  function drape(S, L) { const gp = S.geo.attributes.position, guv = S.geo.attributes.uv, up = S.k * (paper + 0.07); for (let i = 0; i < gp.count; i++) { leafPoint(L, (S.k < 0 ? 1 - guv.getX(i) : guv.getX(i)) * W, 1 - 2 * guv.getY(i), q0, q1); gp.setXYZ(i, q0.x + q1.x * up, q0.y + q1.y * up, q0.z + q1.z * up); } gp.needsUpdate = true; S.geo.computeBoundingSphere(); }
   const fresh = (b, top = true) => { b.tr = 1.3 + Math.random() * 0.9; b.x = 2.4 + Math.random() * (W - 4.8); b.z = top ? 1.8 + Math.random() * 3 : 3 + Math.random() * (FLOOR - 5); b.vx = b.vz = 0; b.r = 0; b.rest = 0; b.out = false; b.seed = Math.random() * 99; b.held = null; b.wait = Math.random() * 2.2; };
   const drops = Array.from({ length: NB }, () => ({})); drops.forEach((b, i) => { fresh(b, false); b.wait = i * 0.12; });
   let on = false, lo = 1e9, hi = -1e9, top = 1e9, bot = -1e9; const LT = new THREE.Vector3();

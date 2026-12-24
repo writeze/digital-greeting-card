@@ -1020,7 +1020,7 @@ addEventListener('keydown', (e) => {
 let props = null, keepLasers = () => {};
 const bookOpen = () => nTurned > 0 && nTurned < N && !pagesMoving(), LZ = 1.72 * 2.35; // LZ：贴到书上以后的大小，和 tray.addPlaced 里 scale 为 1 时一样
 const _pp = new THREE.Vector3(), _pn = new THREE.Vector3();
-function pageSpot(x, z) { const L = leaves[x >= 0 ? nTurned : nTurned - 1]; x = clamp(x, -W + 2.3, W - 2.3); z = clamp(z, -D / 2 + 2.3, D / 2 - 2.3); leafPoint(L, Math.abs(x), z / (L.depth / 2), _pp, _pn); return { x, y: _pp.y + 0.12, z, size: LZ }; }
+function pageSpot(x, z) { const L = leaves[x >= 0 ? nTurned : nTurned - 1]; x = clamp(x, -W + 2.3, W - 2.3); z = clamp(z, -D / 2 + 2.3, D / 2 - 2.3); leafPoint(L, Math.abs(x), z / (L.depth / 2), _pp, _pn); return { x, y: _pp.y + (L.cover ? L.t / 2 : TH2) + 0.06, z, size: LZ }; }
 // 这一页哪里最空：把左右两页的图缩小，看哪一块没有字和画；再避开立体件、别的贴纸、Clawd
 const busyMap = new Map();
 function pageBusy(n, right) {
@@ -2020,7 +2020,7 @@ export const started = (async function start() {
   scr.mesh.position.set(S.x0 + S.w / 2 - cw / 2, mon.hC - S.y0 - S.h / 2, 0.012); mon.hinge.add(scr.mesh);
   { const kp = pieceById.keynote, K = C.KEYNOTE; kn.mesh = new THREE.Mesh(new THREE.PlaneGeometry(K.sx, K.sy), new THREE.MeshBasicMaterial({ map: kn.tex, toneMapped: false })); kn.mesh.position.set(0, kp.hC - (K.h - K.sy) / 2 - K.sy / 2, 0.012); kp.hinge.add(kn.mesh); keynoteDraw(); }
   tray = buildTray({
-    root, leaves, leafPoint, texOf, spreadPhi, pieces, bud,
+    root, leaves, leafPoint, texOf, spreadPhi, pieces, bud, paper: TH2,
     tick: (v) => sfx.flap({ size: v, up: false }), recast: () => { renderer.shadowMap.needsUpdate = true; }, // 揭起来的贴纸要有影子
     stickers: IMG.stickers || [],
     pageStickers: decorState.pageStickers,
@@ -2127,7 +2127,7 @@ export const started = (async function start() {
     await Promise.all(B.placedStickers.map(async (item) => { const im = await loadImgSimple(item.src); if (im) tray.addPlaced(item, im); }));
   }
   await breathe();
-  liquid = buildLiquid({ root, leaves, spreadPhi, leafPoint, screen: grab, ptr: lastPtr, pageTex: leaves[SP.launch - 1].meshes[1].material.map, pageTexR: leaves[SP.launch].meshes[0].material.map });
+  liquid = buildLiquid({ root, leaves, spreadPhi, leafPoint, paper: TH2, screen: grab, ptr: lastPtr, pageTex: leaves[SP.launch - 1].meshes[1].material.map, pageTexR: leaves[SP.launch].meshes[0].material.map });
   // 界面玻璃：加 ?noglass 可以换回 CSS 的 backdrop-filter（对比用）
   if (!Q.has('noglass')) { glass = buildGlass({ renderer, grab, tilt, ptr: lastPtr }); glass.setOn(true); }
   flameInit(pieceById.cake); buddyInit(); applyDecor();
