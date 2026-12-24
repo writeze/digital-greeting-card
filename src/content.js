@@ -851,7 +851,10 @@ function phoneCalendar(g, x, y, w, h, P) {
   g.textBaseline = 'alphabetic'; g.fillStyle = RED; g.font = `700 ${8.2 * s}px ${PHONE_SANS}`;
   g.textAlign = 'left'; g.fillText(`${MONTHS[D.m - 1]} ${D.y}`, w * 0.075, 13.5 * s);
   g.textAlign = 'right'; g.fillText(P.time || '9:41', w * 0.93, 13.5 * s);
-  if (P.mark) { g.textAlign = 'center'; g.fillText('♥ ' + P.mark, w * 0.6, 13.5 * s); }
+  if (P.mark) { // 放在月份和时间中间的空当里：英文月份长，挤不下就缩小一点，不压到旁边的字
+    const t = '♥\uFE0E ' + P.mark, gap = 3.5 * s, a = w * 0.075 + g.measureText(`${MONTHS[D.m - 1]} ${D.y}`).width + gap, b = w * 0.93 - g.measureText(P.time || '9:41').width - gap, k = Math.min(1, (b - a) / g.measureText(t).width);
+    g.font = `700 ${8.2 * s * k}px ${PHONE_SANS}`; const half = g.measureText(t).width / 2; g.textAlign = 'center'; g.fillText(t, Math.max(a + half, Math.min(b - half, w * 0.6)), 13.5 * s);
+  }
   g.textAlign = 'center';
   'SMTWTFS'.split('').forEach((c, i) => { g.fillStyle = BLUE; g.font = `700 ${7 * s}px ${PHONE_SANS}`; g.fillText(c, L.x0 + L.colW * (i + 0.5), L.top + L.rowH * 0.7); });
   const isToday = (n) => D.today.getFullYear() === D.y && D.today.getMonth() === D.m - 1 && D.today.getDate() === n;
