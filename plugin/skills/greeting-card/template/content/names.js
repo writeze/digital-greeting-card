@@ -17,8 +17,8 @@ export function rename(book, coverName, fromName) {
   const to = bare(coverName) || p.to, from = String(fromName || '').trim();
   if (to === p.to && !from) return book;
   const map = { [p.to]: to, [p.from]: from }; if (p.code) map[p.code] = to === p.to ? p.code : to.toUpperCase();
-  const any = new RegExp(Object.keys(map).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  const any = new RegExp(Object.keys(map).filter(Boolean).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
   const fix = (s) => (from ? s : s.replace(` by ${p.from}`, '')).replace(any, (m) => map[m]);
   const walk = (o) => { for (const k of Object.keys(o)) { if (k === 'assets' || k === 'people') continue; const v = o[k]; if (typeof v === 'string') o[k] = fix(v); else if (v && typeof v === 'object') walk(v); } };
-  walk(book); return book;
+  walk(book); Object.assign(p, { to, from, ...(p.code && { code: map[p.code] }) }); return book; // 回信写给谁，也看这里
 }

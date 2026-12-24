@@ -202,7 +202,7 @@ const spreadOfFace = (f) => (f & 1 ? (f >> 1) + 1 : f >> 1);
 
 // ------------------------------------------------------------------ 纸
 // 内页的网格和 sheet.js 里的质点一一对应。正面、背面各退开半个纸厚，再围一圈纸边，看得出是有厚度的卡纸
-const SEG = NU, NZ = NV, NV1 = SEG + 1, NVERT = NV1 * (NZ + 1), TH = 0.16, TH2 = TH / 2, SPHERE = new THREE.Sphere(new THREE.Vector3(0, 8, 0), 42);
+const SEG = NU, NZ = NV, NV1 = SEG + 1, NVERT = NV1 * (NZ + 1), TH = 0.42, TH2 = TH / 2, SPHERE = new THREE.Sphere(new THREE.Vector3(0, 8, 0), 42);
 const GRID = (() => {
   const uv = new Float32Array(NVERT * 2), col = new Float32Array(NVERT * 3), idx = [], rim = [];
   for (let k = 0; k <= NZ; k++) for (let j = 0; j <= SEG; j++) {
@@ -216,7 +216,7 @@ const GRID = (() => {
 })();
 // 纸边：厚卡纸的断面，上下两层面纸亮一点，中间的纸芯暗一点，带细细的纤维
 const plyTex = (() => { const t = new THREE.CanvasTexture(S.plyEdge()); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; return t; })();
-const leafEdgeMat = new THREE.MeshLambertMaterial({ map: plyTex, side: THREE.DoubleSide });
+const leafEdgeMat = new THREE.MeshLambertMaterial({ map: plyTex, emissive: 0x3a332a, emissiveMap: plyTex, side: THREE.DoubleSide });
 class Leaf {
   constructor(i) {
     this.i = i; this.cover = i === 0 || i === N - 1; this.t = this.cover ? C.BOOK.tCover : TH;
@@ -279,22 +279,24 @@ const _at = new THREE.Vector3();
 // ------------------------------------------------------------------ 书
 const leaves = [];
 const spine = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1, CD), clothMat); spine.castShadow = true; root.add(spine);
-// 书里夹着的东西有多厚：每个跨页合上以后，两页之间被立体件、照片、胶带撑开的缝。放得越多撑得越开
+// 厚卡纸一张张压实，张与张之间只留一道细缝；夹了手机、照片的那几页，缝略宽一点。纸比缝厚得多，合上才平整、有分量
 const gaps = new Float32Array(N + 1); let gapKey = -1;
 function measureGaps() {
   const key = pieces.length * 1000 + stuck.length; if (key === gapKey) return; gapKey = key;
-  for (let s = 1; s < N; s++) { let g = 0.12; for (const p of pieces) if (p.spread === s) g += p.spec.phone ? 0.13 : 0.036; for (const o of stuck) if (spreadOfFace(o.face) === s) g += o.tape ? 0.01 : 0.03; gaps[s] = clamp(g, 0.16, 0.36); }
-  for (const L of leaves) if (L.sheet) { L.sheet.seed = L.i; L.sheet.up = [gaps[L.i] * 0.7, gaps[L.i + 1] * 0.7]; L.key = null; } // 翘起来的边碰不到上面那张
+  for (let s = 1; s < N; s++) { let g = 0.03; for (const p of pieces) if (p.spread === s) g += p.spec.phone ? 0.04 : 0.006; for (const o of stuck) if (spreadOfFace(o.face) === s) g += o.tape ? 0.002 : 0.01; gaps[s] = clamp(g, 0.035, 0.085); }
+  for (const L of leaves) if (L.sheet) { L.sheet.seed = L.i; L.sheet.up = [gaps[L.i] * 0.4, gaps[L.i + 1] * 0.4]; L.key = null; } // 翘起来的边碰不到上面那张
 }
 // 压在下面的那摞纸：一张一张分开画，有各自的厚度和纸边，中间留着缝。缝里照不到光，越往里越暗
 const PILE_S = [0, 4, 8, 12, 15.5, 17.4, 18.3, 18.8, W], PILE_Z = [-D / 2, -12.8, -12.3, -6.5, 0, 6.5, 12.3, 12.8, D / 2], PC = PILE_S.length, PR = PILE_Z.length;
 const PILE_RIM = [...PILE_S.map((_, i) => [i, 0, 0, -1]), ...PILE_Z.map((_, j) => [PC - 1, j, 1, 0]), ...PILE_S.map((_, i) => [PC - 1 - i, PR - 1, 0, 1])], PILE_V = PC * PR + PILE_RIM.length * 2;
 const pileMat = new THREE.MeshLambertMaterial({ map: plyTex, vertexColors: true, side: THREE.DoubleSide });
+// 纸边朝着读者，正好背着光，补一点亮，厚度才看得清；缝里不补
+pileMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.2 * smoothstep(0.66, 0.8, vColor.r);'); };
 const piles = [1, -1].map((sg) => {
   const n = PILE_V * N, g = new THREE.BufferGeometry(), idx = [], col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
   for (let l = 0; l < N; l++) {
     const o = l * PILE_V, r = o + PC * PR;
-    for (let j = 0; j < PR; j++) for (let i = 0; i < PC; i++) { const v = o + j * PC + i, d = Math.min(W - PILE_S[i], D / 2 - Math.abs(PILE_Z[j])), c = 0.2 + 0.72 * Math.exp(-d / 0.28); col.set([c, c * 0.96, c * 0.9], v * 3); uv.set([PILE_S[i] / 6, 0.9], v * 2); if (i < PC - 1 && j < PR - 1) idx.push(v, v + PC, v + 1, v + 1, v + PC, v + PC + 1); }
+    for (let j = 0; j < PR; j++) for (let i = 0; i < PC; i++) { const v = o + j * PC + i, d = Math.min(W - PILE_S[i], D / 2 - Math.abs(PILE_Z[j])), c = 0.1 + 0.4 * Math.exp(-d / 0.2); col.set([c, c * 0.96, c * 0.9], v * 3); uv.set([PILE_S[i] / 6, 0.9], v * 2); if (i < PC - 1 && j < PR - 1) idx.push(v, v + PC, v + 1, v + 1, v + PC, v + PC + 1); }
     PILE_RIM.forEach((_, i) => { const v = r + i * 2; col.set([1, 1, 1, 0.8, 0.77, 0.72], v * 3); uv.set([i / 3, 1, i / 3, 0], v * 2); if (i < PILE_RIM.length - 1) idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); });
   }
   for (const k of ['position', 'normal']) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.boundingSphere = SPHERE;
@@ -548,7 +550,7 @@ const tabs = C.TABS.map((t) => {
 
 // ------------------------------------------------------------------ 物理：翻页
 let nTurned = 0; // 已经翻到左边的张数 = 当前跨页
-const INNER = [], SHUT = [0.74, 1.2]; // SHUT：合上时硬壳在书脊边、书口边被撑起来几成
+const INNER = [], SHUT = [0.9, 1.1]; // SHUT：合上时硬壳在书脊边、书口边被垫起来几成。差得很少，封面几乎是平的
 function stepLeaves(dt) {
   for (const L of leaves) {
     if (!L.cover) { if (L.sheet.awake) stepSheet(L, dt); continue; }
@@ -589,7 +591,7 @@ function layout(dt = 1 / 60) {
   }
   const front = leaves[0], back = leaves[N - 1], sm = (x) => sstep(0, 1, x), open = sm(front.side) * (1 - sm(back.side)), bR = back.t * (1 - back.side), bL = front.t * front.side;
   if (!INNER.length) INNER.push(...leaves.filter((L) => !L.cover)); measureGaps();
-  // 每边有多厚 = 纸本身（p）+ 夹着的东西撑开的缝（g）。纸翻到哪边，它下面那道缝就算在哪边
+  // 每边有多厚 = 纸本身（p）+ 纸和纸之间的缝（g）。纸翻到哪边，它下面那道缝就算在哪边
   let pR = 0, pL = 0, gR = 0, gL = 0; for (const L of INNER) { pR += TH * (1 - L.side); gR += gaps[L.i + 1] * (1 - L.side); pL += TH * L.side; gL += gaps[L.i] * L.side; }
   const gut = C.BOOK.tCover + 0.16 * (pR + pL + gR + gL); // 书脊沟底的高度
   let r = pR, rg = gR, l = 0, lg = 0;
@@ -598,7 +600,7 @@ function layout(dt = 1 / 60) {
     S.root = lerp(S.R.g, S.L.g, L.side); L.py = (L.side < 0.5 ? S.R.F : S.L.F) + TH2;
     L.moving = S.awake || S.settle > 0;
   }
-  // 硬壳盖在鼓起来的纸上：书脊那边低，书口那边高，合不严
+  // 硬壳平平地压在这摞纸上
   gR += gaps[1] * (1 - front.side); gL += gaps[N - 1] * back.side; const slope = (g) => Math.atan((SHUT[1] - SHUT[0]) * g / CW);
   front.py = lerp(bR + pR + SHUT[0] * gR, 0, sm(front.side)) + front.t / 2; back.py = lerp(0, bL + pL + SHUT[0] * gL, sm(back.side)) + back.t / 2;
   front.va = front.tb + slope(gR) * (1 - front.side) ** 2; back.va = back.tb - slope(gL) * back.side ** 2;

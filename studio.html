@@ -919,9 +919,16 @@ const planOf = () => ({ book: state.book, density: state.density, picked: state.
 let draftT = 0, touched = false;
 function persistSession() {
   try { sessionStorage.setItem('dgc_studio_cfg', JSON.stringify(collectPayload())); } catch (e) { /* 图太大放不下 */ }
-  if (!touched) return; clearTimeout(draftT);
-  draftT = setTimeout(() => { const p = planOf(); try { localStorage.setItem(DRAFT, JSON.stringify(p)); } catch (e) { for (const k of Object.keys(p)) if (/DataUrl$/.test(k)) delete p[k]; p.customStickers = []; p.placedStickers = p.placedStickers.filter((x) => !/^data:/i.test(x.src)); try { localStorage.setItem(DRAFT, JSON.stringify(p)); } catch (e2) { /* 不留草稿也能用 */ } } }, 400);
+  if (touched) { clearTimeout(draftT); draftT = setTimeout(saveDraft, 400); }
 }
+function saveDraft() {
+  if (!touched) return; clearTimeout(draftT);
+  const p = planOf(), put = () => { try { localStorage.setItem(DRAFT, JSON.stringify(p)); return true; } catch (e) { return false; } };
+  if (put()) return; // 图太大放不下，就只存字和装扮
+  for (const k of Object.keys(p)) if (/DataUrl$/.test(k)) delete p[k];
+  p.customStickers = []; p.placedStickers = p.placedStickers.filter((x) => !/^data:/i.test(x.src)); put();
+}
+addEventListener('pagehide', saveDraft); document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); }); // 刚改完就关掉，也不丢最后一笔
 for (const t of ['pointerdown', 'keydown']) $('panel').addEventListener(t, () => { touched = true; }, true);
 
 function syncDecorLive() {
@@ -1529,7 +1536,7 @@ $('impJsonFile').onchange = async (e) => {
   try { loadPlan(JSON.parse(await f.text())); touched = true; renderUI(); applyPreview(); toast(UI[lang].tImp); } catch (err) { toast(UI[lang].tBadJson); }
   e.target.value = '';
 };
-$('restartBtn').onclick = () => { closeMenus(); if (!confirm(UI[lang].askRestart)) return; clearTimeout(draftT); try { localStorage.removeItem(DRAFT); sessionStorage.removeItem('dgc_studio_cfg'); } catch (e) { /* 本来就没有 */ } location.href = 'studio.html?lang=' + lang; };
+$('restartBtn').onclick = () => { closeMenus(); if (!confirm(UI[lang].askRestart)) return; touched = false; clearTimeout(draftT); try { localStorage.removeItem(DRAFT); sessionStorage.removeItem('dgc_studio_cfg'); } catch (e) { /* 本来就没有 */ } location.href = 'studio.html?lang=' + lang; };
 
 const send = setupSend($('sendPane'), { state, lang: () => lang, book: () => state.book, payload: collectPayload, query: () => viewQuery().toString(), toast, preview: applyPreview, save: persistSession, copyLink, openQr });
 // 没有指定从哪本开始，就接着上次的改

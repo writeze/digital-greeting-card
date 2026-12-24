@@ -6,35 +6,47 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-
+          cache: npm
+      - run: npm ci
       - name: Check JS / MJS module syntax
         run: |
-          for f in src/*.js themes/*.js content/*.js tools/*.mjs; do
-            echo "Checking $f"
+          for f in src/*.js themes/*.js content/*.js tools/*.mjs test/*.mjs test/unit/*.mjs; do
             node --check "$f"
           done
-
-      - name: Verify offline QR encoder & HTML entrypoints
+      - name: Unit tests
+        run: npm test
+      - name: Player used by the studio export is up to date
+        run: node tools/player.mjs --check
+      - name: Plugin template is up to date
         run: |
-          node --input-type=module -e '
-            import fs from "node:fs";
-            import { encodeQR, qrToSvg } from "./src/qrcode.js";
-            for (const f of ["index.html", "start.html", "studio.html"]) {
-              const html = fs.readFileSync(f, "utf8");
-              if (!html.includes("og:image")) throw new Error("Missing og:image in " + f);
-            }
-            const r1 = qrToSvg("https://writeze.github.io/digital-greeting-card/?theme=christmas");
-            if (!r1 || !r1.svg.includes("<svg")) throw new Error("Short QR failed");
-            const r2 = encodeQR("https://writeze.github.io/digital-greeting-card/index.html?book=anniversary#c=" + "A".repeat(420));
-            if (!r2 || r2.version < 10) throw new Error("Long QR failed");
-            console.log("QR encoder & HTML checks passed (v" + r1.version + ", v" + r2.version + ")");
-          '
+          sh tools/sync-plugin.sh
+          test -z "$(git status --porcelain plugin)" || { git status --short plugin; echo "Run: sh tools/sync-plugin.sh"; exit 1; }
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Every book, phone size, envelope, reply and studio export in Chrome
+        run: npm run test:e2e -- --shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/shots

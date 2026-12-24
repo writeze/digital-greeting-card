@@ -14,7 +14,7 @@ The book has four layers. The further down, the more work it is to change:
 Two switches help while you work:
 
 - Add `?slots` to the address: every text field gets a blue dashed outline labelled with its name in the content file (for example `pages.screen.big`).
-- Add `?theme=spring` to try another theme without changing files. `?book=birthday` switches to the birthday book, `?lang=en` to the English anniversary book.
+- Add `?theme=spring` to try another theme without changing files. `?book=birthday-en` switches to another book, `?lang=en` opens the English anniversary book, and `?plain` shows the picture edition.
 
 ## 1. Text
 
@@ -23,8 +23,11 @@ The example books are made up:
 - `content/anniversary.js`: Xiaoman and Ashu, one year together (Chinese).
 - `content/anniversary-en.js`: the same book in English, for Maya.
 - `content/birthday.js`: Xiaohe and Azhou, a birthday in the seventh year since they met (Chinese).
+- `content/birthday-en.js`: nine years of friendship, for Nora.
+- `content/christmas.js` and `content/christmas-en.js`: a Christmas book in Chinese and in English.
+- `content/newyear.js`, `content/graduation.js`, `content/thanks.js`: Lunar New Year, graduation and a thank-you to a teacher (Chinese).
 
-Copy one, make it yours, then set `DEFAULT` in `content/book.js` to your file name.
+Copy one, make it yours, add a line for it in `content/presets.js`, then set `DEFAULT` in `content/book.js` to your file name.
 
 Real details work best: the date, the place, how many hours on the train, how many messages, what you ate that day. They beat adjectives.
 
@@ -52,11 +55,14 @@ Length limits in the comments are counted in Chinese characters. For English, `a
 | NO.4 slides | `pages.launch.slides` | 7 slides, short big and small text | When a slide starts with Only, the presenter spins. Real numbers are best: how many times you met, how many hours on the train |
 | NO.5 wish | `pages.wish.wished` | 2 lines | Appears after the candles go out |
 | NO.6 greeting | `pages.finale.big` | greeting + name | Happy Birthday,\nMaya. / Merry Christmas,\nAnn. |
-| NO.6 tune | `pages.finale.tune` | — | `'anniversary'` original music box tune / `'birthday'` Happy Birthday / `null` none |
+| NO.6 tune | `pages.finale.tune` | — | `'anniversary'` original music box tune / `'birthday'` Happy Birthday / `'christmas'` Jingle Bells / `'newyear'` original New Year tune / `'auldlangsyne'` Auld Lang Syne / `'silentnight'` Silent Night / `null` none |
 | Inside back cover | `pages.end` | one big line, one small line | To be continued. / More pages next year. |
 | Back cover | `pages.back.text` | 2 lines | Made by Rowan for Maya\nDay 365 together |
 | Page titles and hints | `spreads` | short titles | A hint says how to play the page; change it if you change the interaction |
 | What Clawd says | `clawd` | short lines | 0 is the cover, 8 the back cover; tap Clawd for another line |
+| Year | `year` | 4 digits | This year if left out. The studio records the year the card was made |
+| Opening date | `seal: { openAt }` | ISO time | `'2027-02-14T00:00:00Z'`. Until then only the envelope and a countdown show |
+| Reply | `reply` | — | `false` removes Write back from the last page |
 
 Text over the limit does not overflow; it shrinks to fit. Shrunk too far, it looks poor.
 
@@ -124,7 +130,11 @@ Changing an interaction means changing code. Where each one lives:
 | NO.6 | Pop balloons, open the gift for confetti, play the music box tune | `popBalloon`, `burst` in `main.js`, `TUNES` in `play.js` | Change `finale`, `tune`; add tunes to `TUNES` in the same format |
 | Back cover | Barcode | page 15 in `content.js` | Change `barcode`, `back.text` |
 | Desk | The envelope opens; holographic stickers peel off the sheet and stick in the book | `buildProps` in `props.js` | The letter uses `cover.name`; change the sticker designs in `LASER` in `foil-art.js` |
-| Sounds | Book thump, buttons, bell | `BANK` in `foley.js` | Replace the MP3 of the same name in `assets/sfx/`; add the name of any new file to `BANK`, and packing includes it |
+| Sounds | Book thump, buttons, bell | `BANK` in `foley.js` | Replace the MP3 of the same name in `assets/sfx/`; add the name of any new file to `BANK` and to `SFX` in `onefile.js`, and packing includes it |
+| Thickness | Edges of the thick card, and the thin gaps between sheets | `bow` and `lift` in `sheet.js`, `TH` and `gaps` in `main.js` | `TH` is one sheet in centimetres. Keep the gaps thinner than the sheets, or the book looks inflated |
+| Envelope and passphrase | Opening date, decryption | `gate.js`, `share.js` | Change the words and look in `gate.js` |
+| Reply | The postcard | `drawPostcard` in `reply.js` | Colours follow the theme |
+| Picture edition | Without 3D, and for printing | `flat.js` | Print rules are in its CSS |
 
 To add a new interaction, the easy way is to change "what happens when it is tapped", not "what stands up":
 

@@ -6,14 +6,14 @@ export const NU = 20, NV = 8, R = NU + 1, K = NV + 1, NP = R * K;
 const G = -430, IT = 3;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-// 夹在书里的东西把纸撑开多少：书脊那边被装订压着只撑开四成，到六成宽的地方撑满，再往书口略微收一点。t 是离书脊的比例
-const BOW = 0.4, ss = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+// 纸和纸之间的缝有多宽：厚卡纸不会鼓，离开书脊一点点就到头，然后一直平到书口。t 是离书脊的比例
+const BOW = 0.7, ss = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 let PW = 19;
-export const bow = (t) => BOW + (1 - BOW) * ss(t / 0.6) - 0.1 * ss((t - 0.6) / 0.4);
+export const bow = (t) => BOW + (1 - BOW) * ss(t / 0.3);
 // 书页表面的高度：离书脊 x 厘米处。F 撑得最高的地方，b 其中多少是夹着的东西撑起来的，g 书脊沟底的高度，xc 沟有多宽
 export function surf(p, x) { const y = p.b ? p.F - p.b * (1 - bow(x / PW)) : p.F; if (x >= p.xc) return y; const u = x / p.xc; return y - p.dg * (1 - u) * (1 - u); }
 export function setSurf(p, F, g, dip, b = 0) { const F0 = F - b * (1 - BOW); p.F = F; p.b = b; p.dg = (F0 - g) * dip; p.g = F0 - p.dg; p.xc = 1.2 + 1.5 * Math.abs(p.dg); return p; }
-// 夹过东西的纸，外边和两个角会翘起来一点，每张翘得不一样。t 离书脊的比例，v 从上到下 0..1，a 最多翘多少厘米，seed 哪一张
+// 纸角微微翘一点，每张不一样。t 离书脊的比例，v 从上到下 0..1，a 最多翘多少厘米，seed 哪一张
 export function lift(t, v, a, seed) { const e = ss((t - 0.55) / 0.45), c = 2 * v - 1; return a * e * (0.3 + 0.7 * c * c) * (0.62 + 0.38 * Math.sin(v * 5.2 + seed * 2.4)); }
 
 // 约束只和纸的尺寸有关，所有的纸共用一份
@@ -24,8 +24,8 @@ function topo(w, d) {
   for (let i = 0; i < NU; i++) for (let j = 0; j < K; j++) E.push([at(i, j), at(i + 1, j), du, 1]);
   for (let i = 1; i < R; i++) for (let j = 0; j < NV; j++) E.push([at(i, j), at(i, j + 1), dv, 1]);
   const dg = Math.hypot(du, dv); for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { E.push([at(i, j), at(i + 1, j + 1), dg, 0.85]); E.push([at(i + 1, j), at(i, j + 1), dg, 0.85]); }
-  // 弯：沿宽度方向隔 1、2、4 格各一层，整张纸能撑起一个大弧；书脊边上第一格是折痕，很软
-  for (const [st, k] of [[1, 0.5], [2, 0.34], [4, 0.2]]) for (let i = st; i + st < R; i++) for (let j = 0; j < K; j++) B.push([at(i - st, j), at(i, j), at(i + st, j), i - st === 0 ? 0.02 : k]);
+  // 弯：沿宽度方向隔 1、2、4、7 格各一层。厚卡纸很挺，只弯出一个大弧，不会卷起来；书脊边上第一格是折痕，很软
+  for (const [st, k] of [[1, 0.6], [2, 0.55], [4, 0.5], [7, 0.3]]) for (let i = st; i + st < R; i++) for (let j = 0; j < K; j++) B.push([at(i - st, j), at(i, j), at(i + st, j), i - st === 0 ? 0.02 : k]);
   for (const [st, k] of [[1, 0.6], [2, 0.5], [4, 0.4]]) for (let i = 1; i < R; i++) for (let j = st; j + st < K; j++) B.push([at(i, j - st), at(i, j), at(i, j + st), k]);
   const soft = (k) => 1 - Math.pow(1 - k, 1 / IT);
   T = { du, dv, nE: E.length, nB: B.length, EA: new Int16Array(E.length * 2), EL: new Float64Array(E.length), EK: new Float64Array(E.length), BA: new Int16Array(B.length * 3), BK: new Float64Array(B.length) };
@@ -110,7 +110,7 @@ export class Sheet {
     for (let j = 0; j < K; j++) for (let i = 1; i < R; i++) {
       const q = (j * R + i) * 3; let n = 1, a = U[q - 3], b = U[q - 2], c = U[q - 1];
       if (i < NU) { n++; a += U[q + 3]; b += U[q + 4]; c += U[q + 5]; } if (j > 0) { n++; a += U[q - R * 3]; b += U[q - R * 3 + 1]; c += U[q - R * 3 + 2]; } if (j < NV) { n++; a += U[q + R * 3]; b += U[q + R * 3 + 1]; c += U[q + R * 3 + 2]; }
-      V[q] += 0.16 * (a / n - U[q]); V[q + 1] += 0.16 * (b / n - U[q + 1]); V[q + 2] += 0.16 * (c / n - U[q + 2]);
+      V[q] += 0.24 * (a / n - U[q]); V[q + 1] += 0.24 * (b / n - U[q + 1]); V[q + 2] += 0.24 * (c / n - U[q + 2]);
       const v = Math.abs(V[q]) + Math.abs(V[q + 1]); if (v > vm) vm = v;
     }
     this.vmax = vm;

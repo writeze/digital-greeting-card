@@ -55,7 +55,7 @@ Length limits in the comments are counted in Chinese characters. For English, `a
 | NO.4 slides | `pages.launch.slides` | 7 slides, short big and small text | When a slide starts with Only, the presenter spins. Real numbers are best: how many times you met, how many hours on the train |
 | NO.5 wish | `pages.wish.wished` | 2 lines | Appears after the candles go out |
 | NO.6 greeting | `pages.finale.big` | greeting + name | Happy Birthday,\nMaya. / Merry Christmas,\nAnn. |
-| NO.6 tune | `pages.finale.tune` | — | `'anniversary'` original music box tune / `'birthday'` Happy Birthday / `'auldlangsyne'` Auld Lang Syne / `'silentnight'` Silent Night / `null` none |
+| NO.6 tune | `pages.finale.tune` | — | `'anniversary'` original music box tune / `'birthday'` Happy Birthday / `'christmas'` Jingle Bells / `'newyear'` original New Year tune / `'auldlangsyne'` Auld Lang Syne / `'silentnight'` Silent Night / `null` none |
 | Inside back cover | `pages.end` | one big line, one small line | To be continued. / More pages next year. |
 | Back cover | `pages.back.text` | 2 lines | Made by Rowan for Maya\nDay 365 together |
 | Page titles and hints | `spreads` | short titles | A hint says how to play the page; change it if you change the interaction |
@@ -131,7 +131,7 @@ Changing an interaction means changing code. Where each one lives:
 | Back cover | Barcode | page 15 in `content.js` | Change `barcode`, `back.text` |
 | Desk | The envelope opens; holographic stickers peel off the sheet and stick in the book | `buildProps` in `props.js` | The letter uses `cover.name`; change the sticker designs in `LASER` in `foil-art.js` |
 | Sounds | Book thump, buttons, bell | `BANK` in `foley.js` | Replace the MP3 of the same name in `assets/sfx/`; add the name of any new file to `BANK` and to `SFX` in `onefile.js`, and packing includes it |
-| Thickness | Sheet edges, and the gaps held open by what is inside | `bow` and `lift` in `sheet.js`, `TH` and `gaps` in `main.js` | `TH` is one sheet in centimetres |
+| Thickness | Edges of the thick card, and the thin gaps between sheets | `bow` and `lift` in `sheet.js`, `TH` and `gaps` in `main.js` | `TH` is one sheet in centimetres. Keep the gaps thinner than the sheets, or the book looks inflated |
 | Envelope and passphrase | Opening date, decryption | `gate.js`, `share.js` | Change the words and look in `gate.js` |
 | Reply | The postcard | `drawPostcard` in `reply.js` | Colours follow the theme |
 | Picture edition | Without 3D, and for printing | `flat.js` | Print rules are in its CSS |

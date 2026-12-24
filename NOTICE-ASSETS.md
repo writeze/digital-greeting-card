@@ -14,7 +14,7 @@
 | `assets/sfx/tick.mp3`、`on.mp3`、`off.mp3` | Kenney「UI Audio」<https://kenney.nl/assets/ui-audio>，处理同上 | CC0 |
 | `assets/sfx/triangle.mp3` | Freesound，cabled_mess <https://freesound.org/people/cabled_mess/sounds/349504/>，处理同上 | CC0 |
 | `assets/sfx/ding.mp3` | Freesound，LegitCheese <https://freesound.org/people/LegitCheese/sounds/571513/>，处理同上 | CC0 |
-| 翻页的纸声、背景音乐、八音盒小曲、屏幕页的 8-bit 音乐 | 运行时用 Web Audio 现场合成，没有音频文件 | 曲子是本项目写的。《生日快乐》的旋律属于公有领域 |
+| 翻页的纸声、背景音乐、八音盒小曲、屏幕页的 8-bit 音乐 | 运行时用 Web Audio 现场合成，没有音频文件 | 纪念日和新年小曲是本项目写的。《生日快乐》《铃儿响叮当》《平安夜》《友谊地久天长》的旋律属于公有领域 |
 | Clawd（像素小螃蟹） | Anthropic 的吉祥物形象，这里是用像素重新画的 | 本项目是非官方的个人作品，和 Anthropic 没有关系。要商用，请换成你自己的角色 |
 
 手写字体没有放进仓库。推荐霞鹜文楷，它用 SIL Open Font License 授权。下载后转成 WOFF2，放到 `fonts/hand.woff2`，再在内容文件的 `assets` 里打开 `handFont: 'fonts/hand.woff2'` 那一行。

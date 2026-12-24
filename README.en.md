@@ -9,7 +9,7 @@
   <a href="README.md">简体中文</a> · <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
 </p>
 
-An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and sound effects and music-box tunes, part recorded and part synthesized in the browser. Paper has thickness: the book bulges around what is inside it, and the left side grows as you turn.
+An open-source 3D pop-up book greeting card that runs right in desktop and mobile browsers. Each spread pops up with paper physics, dynamic lighting, a tent-folding calendar phone, and sound effects and music-box tunes, part recorded and part synthesized in the browser. Pages are thick card that stacks flat when the book is closed, and the left side grows as you turn.
 
 **New in 2.0**: nine books, one-file export from the browser, opening dates, passphrases, reply postcards, and a picture edition that prints. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -52,10 +52,10 @@ Beyond fixed templates, themes, desks, falling particles, and sticker packs can 
 |---|---|---|---|
 | `anniversary-en` / `anniversary` | A first year together (English / Chinese) | Christmas pine | Original anniversary tune |
 | `birthday-en` / `birthday` | A friend's birthday (English / Chinese) | Summer lake blue / Travel indigo | Happy Birthday |
-| `christmas-en` / `christmas` | Christmas (English / Chinese) | Christmas pine | Silent Night |
-| `newyear` | Going home for Lunar New Year; the calendar circles the next one by itself (Chinese) | New Year red | Auld Lang Syne |
+| `christmas-en` / `christmas` | Christmas (English / Chinese) | Christmas pine | Silent Night / Jingle Bells |
+| `newyear` | Going home for Lunar New Year; the calendar circles the next one by itself (Chinese) | New Year red | Original New Year tune |
 | `graduation` | Four years at the same desk (Chinese) | Spring olive | Auld Lang Syne |
-| `thanks` | A thank-you to a teacher (Chinese) | Autumn terracotta | See the content file |
+| `thanks` | A thank-you to a teacher (Chinese) | Autumn terracotta | Original anniversary tune |
 
 People and stories are made up and the characters are original illustrations, so there is no personal data in them. The files are in `content/`, with a length limit next to every line.
 
@@ -90,7 +90,7 @@ Then ask Claude for a birthday or anniversary card. The plugin is in [plugin/](p
 | **Photos & Characters** | `assets/` + `content/*.js` | Couple/friend photo, presenter cutout, 4-pose wisher cutout; cover circle supports 2 characters, 1 character, or a photo |
 | **Foldable Phone** | `pages.intro.phone` / `assets.phone` | Auto-drawn monthly calendar & countdown, or your own landscape screenshot (tap to zoom); set `null` to hide |
 | **Themes** | `theme` / `themes/index.js` | 7 built-in themes (`christmas`, `newyear`, `travel`, `winter`, `spring`, `summer`, `autumn`), or copy one to make your own |
-| **Audio & Tunes** | `pages.finale.tune` / `src/play.js` / `assets/sfx/` | Recorded book thump, button and bell sounds; synthesized page turns, BGM, 8-bit chiptune, laugh SFX & music box (`anniversary` / `birthday` / `auldlangsyne` / `silentnight` / your own melody) |
+| **Audio & Tunes** | `pages.finale.tune` / `src/play.js` / `assets/sfx/` | Recorded book thump, button and bell sounds; synthesized page turns, BGM, 8-bit chiptune, laugh SFX & music box (`anniversary` / `birthday` / `christmas` / `newyear` / `auldlangsyne` / `silentnight` / your own melody) |
 | **Gestures & Mobile** | `src/main.js` | Mouse, trackpad & keyboard shortcuts (`←`/`→`, `0`–`8`, `M`/`S` audio, `A` auto-flip, `F` fullscreen, `C` Clawd menu) on desktop; single-finger swipe, pinch zoom & pan on phones. Details in [docs/en/fields.md](docs/en/fields.md) |
 
 ![Mobile Portrait Demo](docs/preview-mobile.jpg)

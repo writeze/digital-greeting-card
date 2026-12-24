@@ -16,7 +16,7 @@ The code is MIT licensed (see `LICENSE`). The sources and licenses of the non-co
 | `assets/sfx/tick.mp3`, `on.mp3`, `off.mp3` | Kenney, UI Audio <https://kenney.nl/assets/ui-audio>, same processing | CC0 |
 | `assets/sfx/triangle.mp3` | Freesound, cabled_mess <https://freesound.org/people/cabled_mess/sounds/349504/>, same processing | CC0 |
 | `assets/sfx/ding.mp3` | Freesound, LegitCheese <https://freesound.org/people/LegitCheese/sounds/571513/>, same processing | CC0 |
-| Paper sounds when pages turn, background music, music box tunes, 8-bit music on the screen page | Synthesized in the browser with Web Audio, no audio files | The tunes were written for this project. The Happy Birthday melody is in the public domain |
+| Paper sounds when pages turn, background music, music box tunes, 8-bit music on the screen page | Synthesized in the browser with Web Audio, no audio files | The anniversary and New Year tunes were written for this project. The melodies of *Happy Birthday*, *Jingle Bells*, *Silent Night* and *Auld Lang Syne* are in the public domain |
 | Clawd (the pixel crab) | Anthropic's mascot, redrawn here in pixels | This is an unofficial personal project, not affiliated with Anthropic. For commercial use, replace it with your own character |
 
 No handwriting font is included. LXGW WenKai, under the SIL Open Font License, is recommended. Download it, convert it to WOFF2, save it as `fonts/hand.woff2`, and turn on the `handFont: 'fonts/hand.woff2'` line in `assets` in your content file.

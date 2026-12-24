@@ -12,7 +12,7 @@ Before changing anything, ask one question: **"Do you want to use a ready-made t
 
 ### Way 1: quick version
 Interrupt as little as possible. Ask for these five things and keep everything else as it is:
-1. Which base: the anniversary book or the birthday book.
+1. Which base: `anniversary-en`, `birthday-en` or `christmas-en` in English; `anniversary`, `birthday`, `christmas`, `newyear`, `graduation` or `thanks` in Chinese.
 2. Who it is for and who it is from (a short name each).
 3. One important date (circled and counted down on the foldable-phone calendar on the contents page).
 4. One photo of them together. If they have none yet, keep the built-in placeholder.
@@ -41,8 +41,8 @@ Go through these four steps. **At each step offer only 2 or 3 options that fit**
 ## Step 2: change the content inside the chosen style
 
 1. **Pick or build a theme.** Choose one of the seven themes in `themes/index.js`, or copy one and change its colours, falling items (`fall`), stickers (`motif`) and desk (`desk`). You can also tune it live in `studio.html` and export `my-book.js`.
-2. **Copy a content file.** Copy `content/anniversary.js`, `content/anniversary-en.js` or `content/birthday.js`, rename it, register it in `PRESETS` in `content/book.js`, and change `DEFAULT`.
-   - The interface language (buttons, menus, hints) follows `lang` in the content file. `anniversary-en.js` has `lang: 'en'`. For an English birthday card, copy `birthday.js`, add `lang: 'en'` and write the text in English.
+2. **Copy a content file.** Copy the closest book in `content/`, rename it, add a line for it in `content/presets.js`, and change `DEFAULT` in `content/book.js`.
+   - The interface language (buttons, menus, hints) follows `lang` in the content file. The `-en` books have `lang: 'en'`. For an English card on another occasion, start from the closest `-en` book.
 3. **Photos and character art.**
    - If you change the photo (`assets.photo`), also change the `polaroid` and `detail` crop boxes in `photoCrops`, so faces are not cut off.
    - People and pets are transparent PNG or WebP with the feet on the bottom edge. The four wish-page poses must be the same size with the feet aligned (the presenter is 13 cm tall; the person on the wish page is 0.93 times that).
@@ -66,9 +66,10 @@ Every field and where to change an interaction: `docs/en/fields.md`.
 ## Step 4: pack it into one HTML file
 
 ```bash
-node tools/bake.mjs --book=<name>
-node tools/pack.mjs --book=<name>
+npm run build -- --book=<name>
 ```
+
+For an opening date or a passphrase, add `--open-at=2027-02-14T00:00:00Z`, `--pass="…"` and `--hint="…"`. The user picks the passphrase. Never write it into a file in the repository, and tell them it cannot be recovered.
 
 This writes `build/<name>.html`, which opens offline in a browser on a computer or phone.
 

@@ -41,13 +41,14 @@ for (const [id, n, size] of [['christmas', 0, PC], ['newyear', 1, PHONE], ['grad
   const p = await open(`index.html?book=${id}&n=${n}&shot`, { size, touch: size === PHONE }); assert.ok(await painted(p) > 20, '画面是空的'); clean(p);
   assert.ok((await p.textContent('#aloud', { timeout: 3000 }).catch(() => '')).length >= 0); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await shot(p, `${id}-${n}`);
 });
-test('纸有厚度，书被夹着的东西撑开，翻过去的那边越来越厚', async () => {
+test('纸是厚卡纸，合上是平的，翻过去的那边越来越厚', async () => {
   const p = await open('index.html?book=anniversary&shot'), at = () => p.evaluate(() => { const L = window.__book.leaves, h = (l, s) => l.at(s * l.width, 0).y; window.__book.step(0.5); return { cover: [h(L[0], 0.05), h(L[0], 1)], edge: L.slice(1, 7).map((l) => h(l, 0.98)), mid: L.slice(1, 7).map((l) => h(l, 0.6)) }; });
-  const c = await at(); assert.ok(c.cover[1] - c.cover[0] > 0.3, '合上时书口要比书脊高'); assert.ok(c.cover[0] > 1.6, '整本太薄');
-  for (const k of ['edge', 'mid']) for (let i = 1; i < 6; i++) assert.ok(c[k][i - 1] - c[k][i] > 0.2, `${k} 第 ${i} 张和下一张贴在一起了`);
+  const c = await at(); assert.ok(Math.abs(c.cover[1] - c.cover[0]) < 0.15, '封面斜了，像鼓起来'); assert.ok(c.cover[0] > 3, '整本太薄');
+  for (let i = 0; i < 6; i++) assert.ok(Math.abs(c.mid[i] - c.edge[i]) < 0.06, `第 ${i + 1} 张不平`);
+  for (const k of ['edge', 'mid']) for (let i = 1; i < 6; i++) assert.ok(c[k][i - 1] - c[k][i] > 0.42, `${k} 第 ${i} 张和下一张贴在一起了`);
   assert.ok(c.cover[1] > c.edge[0] + 0.2, '封面压进了纸里');
-  const left = []; for (const n of [2, 4, 7]) { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 }); left.push(await p.evaluate((n) => window.__book.leaves[n - 1].at(11, 0).y, n)); }
-  assert.ok(left[0] < left[1] && left[1] < left[2], left.join()); clean(p);
+  const left = []; for (const n of [2, 4, 7]) { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 }); left.push(await p.evaluate((n) => { window.__book.step(2); return window.__book.leaves[n - 1].at(11, 0).y; }, n)); }
+  assert.ok(left[1] - left[0] > 0.84 && left[2] - left[1] > 1.26, '每张至少 0.42 厘米：' + left.join()); clean(p);
 });
 test('翻页、键盘、每页报给读屏软件', async () => {
   const p = await open('index.html?book=thanks&n=1'); await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => document.querySelector('#cn').textContent === '2', null, { timeout: 30000 });
@@ -85,7 +86,7 @@ test('工坊导出的单文件：断网、没有服务器也能打开，设了�
   const q = await open(pathToFileURL(f).href, { wait: '#gate form', offline: true }); assert.match(await q.innerText('#gate'), /报到那天/); await q.fill('#gate input', '食堂在哪'); await q.click('#gate .go'); await ready(q); await q.evaluate(() => window.__book.step(1)); assert.match(await q.title(), /阿远同学/); await shot(q, 'exported'); clean(q);
 });
 test('工坊：草稿关了还在，复制的链接能打开，JSON 能存能读', async () => {
-  const p = await studio('?lang=zh', { permissions: ['clipboard-read', 'clipboard-write'] }); await p.click('[data-tab="content"]'); await p.fill('[data-tk="introNote"]', '别着急'); await p.waitForTimeout(1300);
+  const p = await studio('?lang=zh', { permissions: ['clipboard-read', 'clipboard-write'] }); await p.click('[data-tab="content"]'); await p.fill('[data-tk="introNote"]', '别着急'); // 不等，立刻关掉重开
   await p.goto(base + 'studio.html?lang=zh'); await p.waitForSelector('#pageFields [data-tk]', { state: 'attached' }); assert.equal(await p.inputValue('[data-tk="introNote"]'), '别着急');
   await p.click('[data-tab="send"]'); await p.click('#sdLink'); await p.waitForTimeout(500); const url = await p.evaluate(() => navigator.clipboard.readText()); assert.match(url, /#z=/); assert.ok(url.length < 900, '链接太长 ' + url.length);
   const q = await open(url.replace('?', '?plain&'), { wait: 'flat' }); assert.match(await q.innerText('#flat'), /别着急/); clean(q);
