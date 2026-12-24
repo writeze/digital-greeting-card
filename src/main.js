@@ -10,10 +10,13 @@ import * as S from './surface.js';
 import { buildDesk } from './desk.js';
 import { buildProps } from './props.js';
 import { LASER } from './foil-art.js';
-import { Sheet, NU, NV, setSurf, surf, keepOrder } from './sheet.js';
+import { Sheet, NU, NV, setSurf, surf, lift as curlUp, keepOrder } from './sheet.js';
 import { buildTray, buildLiquid, LIQ_LAYER, Music, laugh, tilt, askTilt } from './play.js';
 import { applyFoil, foilTilt, foilUpdate } from './foil.js';
 import { buildGlass } from './glass.js';
+import { loadPics, loadImg, ASSET } from './assets.js';
+import { setupReply } from './reply.js';
+import { spreadText } from './spread-text.js';
 import B from '../content/book.js';
 Object.assign(window.PIX_CFG || (window.PIX_CFG = {}), { bubs: B.pages.screen.chat, who: B.pages.screen.who, beat: B.pages.screen.beat, stamp: B.pages.screen.stamp, theme: C.TH.pixel });
 
@@ -34,8 +37,6 @@ const UNDER = window.__under || { t: 0, b: 0 }; let CH = VH + UNDER.t + UNDER.b;
 const $ = (s) => document.querySelector(s);
 
 // ------------------------------------------------------------------ 资源
-const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); if (/^https?:/.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = src; });
-const ASSET = window.__ASSETS || { photo: B.assets.photo, phone: B.assets.phone };
 const IMG = {};
 // 让出主线程并允许浏览器完成一帧重绘，避免加载动画卡死（烘焙/虚拟时钟模式下直接跳过）
 const breathe = () => (Q.has('bake') || window.__virt?.on ? Promise.resolve() : new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
@@ -48,27 +49,7 @@ function setProg(pct, text) {
 function bytes(u) { const b = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; }
 async function loadAll() {
   setProg(10, tx('正在加载素材……', 'Loading pictures…'));
-  // 打包版：页面、立体件、气泡都已经画成图片。这里只登记，用到哪张再解码哪张
-  if (window.__BAKED_SRC) { for (const [k, o] of Object.entries(window.__BAKED_SRC)) window.__BAKED[k] = { baked: true, key: k, width: o.w, height: o.h, src: o.s, mask: o.m, loops: o.o, texs: [], sp: 99 }; if (ASSET.phone) IMG.phone = await loadImg(ASSET.phone); return; } // 手机亮屏有倒数，要现画
-  if (!window.__BAKED) {
-    // 手写体：内容文件 assets.handFont 写了路径才去下载（仓库不带字体，不写就不请求，控制台也不会有 404）。450ms 超时兜底
-    const handJob = (async () => { const u = B.assets?.handFont; if (!u) return; try { const hand = new FontFace('Hand', `url(${JSON.stringify(String(u))})`); await Promise.race([hand.load(), new Promise((_, rej) => setTimeout(rej, 450))]); document.fonts.add(hand); } catch (e) { /* 用系统楷体 */ } })();
-    await Promise.all(['700 40px "Songti SC"', '600 40px "Songti SC"', 'italic 400 40px "Iowan Old Style"', '400 30px "PingFang SC"', '600 30px "PingFang SC"', '400 40px "Kaiti SC"'].map((f) => document.fonts.load(f).catch(() => 0)));
-    const pics = { photo: ASSET.photo, phone: ASSET.phone, presenter: B.assets.presenter, cake: 'assets/props/cake.webp', gift: 'assets/props/gift.webp', balloonP: 'assets/props/balloon_pink.webp', balloonR: 'assets/props/balloon_red.webp', baubles: 'assets/props/baubles.webp' };
-    const wishEntries = B.assets.wisher ? Object.entries(B.assets.wisher) : [];
-    const stkSrcs = C.stickerSources();
-    const total = Object.values(pics).filter(Boolean).length + wishEntries.length + stkSrcs.length;
-    let done = 0; const bump = () => { done++; setProg(10 + Math.round(done / Math.max(1, total) * 22)); };
-    if (B.assets.wisher) IMG.wisher = {};
-    IMG.stickers = [];
-    await Promise.all([
-      handJob,
-      ...Object.entries(pics).map(async ([k, src]) => { if (src) { IMG[k] = await loadImg(src); bump(); } }),
-      ...wishEntries.map(async ([k, src]) => { IMG.wisher[k] = await loadImg(src); bump(); }),
-      ...stkSrcs.map(async (src, idx) => { try { IMG.stickers[idx] = await loadImg(src); } catch (e) { /* 外部链接跨域或失效时忽略 */ } bump(); }),
-    ]);
-    IMG.stickers = IMG.stickers.filter(Boolean);
-  }
+  await loadPics(IMG, (done, total) => setProg(10 + Math.round(done / Math.max(1, total) * 22)));
 }
 // 图片在后台线程解码（createImageBitmap），不占主线程。先试一下这个浏览器的上下翻转对不对，不对就用普通图片
 let bitmapOK = false;
@@ -117,7 +98,7 @@ renderer.setPixelRatio(quality.dpr); renderer.debug.checkShaderErrors = Q.has('d
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // ACES 会把浅色纸压灰、把颜色变淡（奶白 #f7f2e8 显示成 #e2ded7）。这本书是印刷品，用 Neutral，印的什么颜色就显示什么颜色
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if ((+Q.get('r') || 0) >= 2) { window.__plain && window.__plain(); return; } setTimeout(() => { const u = new URL(location.href); u.searchParams.set('n', nTurned); u.searchParams.set('r', (+Q.get('r') || 0) + 1); location.replace(u); }, 600); }); // 手机切后台久了，显存会被系统收走：回来时停在原来那页
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 1, 800);
@@ -221,7 +202,7 @@ const spreadOfFace = (f) => (f & 1 ? (f >> 1) + 1 : f >> 1);
 
 // ------------------------------------------------------------------ 纸
 // 内页的网格和 sheet.js 里的质点一一对应。正面、背面各退开半个纸厚，再围一圈纸边，看得出是有厚度的卡纸
-const SEG = NU, NZ = NV, NV1 = SEG + 1, NVERT = NV1 * (NZ + 1), TH = 0.06, TH2 = TH / 2, SPHERE = new THREE.Sphere(new THREE.Vector3(0, 8, 0), 42);
+const SEG = NU, NZ = NV, NV1 = SEG + 1, NVERT = NV1 * (NZ + 1), TH = 0.16, TH2 = TH / 2, SPHERE = new THREE.Sphere(new THREE.Vector3(0, 8, 0), 42);
 const GRID = (() => {
   const uv = new Float32Array(NVERT * 2), col = new Float32Array(NVERT * 3), idx = [], rim = [];
   for (let k = 0; k <= NZ; k++) for (let j = 0; j <= SEG; j++) {
@@ -231,14 +212,16 @@ const GRID = (() => {
   }
   for (let j = 0; j <= SEG; j++) rim.push([j, 0, -1]); for (let k = 0; k <= NZ; k++) rim.push([k * NV1 + SEG, 1, 0]); for (let j = SEG; j >= 0; j--) rim.push([NZ * NV1 + j, 0, 1]);
   const ri = []; for (let i = 0; i < rim.length - 1; i++) { if (rim[i][0] === rim[i + 1][0]) continue; const a = i * 2; ri.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
-  return { uv: new THREE.BufferAttribute(uv, 2), color: new THREE.BufferAttribute(col, 3), index: new THREE.BufferAttribute(new Uint16Array(idx), 1), rim, rimIndex: new THREE.BufferAttribute(new Uint16Array(ri), 1) };
+  return { uv: new THREE.BufferAttribute(uv, 2), color: new THREE.BufferAttribute(col, 3), index: new THREE.BufferAttribute(new Uint16Array(idx), 1), rim, rimIndex: new THREE.BufferAttribute(new Uint16Array(ri), 1), rimUV: new THREE.BufferAttribute(new Float32Array(rim.flatMap((_, i) => [i / 6, 1, i / 6, 0])), 2) };
 })();
-const leafEdgeMat = new THREE.MeshLambertMaterial({ color: 0xfaf5ea, side: THREE.DoubleSide });
+// 纸边：厚卡纸的断面，上下两层面纸亮一点，中间的纸芯暗一点，带细细的纤维
+const plyTex = (() => { const t = new THREE.CanvasTexture(S.plyEdge()); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; return t; })();
+const leafEdgeMat = new THREE.MeshLambertMaterial({ map: plyTex, side: THREE.DoubleSide });
 class Leaf {
   constructor(i) {
-    this.i = i; this.cover = i === 0 || i === N - 1; this.t = this.cover ? C.BOOK.tCover : C.BOOK.tPage;
+    this.i = i; this.cover = i === 0 || i === N - 1; this.t = this.cover ? C.BOOK.tCover : TH;
     this.width = this.cover ? CW : W; this.depth = this.cover ? CD : D;
-    this.tb = 0; this.wb = 0; this.goal = 0; this.drag = null; this.hand = null; this.side = 0; this.py = 0; this.moving = false; this.landT = 0; this.air = false;
+    this.tb = 0; this.va = 0; this.wb = 0; this.goal = 0; this.drag = null; this.hand = null; this.side = 0; this.py = 0; this.moving = false; this.landT = 0; this.air = false;
     this.pkT = 0; this.pz = 1; // 掀页角：pkT 掀多少，pz 哪个角
     this.group = new THREE.Group(); root.add(this.group); this.meshes = [];
     const fIdx = 2 * i, bIdx = 2 * i + 1;
@@ -257,7 +240,7 @@ class Leaf {
       const S = this.sheet = new Sheet(W, D), dyn = (a) => new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage);
       const nrm = dyn(S.N), make = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', dyn(new Float32Array(NVERT * 3))); g.setAttribute('normal', nrm); g.setAttribute('uv', GRID.uv); g.setAttribute('color', GRID.color); g.setIndex(GRID.index); g.boundingSphere = SPHERE; return g; };
       this.gf = make(); this.gb = make(); this.ge = new THREE.BufferGeometry(); const n = GRID.rim.length * 2;
-      this.ge.setAttribute('position', dyn(new Float32Array(n * 3))); this.ge.setAttribute('normal', dyn(new Float32Array(n * 3))); this.ge.setIndex(GRID.rimIndex); this.ge.boundingSphere = SPHERE;
+      this.ge.setAttribute('position', dyn(new Float32Array(n * 3))); this.ge.setAttribute('normal', dyn(new Float32Array(n * 3))); this.ge.setAttribute('uv', GRID.rimUV); this.ge.setIndex(GRID.rimIndex); this.ge.boundingSphere = SPHERE;
       const fm = new THREE.Mesh(this.gf, paperMat(texOf(C.faceArt(fIdx, IMG), false, spreadOfFace(fIdx)), { rev: fRev, nrm: tiled(FIBRE, W, D, FIBRE_CM), nScale: 0.6, ao: true }));
       const bm = new THREE.Mesh(this.gb, paperMat(texOf(C.faceArt(bIdx, IMG), true, spreadOfFace(bIdx)), { rev: bRev, side: THREE.BackSide, nrm: tiled(FIBRE, W, D, FIBRE_CM), nScale: 0.6, ao: true }));
       const em = new THREE.Mesh(this.ge, leafEdgeMat);
@@ -268,16 +251,16 @@ class Leaf {
   }
   // 纸上离书脊 s 厘米、第 zr 行（-1 上边，+1 下边）：位置和切线角
   at(s, zr = 0) {
-    if (this.cover) return { x: Math.cos(this.tb) * s, y: this.py + Math.sin(this.tb) * s, z: zr * this.depth / 2, a: this.tb };
+    if (this.cover) return { x: Math.cos(this.va) * s, y: this.py + Math.sin(this.va) * s, z: zr * this.depth / 2, a: this.va };
     this.sheet.point(s, zr, _at); return { x: _at.x, y: _at.y, z: _at.z, a: this.sheet.tangent(s, zr) };
   }
   update(dt) {
-    if (this.cover) { this.group.position.y = this.py; this.group.rotation.z = this.tb; this.dirty = this.tb !== this.last || this.py !== this.lastY; this.last = this.tb; this.lastY = this.py; return; }
+    if (this.cover) { this.group.position.y = this.py; this.group.rotation.z = this.va; this.dirty = this.va !== this.last || this.py !== this.lastY; this.last = this.va; this.lastY = this.py; return; }
     const S = this.sheet; this.dirty = true;
     if (!S.awake) {
       const left = this.side > 0.5, p = left ? S.L : S.R;
       if (S.settle) { if (S.lay(left, 1 - Math.exp(-dt * 16)) < 0.01) { S.settle = 0; this.key = null; } }
-      else { const k = this.key; if (k && k[0] === left && Math.abs(k[1] - p.F) < 2e-4 && Math.abs(k[2] - p.g) < 2e-4) { this.dirty = false; return; } this.key = [left, p.F, p.g]; S.lay(left); }
+      else { const k = this.key; if (k && k[0] === left && Math.abs(k[1] - p.F) < 2e-4 && Math.abs(k[2] - p.g) < 2e-4 && Math.abs(k[3] - p.b) < 2e-4) { this.dirty = false; return; } this.key = [left, p.F, p.g, p.b]; S.lay(left); }
     } else this.key = null;
     S.normals();
     const X = S.X, Nn = S.N, f = this.gf.attributes.position.array, b = this.gb.attributes.position.array;
@@ -295,22 +278,40 @@ const _at = new THREE.Vector3();
 // ------------------------------------------------------------------ 书
 const leaves = [];
 const spine = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1, CD), clothMat); spine.castShadow = true; root.add(spine);
-function edgeTex() {
-  const t = new THREE.CanvasTexture(S.pageEdge(256)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; return t;
+// 书里夹着的东西有多厚：每个跨页合上以后，两页之间被立体件、照片、胶带撑开的缝。放得越多撑得越开
+const gaps = new Float32Array(N + 1); let gapKey = -1;
+function measureGaps() {
+  const key = pieces.length * 1000 + stuck.length; if (key === gapKey) return; gapKey = key;
+  for (let s = 1; s < N; s++) { let g = 0.12; for (const p of pieces) if (p.spread === s) g += p.spec.phone ? 0.13 : 0.036; for (const o of stuck) if (spreadOfFace(o.face) === s) g += o.tape ? 0.01 : 0.03; gaps[s] = clamp(g, 0.16, 0.36); }
+  for (const L of leaves) if (L.sheet) { L.sheet.seed = L.i; L.sheet.up = [gaps[L.i] * 0.7, gaps[L.i + 1] * 0.7]; L.key = null; } // 翘起来的边碰不到上面那张
 }
-// 书口：压在最上面那张下面的一摞纸。上表面跟着书脊的沟弯下去，外缘因为每张纸弯的程度不同而斜着
-const BC = 14, blocks = [0, 1].map((k) => {
-  const g = new THREE.BufferGeometry(), n = (BC + 1) * 2 * 2 + 4, idx = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-  for (let f = 0; f < 2; f++) for (let i = 0; i < BC; i++) { const a = f * (BC + 1) * 2 + i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } const a = (BC + 1) * 4; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); g.setIndex(idx);
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: edgeTex(), side: THREE.DoubleSide, emissive: 0x4a4338 })); m.castShadow = true; m.frustumCulled = false; root.add(m); return { m, g, sg: k ? 1 : -1, p: { F: 0, g: 0, xc: 1 }, F: -1, dip: -1 };
+// 压在下面的那摞纸：一张一张分开画，有各自的厚度和纸边，中间留着缝。缝里照不到光，越往里越暗
+const PILE_S = [0, 4, 8, 12, 15.5, 17.4, 18.3, 18.8, W], PILE_Z = [-D / 2, -12.8, -12.3, -6.5, 0, 6.5, 12.3, 12.8, D / 2], PC = PILE_S.length, PR = PILE_Z.length;
+const PILE_RIM = [...PILE_S.map((_, i) => [i, 0, 0, -1]), ...PILE_Z.map((_, j) => [PC - 1, j, 1, 0]), ...PILE_S.map((_, i) => [PC - 1 - i, PR - 1, 0, 1])], PILE_V = PC * PR + PILE_RIM.length * 2;
+const pileMat = new THREE.MeshLambertMaterial({ map: plyTex, vertexColors: true, side: THREE.DoubleSide });
+const piles = [1, -1].map((sg) => {
+  const n = PILE_V * N, g = new THREE.BufferGeometry(), idx = [], col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+  for (let l = 0; l < N; l++) {
+    const o = l * PILE_V, r = o + PC * PR;
+    for (let j = 0; j < PR; j++) for (let i = 0; i < PC; i++) { const v = o + j * PC + i, d = Math.min(W - PILE_S[i], D / 2 - Math.abs(PILE_Z[j])), c = 0.2 + 0.72 * Math.exp(-d / 0.28); col.set([c, c * 0.96, c * 0.9], v * 3); uv.set([PILE_S[i] / 6, 0.9], v * 2); if (i < PC - 1 && j < PR - 1) idx.push(v, v + PC, v + 1, v + 1, v + PC, v + PC + 1); }
+    PILE_RIM.forEach((_, i) => { const v = r + i * 2; col.set([1, 1, 1, 0.8, 0.77, 0.72], v * 3); uv.set([i / 3, 1, i / 3, 0], v * 2); if (i < PILE_RIM.length - 1) idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); });
+  }
+  for (const k of ['position', 'normal']) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.boundingSphere = SPHERE;
+  const m = new THREE.Mesh(g, pileMat); m.castShadow = true; m.frustumCulled = false; root.add(m); return { m, g, sg, key: [], per: idx.length / N };
 });
-function setBlock(b, base, F, gut, dip) {
-  b.m.visible = F - base > 0.05; if (!b.m.visible || (Math.abs(F - b.F) < 1e-3 && Math.abs(dip - b.dip) < 1e-3 && base === b.base)) return; b.F = F; b.dip = dip; b.base = base;
-  setSurf(b.p, F, gut, dip); const P = b.g.attributes.position.array, Nn = b.g.attributes.normal.array, U = b.g.attributes.uv.array, xb = W - 0.1, xt = W - 0.12 - 0.3 * Math.abs(b.p.F - b.p.g), zt = D / 2 - 0.1; let v = 0;
-  const put = (x, y, z, nx, nz, u) => { P.set([x * b.sg, y, z], v * 3); Nn.set([nx * b.sg, 0, nz], v * 3); U.set([u, (y - base) / 2.4], v * 2); v++; };
-  for (const z of [-zt, zt]) for (let i = 0; i <= BC; i++) { const t = i / BC, x = t < 0.5 ? b.p.xc * t * 2 : b.p.xc + (xt - b.p.xc) * (t - 0.5) * 2; put(i === BC ? xb : x, base, z, 0, Math.sign(z), x / 4); put(x, Math.max(base, surf(b.p, x)), z, 0, Math.sign(z), x / 4); }
-  for (const z of [-zt, zt]) { put(xb, base, z, 1, 0, z / 4); put(xt, F, z, 1, 0, z / 4); }
-  for (const k of ['position', 'normal', 'uv']) b.g.attributes[k].needsUpdate = true;
+function setPile(b, list) {
+  const left = b.sg < 0, key = list.flatMap((L) => { const p = left ? L.sheet.L : L.sheet.R; return [L.i, p.F, p.b, p.g]; });
+  b.m.visible = list.length > 0; if (key.length === b.key.length && key.every((v, i) => Math.abs(v - b.key[i]) < 2e-4)) return; b.key = key;
+  const P = b.g.attributes.position.array, Nn = b.g.attributes.normal.array;
+  list.forEach((L, l) => {
+    const S = L.sheet, q = S.rest(left), o = l * PILE_V, r = o + PC * PR, a = S.up[left ? 1 : 0];
+    for (let i = 0; i < PC; i++) {
+      const f = PILE_S[i] / W * NU, i0 = Math.min(NU - 1, f | 0), u = f - i0, x = lerp(q[2 * i0], q[2 * i0 + 2], u), y = lerp(q[2 * i0 + 1], q[2 * i0 + 3], u) + TH2;
+      for (let j = 0; j < PR; j++) { const v = (o + j * PC + i) * 3; P[v] = x; P[v + 1] = y + curlUp(PILE_S[i] / W, PILE_Z[j] / D + 0.5, a, L.i); P[v + 2] = PILE_Z[j]; Nn[v] = 0; Nn[v + 1] = 1; Nn[v + 2] = 0; }
+    }
+    PILE_RIM.forEach(([i, j, nx, nz], n) => { const s = (o + j * PC + i) * 3, v = (r + n * 2) * 3; for (const [d, dy] of [[0, 0], [3, TH]]) { P[v + d] = P[s]; P[v + d + 1] = P[s + 1] - dy; P[v + d + 2] = P[s + 2]; Nn[v + d] = nx * b.sg; Nn[v + d + 1] = 0; Nn[v + d + 2] = nz; } });
+  });
+  b.g.setDrawRange(0, list.length * b.per); b.g.attributes.position.needsUpdate = b.g.attributes.normal.needsUpdate = true;
 }
 
 // ------------------------------------------------------------------ 立体件
@@ -430,7 +431,7 @@ function placeDecal(o) {
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
 function leafPoint(L, s, zr, out, nrm) {
   if (L.sheet) return L.sheet.point(s, zr, out, nrm);
-  const c = Math.cos(L.tb), sn = Math.sin(L.tb); out.set(c * s, L.py + sn * s, zr * L.depth / 2); nrm.set(-sn, c, 0);
+  const c = Math.cos(L.va), sn = Math.sin(L.va); out.set(c * s, L.py + sn * s, zr * L.depth / 2); nrm.set(-sn, c, 0);
 }
 const stuck = [];
 const STUCK_NX = 6, STUCK_NZ = 8;
@@ -546,7 +547,7 @@ const tabs = C.TABS.map((t) => {
 
 // ------------------------------------------------------------------ 物理：翻页
 let nTurned = 0; // 已经翻到左边的张数 = 当前跨页
-const INNER = [];
+const INNER = [], SHUT = [0.74, 1.2]; // SHUT：合上时硬壳在书脊边、书口边被撑起来几成
 function stepLeaves(dt) {
   for (const L of leaves) {
     if (!L.cover) { if (L.sheet.awake) stepSheet(L, dt); continue; }
@@ -586,23 +587,26 @@ function layout(dt = 1 / 60) {
     L.side = clamp(L.tb / PI, 0, 1);
   }
   const front = leaves[0], back = leaves[N - 1], sm = (x) => sstep(0, 1, x), open = sm(front.side) * (1 - sm(back.side)), bR = back.t * (1 - back.side), bL = front.t * front.side;
-  if (!INNER.length) INNER.push(...leaves.filter((L) => !L.cover)); const gut = C.BOOK.tCover + 0.16 * INNER.length * C.BOOK.tPage; // 书脊沟底的高度
-  let sumR = 0, sumL = 0; for (const L of INNER) { sumR += L.t * (1 - L.side); sumL += L.t * L.side; }
-  let r = sumR, l = 0;
+  if (!INNER.length) INNER.push(...leaves.filter((L) => !L.cover)); measureGaps();
+  // 每边有多厚 = 纸本身（p）+ 夹着的东西撑开的缝（g）。纸翻到哪边，它下面那道缝就算在哪边
+  let pR = 0, pL = 0, gR = 0, gL = 0; for (const L of INNER) { pR += TH * (1 - L.side); gR += gaps[L.i + 1] * (1 - L.side); pL += TH * L.side; gL += gaps[L.i] * L.side; }
+  const gut = C.BOOK.tCover + 0.16 * (pR + pL + gR + gL); // 书脊沟底的高度
+  let r = pR, rg = gR, l = 0, lg = 0;
   for (const L of INNER) {
-    const S = L.sheet; l += L.t * L.side; setSurf(S.R, bR + r - TH2, gut, open); setSurf(S.L, bL + l - TH2, gut, open); r -= L.t * (1 - L.side);
+    const S = L.sheet, o = 1 - L.side; l += TH * L.side; lg += gaps[L.i] * L.side; setSurf(S.R, bR + r + rg - TH2, gut, open, rg); setSurf(S.L, bL + l + lg - TH2, gut, open, lg); r -= TH * o; rg -= gaps[L.i + 1] * o;
     S.root = lerp(S.R.g, S.L.g, L.side); L.py = (L.side < 0.5 ? S.R.F : S.L.F) + TH2;
     L.moving = S.awake || S.settle > 0;
   }
-  for (const L of [front, back]) {
-    let yR = 0, yL = 0; for (let j = L.i + 1; j < N; j++) yR += leaves[j].t * (1 - leaves[j].side); for (let j = 0; j < L.i; j++) yL += leaves[j].t * leaves[j].side;
-    L.py = lerp(yR, yL, sm(L.side)) + L.t / 2; L.moving = !!L.drag || Math.abs(L.wb) > 0.01 || (L.tb > 0.002 && L.tb < PI - 0.002) || (L.goal !== null && Math.abs(L.goal - L.tb) > 0.002);
-  }
+  // 硬壳盖在鼓起来的纸上：书脊那边低，书口那边高，合不严
+  gR += gaps[1] * (1 - front.side); gL += gaps[N - 1] * back.side; const slope = (g) => Math.atan((SHUT[1] - SHUT[0]) * g / CW);
+  front.py = lerp(bR + pR + SHUT[0] * gR, 0, sm(front.side)) + front.t / 2; back.py = lerp(0, bL + pL + SHUT[0] * gL, sm(back.side)) + back.t / 2;
+  front.va = front.tb + slope(gR) * (1 - front.side) ** 2; back.va = back.tb - slope(gL) * back.side ** 2;
+  for (const L of [front, back]) L.moving = !!L.drag || Math.abs(L.wb) > 0.01 || (L.tb > 0.002 && L.tb < PI - 0.002) || (L.goal !== null && Math.abs(L.goal - L.tb) > 0.002);
   // 只显示每边最上面那张和正在动的
   let topR = -1, topL = -1;
   for (let i = 0; i < N; i++) { const L = leaves[i]; if (L.moving) continue; if (L.side < 0.5 && topR < 0) topR = i; if (L.side >= 0.5) topL = i; }
   for (const L of leaves) { L.visible = L.cover || L.moving || L.i === topR || L.i === topL; L.group.visible = L.visible; L.update(dt); }
-  setBlock(blocks[1], bR, bR + sumR - TH, gut, open); setBlock(blocks[0], bL, bL + sumL - TH, gut, open);
+  setPile(piles[0], INNER.filter((L) => !L.visible && L.side < 0.5)); setPile(piles[1], INNER.filter((L) => !L.visible && L.side >= 0.5));
   spine.scale.y = Math.max(0.2, Math.abs(front.py - back.py) + C.BOOK.tCover); spine.position.set(-0.17, (front.py + back.py) / 2, 0);
   const n = leaves.filter((L) => (L.goal === PI) || (L.goal === null && L.tb > HALF)).length;
   if (n !== nTurned) { nTurned = n; onSpread(n); }
@@ -1289,10 +1293,11 @@ let finaleAt = -1;
 function sceneUpdate() {
   if (nTurned !== SP.finale) { if (finaleAt >= 0) { finaleAt = -1; music.stopTune(); } } else if (finaleAt < 0 && spreadPhi(SP.finale) > 0.9 * PI) finaleAt = tNow; else if (finaleAt > 0 && tNow - finaleAt > 1.1 && music.g) {
     finaleAt = 0;
-    const qt = Q.get('theme');
+    // 内容里写了曲子就放那首；没写就按主题、再按场合选。网址上临时换成圣诞、新年主题时，纪念日曲也跟着换（工坊里不换，那里有单独的选项）
+    const th = Q.get('theme') || B.theme, fest = th === 'christmas' || th === 'newyear' ? th : null;
     let tn = B.pages.finale.tune;
-    if (tn === undefined) tn = (qt === 'christmas' || qt === 'newyear') ? qt : (B.kind === 'birthday' ? 'birthday' : 'anniversary');
-    else if (tn === 'anniversary' && (qt === 'christmas' || qt === 'newyear') && !Q.has('studio')) tn = qt;
+    if (tn === undefined) tn = fest || (B.kind === 'birthday' ? 'birthday' : 'anniversary');
+    else if (tn === 'anniversary' && Q.get('theme') && fest && !Q.has('studio')) tn = fest;
     if (tn) music.playTune(tn);
   }
 }
@@ -1321,7 +1326,7 @@ function updatePieces(dt) {
     if (p.group.visible) p.place();
   }
   for (const k in decals) { const o = decals[k]; o.a = lerp(o.a, o.target * sstep(0.5 * PI, 0.9 * PI, spreadPhi(spreadOfFace(o.face))), 1 - Math.exp(-dt * (o.slam > 0 ? 30 : 4))); o.slam = Math.max(0, o.slam - dt * 6); placeDecal(o); }
-  const phiE = spreadPhi(N - 1); if (phiE > 0.85 * PI && !burstDone) { burstDone = true; setTimeout(() => { burst(pieceById.gift, 70); buddyReact('burst'); }, 450); } if (phiE < 0.2 * PI) burstDone = false;
+  const phiE = spreadPhi(N - 1); if (phiE > 0.85 * PI && !burstDone) { burstDone = true; setTimeout(() => { burst(pieceById.gift, 70); buddyReact('burst'); }, 450); setTimeout(showReply, 2600); } if (phiE < 0.2 * PI) burstDone = false;
   for (const t of tabs) {
     const tz = 2.6 + (t.leaf - 2) * 3.7, L = leaves[t.leaf], c = L.at(L.cover ? CW - 0.2 : L.width, (tz - D / 2) / (D / 2));
     t.g.visible = true; t.g.position.set(c.x, c.y, c.z); t.g.rotation.set(0, 0, c.a);
@@ -1335,7 +1340,13 @@ function rollCount(n) {
   el.animate([{ transform: `translateY(${n > old ? 70 : -70}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2,.9,.3,1)' });
 }
 let moodN = 0;
+// 读屏软件看不到画布里的字：翻到哪页，就把那页的标题和文字念出来
+canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', B.bookName);
+const aloud = Object.assign(document.createElement('div'), { id: 'aloud', className: 'sr' }); aloud.setAttribute('aria-live', 'polite'); document.body.append(aloud); let aloudT = 0;
+const reply = Q.has('bake') ? null : setupReply($('#hintrow'), { onToggle: (on) => { lastInput = tNow; document.body.classList.toggle('replying', on); } });
+const showReply = () => { if (reply) reply.btn.style.display = nTurned === N || (nTurned === SP.finale && burstDone) ? '' : 'none'; }; // 封底，或者拆完礼物以后
 function onSpread(n) {
+  clearTimeout(aloudT); aloudT = setTimeout(() => { aloud.textContent = [C.SPREADS[n].title, ...spreadText(B, n), C.SPREADS[n].hint].join(tx('。', '. ')); }, 700); showReply();
   const sp = C.SPREADS[n]; $('#no').textContent = sp.no; $('#title').textContent = sp.title; $('#hint').textContent = sp.hint;
   rollCount(n); $('#brand').style.visibility = n === 0 ? 'hidden' : ''; $('#mic').style.display = n === SP.wish ? '' : 'none';
   document.querySelectorAll('#bar [data-go="prev"], #bar [data-go="next"]').forEach((b) => b.classList.toggle('off', (b.dataset.go === 'prev' && n === 0) || (b.dataset.go === 'next' && n === N))); // 只管翻到头的箭头；音乐、声音的开关不能被翻页清掉
@@ -1491,8 +1502,8 @@ function surfaceY(x, z) {
   if (Math.abs(z) > CD / 2) { for (const r of desk.solids()) if (Math.hypot(x - r.x, z - r.z) < r.R * 0.8) return r.top; return 0; }
   const L = x >= 0 ? (nTurned < N ? leaves[nTurned] : null) : (nTurned > 0 ? leaves[nTurned - 1] : null);
   if (!L || Math.abs(x) > (L.cover ? CW : W)) return 0;
-  if (L.cover) return L.py + Math.abs(Math.sin(L.tb)) * Math.abs(x) + L.t / 2;
-  return surf(x >= 0 ? L.sheet.R : L.sheet.L, Math.abs(x)) + TH2 + 0.02;
+  if (L.cover) return L.py + Math.abs(Math.sin(L.va)) * Math.abs(x) + L.t / 2;
+  return surf(x >= 0 ? L.sheet.R : L.sheet.L, Math.abs(x)) + curlUp(Math.abs(x) / W, clamp(z / D + 0.5, 0, 1), L.sheet.up[x >= 0 ? 0 : 1], L.i) + TH2 + 0.02;
 }
 function buddyInit() {
   const arts = Object.fromEntries(C.CLAWD_POSES.map((k) => [k, C.clawdArt(k)])), a0 = arts.c;
@@ -1679,7 +1690,7 @@ function collideLeaves(P, V) {
     const th = (L.cover ? L.t / 2 : TH2) + 0.35;
     for (const hy of [0.3, bud.hC * 0.5, bud.hC - 0.3]) for (const l of [-1, 0, 1]) {
       const x = P.x + rx * l * bud.hw, y = P.y + hy; let d = 99;
-      if (L.cover) { const c = Math.cos(L.tb), sn = Math.sin(L.tb), along = x * c + (y - L.py) * sn; if (along > 0 && along < CW) d = Math.abs(-x * sn + (y - L.py) * c); }
+      if (L.cover) { const c = Math.cos(L.va), sn = Math.sin(L.va), along = x * c + (y - L.py) * sn; if (along > 0 && along < CW) d = Math.abs(-x * sn + (y - L.py) * c); }
       else for (let i = 0; i < NU; i++) d = Math.min(d, segDist(x, y, _xs[2 * i], _xs[2 * i + 1], _xs[2 * i + 2], _xs[2 * i + 3]));
       if (d < th) { hit = true; break; }
     }
@@ -2135,7 +2146,7 @@ export const started = (async function start() {
   if (n0) { for (const p of pieces) if (p.spread === n0 && p.trig) p.u = 1; }
   if (n0 === 0 && !Q.has('bake') && !matchMedia('(prefers-reduced-motion: reduce)').matches) startIntro();
   bookUpdate(0); $('#loading').classList.add('done'); setTimeout(() => $('#loading')?.remove(), 700); /* 留着的话，Safari 会一直拿这层全屏的底色去染状态栏和工具栏 */ document.body.classList.add('ready');
-  window.__book = { foley, startIntro, busyNow: () => { const c = cam.cur; return { pages: pagesMoving(), drag: !!dragState, intro: intro.on, bud: bud.state, hover: hoverEv !== null, cam: +(Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx)).toFixed(4), idle: +(tNow - lastInput).toFixed(1), busy: +(tNow - busyT).toFixed(1) }; }, THREE, renderer, scene, camera, desk, props, tray, liquid, music, tilt, kn, lg, laughNow, nextSlide, step: (sec) => { for (let t = 0; t < sec; t += 1 / 60) sim(1 / 60); renderer.shadowMap.needsUpdate = true; scene.updateMatrixWorld(); draw(); }, grab, SIG, amb: () => ambK, glass: () => glass, jumpTo, next, prev, leaves, pieces, cam, burst: () => burst(pieceById.gift, 70), pieceAction: (id) => pieceAction(pieceById[id]), flame, bud, homeOf, buddyPoke, say, quality, setBlow: (v) => { blowHold = v; }, stuck, ribbon: () => ribbon, pick: (x, y) => Object.keys(pick({ clientX: x, clientY: y })), pf, ribbonTail: () => ribbon.pts.slice(RIB.NP).map((p) => { const v = root.localToWorld(p.clone()).project(camera); return [Math.round((v.x + 1) / 2 * VW), Math.round((1 - v.y) / 2 * VH)]; }), ready: true };
+  window.__book = { foley, cam, startIntro, busyNow: () => { const c = cam.cur; return { pages: pagesMoving(), drag: !!dragState, intro: intro.on, bud: bud.state, hover: hoverEv !== null, cam: +(Math.abs(c.yaw - cam.yaw) + Math.abs(c.pitch - cam.pitch - cam.tilt) + Math.abs(c.zoom - cam.zoom) + Math.abs(c.tx - cam.tx)).toFixed(4), idle: +(tNow - lastInput).toFixed(1), busy: +(tNow - busyT).toFixed(1) }; }, THREE, renderer, scene, camera, desk, props, tray, liquid, music, tilt, kn, lg, laughNow, nextSlide, step: (sec) => { for (let t = 0; t < sec; t += 1 / 60) sim(1 / 60); renderer.shadowMap.needsUpdate = true; scene.updateMatrixWorld(); draw(); }, grab, SIG, amb: () => ambK, glass: () => glass, jumpTo, next, prev, leaves, pieces, cam, burst: () => burst(pieceById.gift, 70), pieceAction: (id) => pieceAction(pieceById[id]), flame, bud, homeOf, buddyPoke, say, quality, setBlow: (v) => { blowHold = v; }, stuck, ribbon: () => ribbon, pick: (x, y) => Object.keys(pick({ clientX: x, clientY: y })), pf, ribbonTail: () => ribbon.pts.slice(RIB.NP).map((p) => { const v = root.localToWorld(p.clone()).project(camera); return [Math.round((v.x + 1) / 2 * VW), Math.round((1 - v.y) / 2 * VH)]; }), ready: true };
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   requestAnimationFrame((t) => { last = t; frame(t); });
   window.__book.ready = true; if (Q.has('bake')) bake();
@@ -2145,6 +2156,7 @@ export const started = (async function start() {
     if (parent === window || e.source !== parent) return;
     const d = e.data; if (!d || typeof d !== 'object') return;
     if (d.type === 'jump' && typeof d.n === 'number') jumpTo(d.n);
+    if (d.type === 'reply') reply?.open();
     if (d.type === 'decor') applyDecor(d);
     if (d.type === 'buddyPoke') { if (!decorState.mascot) applyDecor({ mascot: true }); buddyPoke(); }
     if (d.type === 'buddyWear') { if (!decorState.mascot) applyDecor({ mascot: true }); setBuddyWear(d.wear || ''); }
@@ -2182,6 +2194,7 @@ async function bake() {
   }
   // 人物立绘的宽高：打包版没有原图，立体件按这个比例做
   out.__dims = {}; if (IMG.presenter) out.__dims.presenter = [IMG.presenter.width, IMG.presenter.height]; if (IMG.wisher?.stand) out.__dims.wisher = [IMG.wisher.stand.width, IMG.wisher.stand.height];
+  if (Q.get('bake') === 'post') return void parent.postMessage({ type: 'baked', out }, location.origin); // 工坊里直接导出：交给外面那一页拼成文件，见 studio.html
   await fetch('/bake' + location.search, { method: 'POST', body: JSON.stringify(out) }); // 网址里的 book、theme 一起带上，存成对应的文件
   document.title = 'baked ' + Object.keys(out).length;
 }

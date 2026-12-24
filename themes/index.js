@@ -107,7 +107,7 @@ const autumn = {
     intro: { paper: '#fbefdc', band: '#d9733a', foot: '#f6ecda', check: 'rgba(160,80,30,0.34)' },
     screen: { paper: '#ece4f0', night: '#2b2346', ground: ['#c98a4b', '#dca36a'], small: '#4d4060', tree: ['#d9662f', '#f09a4a', '#ffd08a'] },
     laugh: { paper: '#f6c46a', ray: ['#f2bb58', '#f8d590'], band: '#a9c48a', small: '#6a3a10' },
-    photo: { paper: '#fbf0e0', band: '#c2672f', key: '#a0522d', sky: '#f5d4a8', layers: ['#e9b884', '#f2cfa0', '#f9e6c8'], ground: ['#e8c58f', '#f0d6a8', '#f8e8c8'], trail: 'rgba(140,90,50,0.38)', caption: '#7a5436' },
+    photo: { paper: '#fbf0e0', band: '#c2672f', ink: '#fff6e4', soft: '#fbe0c4', red: '#ffe08a', key: '#a0522d', sky: '#f5d4a8', layers: ['#e9b884', '#f2cfa0', '#f9e6c8'], ground: ['#e8c58f', '#f0d6a8', '#f8e8c8'], trail: 'rgba(140,90,50,0.38)', caption: '#7a5436' },
     launch: { paper: '#f8f4ee', rainbow: APPLE_RAINBOW },
     wish: { paper: '#f7d08a', ray: ['#f4c878', '#f9dea8'], foot: '#f8efe0' },
     finale: { paper: '#f0b89a', foot: '#fff5e6' },
@@ -148,7 +148,7 @@ const newyear = {
   pages: {
     intro: { paper: '#fdf3e2', band: '#c42b2b', foot: '#fcf0dc', check: 'rgba(229,169,60,0.36)', ink: '#fff6e4' },
     screen: { paper: '#f5e7dc', night: '#3a1420', ground: ['#f7e8d4', '#fff6ea'], small: '#5c332d', tree: ['#c42b2b', '#df5a44', '#ffd36a'] },
-    laugh: { paper: '#f9d48c', ray: ['#f5ca78', '#fbe0a8'], band: '#c42b2b', small: '#6b2416' },
+    laugh: { paper: '#f9d48c', ray: ['#f5ca78', '#fbe0a8'], band: '#c42b2b', small: '#6b2416', ink: '#fff6e4', soft: '#f6d6c6', red: '#ffd36a' },
     photo: { paper: '#fbf0e2', band: '#a82222', ink: '#fff6e4', soft: '#f6d6c6', red: '#ffd36a', key: '#a82222', sky: '#f2c6a6', layers: ['#f5d4b6', '#fae4ce', '#fff5e8'], ground: ['#f6e3cb', '#faf0e0', '#fff9f0'], trail: 'rgba(180,80,50,0.38)', caption: '#6a3828' },
     launch: { paper: '#fbf6ee', rainbow: APPLE_RAINBOW },
     wish: { paper: '#fae0a8', ray: ['#f6d492', '#fcebc4'], foot: '#fcf2e2' },

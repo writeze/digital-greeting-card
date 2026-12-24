@@ -49,7 +49,7 @@ if (SLOTS) { const walk = (o, path) => { if (typeof o === 'string') { if (o.leng
 // '#rrggbb' + 透明度 → rgba()
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
-export const BOOK = { W: 19, D: 26, over: 0.45, tCover: 0.34, tPage: 0.24 };
+export const BOOK = { W: 19, D: 26, over: 0.45, tCover: 0.34 };
 export const NLEAF = 8;
 // 每个跨页是第几个。加页、换顺序只改这里和 FACE
 export const SP = { cover: 0, toc: 1, screen: 2, laugh: 3, photo: 4, launch: 5, wish: 6, finale: 7, end: 8 };
@@ -94,6 +94,8 @@ export const COPY = {
 };
 
 export const SPREADS = B.spreads;
+// 这本书是哪年做的：封底、邮戳、右上角的小字。分享链接和打包时会记下来，过了年再打开也不变
+export const YEAR = B.year || new Date().getFullYear();
 // 书侧面的索引标签：贴在哪一张上、跳到第几个跨页
 export const TABS = [
   { leaf: 2, spread: 2, color: TH.tabs[0], label: '1' },
@@ -378,10 +380,13 @@ function stampCard(g, x, y, w, h) {
   q.globalCompositeOperation = 'source-atop'; grain(q, w, h, 0.08); q.strokeStyle = 'rgba(216,64,46,0.55)'; q.lineWidth = 3; q.strokeRect(34, 34, w - 68, h - 68);
   g.save(); g.shadowColor = 'rgba(70,30,40,0.32)'; g.shadowBlur = 18; g.shadowOffsetY = 6; g.drawImage(c, x - 30, y - 30); g.restore();
 }
+// 邮戳上的月份：日历圈的是哪个月就是哪个月
+const MON3 = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MON = Math.min(12, Math.max(1, +(/(\d{1,2})-\d{1,2}$/.exec(PG.intro.phone?.date || '') || [])[1] || 12));
 function postmark(g, x, y, r, rot) {
   g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = 0.5; g.strokeStyle = g.fillStyle = '#3b5a78'; g.lineWidth = 4;
   for (const k of [1, 0.72]) { g.beginPath(); g.arc(0, 0, r * k, 0, 6.29); g.stroke(); }
-  txt(g, '2026', 0, -4, { size: r * 0.34, weight: 700, color: '#3b5a78', align: 'center' }); txt(g, EN ? 'DEC' : '12 月', 0, r * 0.32, { size: r * 0.26, weight: 600, color: '#3b5a78', align: 'center' });
+  txt(g, String(YEAR), 0, -4, { size: r * 0.34, weight: 700, color: '#3b5a78', align: 'center' }); txt(g, EN ? MON3[MON - 1] : MON + ' 月', 0, r * 0.32, { size: r * 0.26, weight: 600, color: '#3b5a78', align: 'center' });
   for (let i = 0; i < 4; i++) { g.beginPath(); for (let k = 0; k <= 30; k++) { const xx = -r * 2.5 + k * r * 1.5 / 30, yy = -r * 0.5 + i * r * 0.32 + Math.sin(k * 0.7) * 7; g[k ? 'lineTo' : 'moveTo'](xx, yy); } g.stroke(); }
   g.restore();
 }
@@ -545,7 +550,7 @@ const FACE = [
     paper(g, w, h, 'left', TP.intro.paper);
     torn(g, band(w, [314, 400, 418, 400, 424], -60), TP.intro.band, { seed: 3, deco: (q) => polka(q, w, 460, 'rgba(255,255,255,0.5)') });
     torn(g, band(w, [1118, 1140, 1112, 1136, 1104], h + 60), TP.intro.foot, { seed: 4, deco: (q) => checks(q, w, h, 1040) });
-    txt(g, PG.intro.title, 96, 220, { size: 92, font: FONT.serif, weight: 700, lh: 1.2, color: TP.intro.ink || INK });
+    txt(g, PG.intro.title, 96, 220, { size: fitSize(PG.intro.title, FONT.serif, 700, 92, 515), font: FONT.serif, weight: 700, lh: 1.2, color: TP.intro.ink || INK });
     txt(g, PG.intro.lead, 100, 490, { size: 40, color: '#5c524a', lh: 1.6 });
     txt(g, PG.intro.how, 100, 660, { size: 44, font: FONT.hand, lh: 1.65 });
     sticky(g, 690, 1080, 250, 160, 0.06, PG.intro.note);
@@ -575,10 +580,10 @@ const FACE = [
   (g, w, h) => {
     paper(g, w, h, 'right', TP.laugh.paper); halftone(g, w, h, 'rgba(255,255,255,0.75)', (x, y) => (y - 420) / 900);
     torn(g, band(w, [356, 380, 350, 378, 360], -60), TP.laugh.band, { seed: 21, deco: (q) => halftone(q, w, 400, 'rgba(242,120,60,0.35)', (x, y) => (x - 260) / 900) });
-    header(g, 'no.2', SPREADS[SP.laugh].title, PG.laugh.sub, ...PG.laugh.count, { soft: '#6b5a1e', red: '#c22f22' });
+    header(g, 'no.2', SPREADS[SP.laugh].title, PG.laugh.sub, ...PG.laugh.count, { ink: TP.laugh.ink || INK, soft: TP.laugh.soft || '#6b5a1e', red: TP.laugh.red || '#c22f22' });
     [[HA, 190, 590, 190, -0.12, RED], [HA, 400, 560, 150, 0.1, '#ffffff'], [HA, 620, 620, 230, 0.05, '#ffdf5a'], [HA, 300, 830, 250, 0.08, '#ffffff'], [HA, 640, 870, 180, -0.1, RED]].forEach(([t, x, y, sz, r, c]) => comic(g, t, x, y, sz * HA_SIZE, r, c));
     txt(g, PG.laugh.cta, 250, 1120, { size: 58, font: FONT.hand, color: INK, rot: -0.03 });
-    txt(g, PG.laugh.small, 130, 1240, { size: 44, color: TP.laugh.small });
+    txt(g, PG.laugh.small, 130, 1240, { size: fitSize(PG.laugh.small, FONT.sans, 400, 44, 680), color: TP.laugh.small });
   },
   // 6 笑点右：光从脸后面放射出来
   (g, w, h) => {
@@ -645,22 +650,22 @@ const FACE = [
     tape(g, 250, 612, 92, 38, -0.12, '#ffffff', 7); tape(g, 652, 526, 92, 38, 0.14, '#ffd36a', 9);
     txt(g, 'no.6', 104, 744, { size: 28, weight: 600, color: RED }); postmark(g, 800, 1120, 118, -0.18);
     txt(g, PG.finale.kicker, 102, 826, { size: 66, font: FONT.serifEn, style: 'italic', color: RED });
-    txt(g, PG.finale.big, 98, 978, { size: 116, font: FONT.serif, weight: 700, lh: 1.1 });
-    txt(g, PG.finale.small, 104, 1196, { size: 48, font: FONT.hand, color: '#6a6058' });
+    txt(g, PG.finale.big, 98, 978, { size: fitSize(PG.finale.big, FONT.serif, 700, 116, 800), font: FONT.serif, weight: 700, lh: 1.1 });
+    txt(g, PG.finale.small, 104, 1196, { size: fitSize(PG.finale.small, FONT.hand, 400, 48, 800), font: FONT.hand, color: '#6a6058' });
   },
   // 14 封底里：礼物立在后半页，字写在前面
   (g, w, h) => {
     endpaper(g, w, h, 'left', TP.finale.paper);
     g.save(); g.beginPath(); g.rect(4, 24, w - 28, h - 48); g.clip(); confetti(g, 30, 40, w - 40, 1000, 80, 57);
     torn(g, band(w, [960, 930, 956, 924, 950], h + 60), TP.finale.foot, { seed: 14 }); g.restore();
-    txt(g, PG.end.big, 92, 1090, { size: 92, font: FONT.serif, weight: 700 });
+    txt(g, PG.end.big, 92, 1090, { size: fitSize(PG.end.big, FONT.serif, 700, 92, 820), font: FONT.serif, weight: 700 });
     txt(g, PG.end.small, 98, 1178, { size: 50, font: FONT.hand, color: '#6a6058' });
   },
   // 15 封底
   (g, w, h) => {
     cloth(g, w, h);
     txt(g, PG.back.text, w / 2, 600, { size: 40, color: TH.cover.backInk, align: 'center', lh: 1.6, weight: 500 });
-    txt(g, B.bookName + (EN ? ' · VOL. 1 · 2026' : ' · 第一册 · 2026'), w / 2, 760, { size: 22, color: TH.cover.backInk, align: 'center', spacing: 2 });
+    txt(g, B.bookName + (EN ? ' · VOL. 1 · ' : ' · 第一册 · ') + YEAR, w / 2, 760, { size: 22, color: TH.cover.backInk, align: 'center', spacing: 2 });
     g.save(); g.translate(600, 1140); g.fillStyle = '#fbf8f1'; g.shadowColor = 'rgba(0,0,0,0.2)'; g.shadowBlur = 8; g.fillRect(0, 0, 290, 140); g.shadowColor = 'transparent';
     rnd(41); let x = 18; while (x < 270) { const bw = rnd() < 0.5 ? 3 : 6; g.fillStyle = '#222'; g.fillRect(x, 16, bw, 80); x += bw + 2 + (rnd() * 5 | 0); }
     g.font = `500 15px ${FONT.mono}`; g.fillText(B.barcode, 20, 122); g.restore();
@@ -714,7 +719,8 @@ function bubbleDraw(text, color, tcolor, stem, tail = 'l') {
     txt(g, text, w / 2, bh * 0.58, { size: 0.62 * PPC, weight: 600, color: tcolor, align: 'center' });
   };
 }
-function bubbleWidth(text) { return 1.2 + text.length * 0.66; }
+// 中文一个字算一格，字母、数字、空格只占半格多一点
+function bubbleWidth(text) { let n = 0; for (const c of text) n += c.charCodeAt(0) < 0x2e80 ? 0.6 : 1; return 1.2 + Math.max(1.4, n) * 0.66; }
 function drawSnowflake(g, w, h) {
   const r = w * 0.45, cx = w / 2, cy = r + 4; g.fillStyle = '#efe7d6'; g.fillRect(cx - 5, cy, 10, h - cy);
   if (TH.motif !== 'flake') { for (const [q, c] of motifParts(TH.motif, r * 2, TH.motifColor)) { g.save(); g.translate(cx, cy); g.fillStyle = c; g.fill(q); g.restore(); } return; }

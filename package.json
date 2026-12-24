@@ -1,18 +1,27 @@
 {
   "name": "digital-greeting-card",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "一本会立起来的网页小书：生日、纪念日的模板，改字、换图、换主题就能做成自己的。",
+  "description": "一本会立起来的网页小书：生日、纪念日、圣诞、新年、毕业、感谢，改字、换图、换主题就能做成自己的。",
   "license": "MIT",
   "scripts": {
     "dev": "python3 tools/serve.py . 8791",
+    "test": "node --test test/unit/",
+    "test:e2e": "node test/e2e.mjs",
+    "player": "node tools/player.mjs",
+    "vendor": "node tools/vendor.mjs",
     "bake": "node tools/bake.mjs",
     "pack": "node tools/pack.mjs",
-    "build": "node tools/bake.mjs --book=anniversary && node tools/pack.mjs --book=anniversary && node tools/bake.mjs --book=birthday && node tools/pack.mjs --book=birthday"
+    "build": "node tools/bake.mjs --book=anniversary && node tools/pack.mjs --book=anniversary && node tools/bake.mjs --book=birthday && node tools/pack.mjs --book=birthday",
+    "sync": "npm run player && sh tools/sync-plugin.sh"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0",
-    "playwright-core": "^1.49.0"
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

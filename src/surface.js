@@ -60,11 +60,11 @@ export function clothNormal(size = 256, threads = 24, seed = 3) {
   return toNormal(H, size, 1.6);
 }
 
-// 书口（纸张侧面）：一层层的纸边，深浅和厚薄都略有不同
-export function pageEdge(h = 256, seed = 5) {
-  const r = rng(seed), c = cv(8, h), g = c.getContext('2d');
-  g.fillStyle = '#f1e9da'; g.fillRect(0, 0, 8, h);
-  for (let y = 0; y < h;) { const t = 2 + Math.floor(r() * 3); g.fillStyle = `rgba(140,118,92,${0.10 + r() * 0.22})`; g.fillRect(0, y, 8, 1); if (r() < 0.25) { g.fillStyle = 'rgba(255,252,244,0.5)'; g.fillRect(0, y + 1, 8, 1); } y += t; }
+// 纸边：一张厚卡纸的断面。上下是面纸，亮；中间是纸芯，暗一点，有横着的纤维
+export function plyEdge(w = 256, h = 32, seed = 5) {
+  const r = rng(seed), c = cv(w, h), g = c.getContext('2d'), k = g.createLinearGradient(0, 0, 0, h);
+  k.addColorStop(0, '#fffaf0'); k.addColorStop(0.16, '#fbf4e6'); k.addColorStop(0.24, '#e9dcc4'); k.addColorStop(0.78, '#e2d3b8'); k.addColorStop(0.86, '#f3e9d6'); k.addColorStop(1, '#d9cbb2'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { const y = h * (0.22 + 0.6 * r()), x = r() * w, l = 4 + r() * 22; g.fillStyle = r() < 0.55 ? `rgba(150,126,92,${0.08 + r() * 0.2})` : `rgba(255,250,238,${0.15 + r() * 0.3})`; g.fillRect(x, y, l, 1); if (x + l > w) g.fillRect(0, y, x + l - w, 1); }
   return c;
 }
 

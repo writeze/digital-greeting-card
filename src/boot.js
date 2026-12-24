@@ -24,19 +24,23 @@ import { DESKS } from '../themes/desks.js';
     const wear = { '': 'Auto', phones: 'Phones', beanie: 'Beanie', shades: 'Shades', party: 'Party', nightcap: 'Cap', none: 'None' };
     document.querySelectorAll('#cmWears button').forEach((b) => { if (wear[b.dataset.w]) b.textContent = wear[b.dataset.w]; });
   }
-  const br = q('#brand'); if (br) br.replaceChildren(String(B.bookName), document.createElement('br'), B.lang === 'en' ? 'VOL. 1 · 2026' : '第一册 · 2026');
+  const br = q('#brand'); if (br) br.replaceChildren(String(B.bookName), document.createElement('br'), (B.lang === 'en' ? 'VOL. 1 · ' : '第一册 · ') + (B.year || new Date().getFullYear()));
 }
-(function () {
-  const plain = window.__plain || (() => {});
-  const cp = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+(async function () {
+  const cp = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype, QS = new URLSearchParams(location.search);
   if (cp && !cp.roundRect) cp.roundRect = function (x, y, w, h, r) { // Safari 16 以前、旧的微信内核没有圆角矩形
     const q = Math.min(Array.isArray(r) ? r[0] : r || 0, w / 2, h / 2); this.moveTo(x + q, y); this.arcTo(x + w, y, x + w, y + h, q); this.arcTo(x + w, y + h, x, y + h, q); this.arcTo(x, y + h, x, y, q); this.arcTo(x, y, x + w, y, q); this.closePath();
   };
-  let gl = null; const o = { alpha: true, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: /[?&](shot|studio)/.test(location.search), powerPreference: 'high-performance' };
-  try { gl = /[?&]plain/.test(location.search) ? null : document.getElementById('gl').getContext('webgl2', o); } catch (e) { gl = null; }
-  if (!gl) { plain(); return; }
+  // 图片版：画不了 3D 时自动用，也可以自己打开（?plain，能打印、能放大）
+  const plain = window.__plain = (why) => import('./flat.js').then((m) => m.showFlat(why)).catch((e) => console.error(e));
+  // 定了拆封时间：先看信封。工坊里只有点「预览封口」才出现
+  if (B.seal?.openAt && !QS.has('bake') && (!QS.has('studio') || QS.has('gate'))) { const { waitOpen } = await import('./gate.js'); await waitOpen({ openAt: B.seal.openAt, en: B.lang === 'en', theme: QS.get('theme') || window.__THEME || B.theme, name: B.cover.name, preview: QS.has('gate') }); }
+  if (QS.has('plain')) { plain('ask'); return; }
+  let gl = null; const o = { alpha: true, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: QS.has('shot') || QS.has('studio'), powerPreference: 'high-performance' };
+  try { gl = document.getElementById('gl').getContext('webgl2', o); } catch (e) { gl = null; }
+  if (!gl) { plain('nogl'); return; }
   window.__gl = gl;
   // 先让占位动画画出来，再开始忙
-  const go = () => import('./main.js').then((m) => m.started).catch((e) => { console.error(e); plain(); });
+  const go = () => import('./main.js').then((m) => m.started).catch((e) => { console.error(e); plain('error'); });
   let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once, 30)); setTimeout(once, 600);
 })();
