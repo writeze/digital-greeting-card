@@ -34,7 +34,8 @@ import { DESKS } from '../themes/desks.js';
   // 图片版：画不了 3D 时自动用，也可以自己打开（?plain，能打印、能放大）
   const plain = window.__plain = (why) => import('./flat.js').then((m) => m.showFlat(why)).catch((e) => console.error(e));
   // 定了拆封时间：先看信封。工坊里只有点「预览封口」才出现
-  if (B.seal?.openAt && !QS.has('bake') && (!QS.has('studio') || QS.has('gate'))) { const { waitOpen } = await import('./gate.js'); await waitOpen({ openAt: B.seal.openAt, en: B.lang === 'en', theme: QS.get('theme') || window.__THEME || B.theme, name: B.cover.name, preview: QS.has('gate') }); }
+  if (B.seal?.openAt && !QS.has('bake') && (!QS.has('studio') || QS.get('gate') === 'time')) { const { waitOpen } = await import('./gate.js'); await waitOpen({ openAt: B.seal.openAt, en: B.lang === 'en', theme: QS.get('theme') || window.__THEME || B.theme, name: B.cover.name, preview: QS.has('gate') }); }
+  if (QS.has('studio') && QS.get('gate') === 'pass') { const { askPass } = await import('./gate.js'); await askPass({ hint: QS.get('hint'), openAt: B.seal?.openAt, open: async () => true, en: B.lang === 'en', theme: QS.get('theme') || B.theme, preview: true }); }
   if (QS.has('plain')) { plain('ask'); return; }
   let gl = null; const o = { alpha: true, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: QS.has('shot') || QS.has('studio'), powerPreference: 'high-performance' };
   try { gl = document.getElementById('gl').getContext('webgl2', o); } catch (e) { gl = null; }
