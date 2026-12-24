@@ -50,8 +50,15 @@
   function lock() { if (d.className.indexOf('plain') < 0 && Math.abs(scrollY - U.t) > 0.5) scrollTo(0, U.t); } // 点状态栏会滚回顶上：马上拉回来
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   d.classList.add('under'); addEventListener('resize', fit); if (U.duo) addEventListener('resize', settle);
-  // 从主屏幕打开时，iOS 27 先报一个少了状态栏的高度，过一会儿才变对，而且不发 resize：开头 20 秒自己看着，变了就通知一声，之后停掉
-  if (app) { var seen = innerHeight, left = 50, iv = setInterval(function () { if (innerHeight !== seen) { seen = innerHeight; dispatchEvent(new Event('resize')); } if (--left <= 0) clearInterval(iv); }, 400); }
+  // 从主屏幕打开时，iOS 27 先报一个半新半旧的尺寸，过一会儿才变对，而且不发 resize，转屏时也一样：
+  // 打开、转屏、切回来以后，各自己看 20 秒，变了就通知一声，到点就停，不会一直跑
+  if (app) {
+    var size = function () { return innerWidth + 'x' + innerHeight; }, seen = size(), left = 0, iv = 0;
+    var look = function () { if (size() !== seen) { seen = size(); dispatchEvent(new Event('resize')); } if (--left <= 0) { clearInterval(iv); iv = 0; } };
+    var watch = function (e) { if (e && e.isTrusted === false) return; left = 50; if (!iv) iv = setInterval(look, 400); };
+    watch(); ['resize', 'orientationchange', 'pageshow'].forEach(function (k) { addEventListener(k, watch); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) watch(); });
+  }
   addEventListener('scroll', lock, { passive: true }); document.addEventListener('DOMContentLoaded', fit); addEventListener('load', fit); addEventListener('pageshow', fit);
 })();
 </script>
