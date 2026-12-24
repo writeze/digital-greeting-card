@@ -17,4 +17,5 @@ class H(http.server.SimpleHTTPRequestHandler):
         os.makedirs(os.path.join(D, 'build'), exist_ok=True)
         with open(os.path.join(D, 'build', name), 'wb') as f: f.write(body)
         self.send_response(200); self.end_headers(); self.wfile.write(name.encode())
+http.server.ThreadingHTTPServer.request_queue_size = 256  # the default of 5 drops connections on a busy machine
 http.server.ThreadingHTTPServer(('127.0.0.1', int(sys.argv[2]) if len(sys.argv) > 2 else 8791), functools.partial(H, directory=D)).serve_forever()
