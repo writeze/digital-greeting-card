@@ -27,6 +27,8 @@
 - 换了收卡人的名字以后，书里不再留着示例里的名字。
 - 英文气泡和长标题会自动调整大小，不再过宽或出框。
 - 参数异常的分享链接不会再弄坏书；链接少了一截会说明，不拿示例书冒充。
+- iPhone 上从主屏幕打开时，底栏的图标和玻璃底对齐了。
+- 中文圣诞书不再写送卡人的示例名字；在工坊里填了名字才会出现。
 
 ### 从 1.x 升级
 
@@ -61,6 +63,8 @@
 - Changing the names no longer leaves the sample names in the book.
 - English speech bubbles and long titles are sized to fit.
 - Malformed share links no longer break the book, and a cut-off link says so instead of showing the sample book.
+- On iPhone, a book opened from the Home Screen no longer shows the toolbar icons below their glass bar.
+- The Chinese Christmas book no longer carries a sample sender; the name appears once you fill it in.
 
 ### Upgrading from 1.x
 

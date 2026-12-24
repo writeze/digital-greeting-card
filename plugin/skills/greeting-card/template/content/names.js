@@ -18,7 +18,8 @@ export function rename(book, coverName, fromName) {
   if (to === p.to && !from) return book;
   const map = { [p.to]: to, [p.from]: from }; if (p.code) map[p.code] = to === p.to ? p.code : to.toUpperCase();
   const any = new RegExp(Object.keys(map).filter(Boolean).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
-  const fix = (s) => (from ? s : s.replace(` by ${p.from}`, '')).replace(any, (m) => map[m]);
+  const sign = (s) => (from && !p.from ? s.replace(`做给${to}`, `${from}做给${to}`) : s); // 示例里没写送卡的人：填了就加在「做给」前面
+  const fix = (s) => sign((from || !p.from ? s : s.replace(` by ${p.from}`, '')).replace(any, (m) => map[m]));
   const walk = (o) => { for (const k of Object.keys(o)) { if (k === 'assets' || k === 'people') continue; const v = o[k]; if (typeof v === 'string') o[k] = fix(v); else if (v && typeof v === 'object') walk(v); } };
   walk(book); Object.assign(p, { to, from, ...(p.code && { code: map[p.code] }) }); return book; // 回信写给谁，也看这里
 }

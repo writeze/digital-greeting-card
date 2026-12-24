@@ -49,7 +49,10 @@
   var again = 0; function settle(e) { if (e && e.isTrusted === false) return; clearTimeout(again); var n = 0; (function next() { again = setTimeout(function () { var k = [U.t, U.b, U.side].join(); fit(); if (k !== [U.t, U.b, U.side].join()) dispatchEvent(new Event('resize')); if (++n < 4) next(); }, 250); })(); }
   function lock() { if (d.className.indexOf('plain') < 0 && Math.abs(scrollY - U.t) > 0.5) scrollTo(0, U.t); } // 点状态栏会滚回顶上：马上拉回来
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  d.classList.add('under'); addEventListener('resize', fit); if (U.duo) addEventListener('resize', settle); addEventListener('scroll', lock, { passive: true }); document.addEventListener('DOMContentLoaded', fit); addEventListener('load', fit); addEventListener('pageshow', fit);
+  d.classList.add('under'); addEventListener('resize', fit); if (U.duo) addEventListener('resize', settle);
+  // 从主屏幕打开时，iOS 27 先报一个少了状态栏的高度，过一会儿才变对，而且不发 resize：开头 20 秒自己看着，变了就通知一声，之后停掉
+  if (app) { var seen = innerHeight, left = 50, iv = setInterval(function () { if (innerHeight !== seen) { seen = innerHeight; dispatchEvent(new Event('resize')); } if (--left <= 0) clearInterval(iv); }, 400); }
+  addEventListener('scroll', lock, { passive: true }); document.addEventListener('DOMContentLoaded', fit); addEventListener('load', fit); addEventListener('pageshow', fit);
 })();
 </script>
 <style>

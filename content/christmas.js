@@ -1,4 +1,4 @@
-// 圣诞演示：虚构的一对楼上楼下邻居「阿桃」和「小北」。书是小北做给阿桃的。
+// 圣诞演示：虚构的一对楼上楼下邻居。书是做给「阿桃」的，送卡的人没写名字，工坊里填了才会出现。
 // 故事：去年平安夜电梯坏了，两个不认识的人被困了四十分钟，分着吃了阿桃买的苹果；后来他们管那部电梯叫「圣诞小屋」。
 //
 // 怎么改成你们的：和 anniversary.js 一样，那边每项后面都写了字数和「可换成」；网址加 ?slots 看每段字对应哪一项。
@@ -8,7 +8,7 @@ export default {
   theme: 'christmas',
 
   stickerPack: 'christmas',
-  people: { to: '阿桃', from: '小北', code: 'ATAO' },
+  people: { to: '阿桃', from: '', code: 'ATAO' },
 
   meta: { title: '给阿桃 · 圣诞快乐', description: '一本翻开会立起来的圣诞小书' },
 
@@ -18,7 +18,7 @@ export default {
     vol: 'VOL. 1  ·  DEC 25',
     window: ['wisher', 'presenter'],
   },
-  bookName: '小北做给阿桃的小书',
+  bookName: '做给阿桃的小书',
   barcode: 'ATAO · XMAS · VOL.1',
 
   assets: {
@@ -29,7 +29,7 @@ export default {
   photoCrops: { polaroid: [110, 260, 980, 1020], detail: [220, 340, 760, 610] },
 
   spreads: [
-    { no: '', title: '小北做给阿桃的小书', hint: '点封面打开' },
+    { no: '', title: '做给阿桃的小书', hint: '点封面打开' },
     { no: '目录', title: '给你做的一本小书', hint: '点手机，看是哪天' },
     { no: 'NO.1', title: '电梯里', hint: '开着声音点屏幕' },
     { no: 'NO.2', title: '笑点', hint: '按住笑脸来回挠' },
@@ -83,7 +83,7 @@ export default {
       big: 'DEC\n25',
       left: '拖一拖水珠，看它们滑下去。',
       right: '点主讲人，翻下一张。',
-      slides: [['大家好。', '我是楼下的小北'], ['只讲一件事。', ''], ['认识一年了', '从一部坏电梯开始'], ['借过 6 次酱油', '还了 4 次'], ['一起走楼梯 31 回', '电梯又坏了两次'], ['Only one.', '这样的邻居就一个'], ['圣诞快乐。', '今年苹果我来买']],
+      slides: [['大家好。', '我是楼下邻居'], ['只讲一件事。', ''], ['认识一年了', '从一部坏电梯开始'], ['借过 6 次酱油', '还了 4 次'], ['一起走楼梯 31 回', '电梯又坏了两次'], ['Only one.', '这样的邻居就一个'], ['圣诞快乐。', '今年苹果我来买']],
     },
     wish: {
       sub: '圣诞蜡烛', count: ['8', '根'],
@@ -97,7 +97,7 @@ export default {
       tune: 'christmas',
     },
     end: { big: '明年见，', small: '还是五楼半。' },
-    back: { text: '小北做给阿桃\n平安夜的五楼半' },
+    back: { text: '做给阿桃\n平安夜的五楼半' },
   },
 
   clawd: {

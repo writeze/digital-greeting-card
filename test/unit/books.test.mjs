@@ -26,7 +26,8 @@ for (const [id, load] of Object.entries(PRESETS)) test(`底板 ${id}：该有的
 });
 test('改名字，整本书一起换', async () => {
   const B = applyOverrides(clone((await PRESETS.christmas()).default), { coverName: '给糖糖', fromName: '大雄' }), s = JSON.stringify(B);
-  assert.ok(!s.includes('阿桃') && !s.includes('小北'), s.match(/.{12}(阿桃|小北).{12}/)?.[0]); assert.equal(B.cover.name, '给糖糖'); assert.equal(B.people.from, '大雄');
+  assert.ok(!s.includes('阿桃'), s.match(/.{12}阿桃.{12}/)?.[0]); assert.equal(B.cover.name, '给糖糖'); assert.equal(B.people.from, '大雄'); assert.equal(B.bookName, '大雄做给糖糖的小书');
+  const G = applyOverrides(clone((await PRESETS.graduation()).default), { coverName: '给糖糖', fromName: '大雄' }), g = JSON.stringify(G); assert.ok(!g.includes('阿远') && !g.includes('老唐')); assert.equal(G.bookName, '大雄做给糖糖的小书');
   const C = applyOverrides(clone((await PRESETS.christmas()).default), { coverName: '给糖糖' }); assert.equal(C.people.from, '', '没填寄信的人，就不能留着示例里的名字');
 });
 test('链接里乱七八糟的东西不会弄坏书', async () => {
