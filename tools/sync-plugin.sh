@@ -13,7 +13,7 @@ done
 for d in src content themes assets lib; do
   cp -R "$ROOT/$d" "$DEST/$d"
 done
-for f in serve.py bake.mjs pack.mjs; do
+for f in serve.py bake.mjs pack.mjs build.mjs options.mjs player.mjs vendor.mjs; do
   cp "$ROOT/tools/$f" "$DEST/tools/$f"
 done
 cp "$ROOT/docs/en/fields.md" "$ROOT/docs/en/style-guide.md" "$DEST/docs/en/"
@@ -44,7 +44,8 @@ find "$DEST" -name .DS_Store -delete
 # The plugin directory requires exact versions for build dependencies.
 node -e '
 const fs=require("fs"),p=process.argv[1],j=JSON.parse(fs.readFileSync(p,"utf8"));
-j.description="A 3D pop-up book greeting card template for birthdays and anniversaries.";
+j.description="A 3D pop-up book greeting card template: birthday, anniversary, Christmas, New Year, graduation and thank-you.";
+for (const k of ["test","test:e2e","sync"]) delete j.scripts[k]; // tests stay in the repository
 for (const k in j.devDependencies) j.devDependencies[k]=j.devDependencies[k].replace(/^[\^~]/,"");
 fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");' "$DEST/package.json"
 echo "Synced to $DEST"

@@ -8,7 +8,8 @@ Live demo: <https://writeze.github.io/digital-greeting-card/start.html>
 
 - Nine spreads with paper pieces that stand up as the page opens, a foldable-phone calendar with a countdown, a pixel chat screen, a photo page, a little launch-event page, candles you blow out by holding or into the microphone, and a music box at the end.
 - Seven themes (`christmas`, `newyear`, `winter`, `spring`, `summer`, `autumn`, `travel`) and eight sticker packs.
-- Two example books with made-up stories: an anniversary (in English and Chinese) and a birthday.
+- Nine example books with made-up stories: anniversary, birthday and Christmas in English and Chinese, and New Year, graduation and thank-you in Chinese.
+- An optional opening date, passphrase and reply postcard, and a picture edition for devices without 3D.
 
 ## Install
 
@@ -31,12 +32,12 @@ Claude copies the template into your folder, then asks either five quick questio
 
 - The template is included in the plugin. Nothing is downloaded to make the card.
 - Preview: `python3 tools/serve.py`, a small static file server on `localhost`, started only while you preview.
-- Packing into one file (optional, Claude asks first): `npm install` installs two pinned build tools from `package.json` (esbuild 0.24.0 and playwright-core 1.49.0), then two local scripts render the pages with your installed Chrome and write `build/<name>.html`.
-- The card itself makes no network requests, unless you add a sticker by web link. Fonts fall back to system fonts, and all sound is synthesized in the browser. The microphone is used only on the candle page, only after you allow it, and the sound never leaves the page.
+- Packing into one file (optional, Claude asks first): `npm install` installs three pinned packages from `package.json` (esbuild 0.28.2, playwright-core 1.66.1 and three 0.188.0), then two local scripts render the pages with your installed Chrome and write `build/<name>.html`.
+- The card itself makes no network requests, unless you add a sticker by web link. Fonts fall back to system fonts, and the recorded sounds are inside the card. The microphone is used only on the candle page, only after you allow it, and the sound never leaves the page.
 - Your photos and text stay in your folder. The plugin sends no data anywhere and has no hooks or MCP servers.
 
 ## License
 
-Code is MIT (see `LICENSE`). Asset sources and licenses are listed in `skills/greeting-card/template/NOTICE-ASSETS.md`. Clawd, the pixel crab in the template, is redrawn after Anthropic's mascot; this is an unofficial personal project, not affiliated with Anthropic. Replace Clawd with your own character for commercial use.
+Code is MIT (see `LICENSE`). Asset sources and licenses are listed in `skills/greeting-card/template/NOTICE-ASSETS.en.md`. Clawd, the pixel crab in the template, is redrawn after Anthropic's mascot; this is an unofficial personal project, not affiliated with Anthropic. Replace Clawd with your own character for commercial use.
 
 Source: <https://github.com/writeze/digital-greeting-card>

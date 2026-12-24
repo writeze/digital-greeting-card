@@ -10,7 +10,7 @@
 
 ### 方式一：快速套用
 尽量少打扰用户，只要 5 项信息，其余沿用默认模板：
-1. 用哪套底板：纪念日版还是生日版。
+1. 用哪本底板：`anniversary` 纪念日、`birthday` 生日、`christmas` 圣诞、`newyear` 新年、`graduation` 毕业、`thanks` 感谢；英文版有 `anniversary-en`、`birthday-en`、`christmas-en`。
 2. 给谁做、落款是谁（2–5 字）。
 3. 一个重要日期（用于目录页折叠屏日历圈出和倒数）。
 4. 1 张合照（暂时没有就先用内置占位图）。
@@ -39,7 +39,7 @@
 ## 第二步：在定好的风格里改内容
 
 1. **先选/建主题**：在 `themes/index.js` 里选一套内置主题（含 `christmas` 圣诞、`newyear` 新年等 7 套），或复制一套改成定好的颜色、飘落物（`fall`）、贴纸（`motif`）和桌面（`desk`）；也可直接用 `studio.html` 实时搭配并导出 `my-book.js`。
-2. **复制内容文件**：复制 `content/anniversary.js` 或 `content/birthday.js`，改名并在 `content/book.js` 的 `PRESETS` 里登记、改 `DEFAULT`。
+2. **复制内容文件**：从 `content/` 里挑最接近的一本复制、改名，在 `content/presets.js` 里登记一行，再改 `content/book.js` 的 `DEFAULT`。
 3. **处理照片和立绘**：
    - 换了合照（`assets.photo`）要同步改 `photoCrops` 里的 `polaroid` 和 `detail` 裁剪框，避免把人脸裁偏。
    - 人物/宠物立绘用透明底 PNG/WebP，脚底贴着图的下边；许愿页 4 张姿势图宽高一致、脚底对齐（主讲人高 13 cm，许愿页人物为 0.93 倍）。
@@ -63,11 +63,20 @@
 ## 第四步：打包成一个 HTML
 
 ```bash
-node tools/bake.mjs --book=<名字>
-node tools/pack.mjs --book=<名字>
+npm run build -- --book=<名字>
 ```
 
+要定时拆封或加暗号，加上 `--open-at=2027-02-14T00:00:00+08:00`、`--pass=暗号`、`--hint=提示`。暗号由用户自己定，不要写进仓库里的任何文件，并提醒用户：丢了没有办法找回。
+
 输出 `build/<名字>.html`，断网也能在电脑和手机浏览器里直接打开。
+
+## 改了引擎或底板以后
+
+1. `npm run player`：重新生成工坊导出用的 `lib/player.js`。
+2. `npm test` 和 `npm run test:e2e` 都要过。
+3. `sh tools/sync-plugin.sh`：把模板同步给 Claude 插件。
+
+旧版本发出去的 `#c=` 链接要一直能打开，不要删掉 `src/share.js` 里读它的那一段。
 
 ## 别做的事
 

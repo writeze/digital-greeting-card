@@ -5,7 +5,7 @@ description: Make a 3D pop-up book greeting card that opens in a web browser, fo
 
 # Pop-up greeting card
 
-A ready-made template for a 3D pop-up book that opens in the browser on a computer or phone: nine spreads with paper pieces that stand up, a foldable-phone calendar with a countdown, a launch-event page, blowing out birthday candles, and a music box at the end. All sound is synthesized in the browser. Text, photos, characters, theme and which interactions to keep are all set in one content file.
+A ready-made template for a 3D pop-up book that opens in the browser on a computer or phone: nine spreads with paper pieces that stand up, a foldable-phone calendar with a countdown, a launch-event page, blowing out birthday candles, and a music box at the end. Sounds are part recorded, part synthesized in the browser. Text, photos, characters, theme and which interactions to keep are all set in one content file.
 
 The template is in `template/` next to this file. Never edit it there: copy it into the user's working folder first.
 
@@ -18,7 +18,7 @@ Copy the whole `template/` folder to a new folder in the user's working director
 Ask one question first: quick version, or a card in their own style?
 
 **Quick version.** Ask only for these five things and keep everything else as it is:
-1. Which base: `anniversary` (a couple's anniversary) or `birthday`.
+1. Which base: `anniversary-en`, `birthday-en` or `christmas-en` in English; `anniversary`, `birthday`, `christmas`, `newyear`, `graduation` or `thanks` in Chinese.
 2. Who it is for and who it is from (2 to 5 characters or one short name each).
 3. One important date (shown and counted down on the phone calendar).
 4. One photo of them together (3:4 portrait). If they have none yet, keep the placeholder.
@@ -30,9 +30,9 @@ Do not invent real memories, dates or quotes. Leave a placeholder where a detail
 
 ## 3. Fill in the content
 
-1. Copy `content/anniversary.js` or `content/birthday.js` to `content/<name>.js`, register it in `PRESETS` in `content/book.js`, and set `DEFAULT` to it.
-   - Language: the buttons, menus and hints follow `lang` in the content file. For a card in English, start from `content/anniversary-en.js` (it already has `lang: 'en'`). For an English birthday card, copy `content/birthday.js`, add `lang: 'en'` and write the text in English. For other languages, keep the Chinese interface or translate the labels in the `B.lang === 'en'` part of `src/main.js`.
-2. Write the text. Keep to the length limit in each comment. Concrete details (dates, places, numbers, things they actually said) work better than adjectives. `pages.screen.beat` and `pages.screen.stamp` must be exactly four characters. `pages.launch.slides` has seven slides.
+1. Copy the closest book in `content/` to `content/<name>.js`, add a line for it in `content/presets.js`, and set `DEFAULT` in `content/book.js` to it.
+   - Language: the buttons, menus and hints follow `lang` in the content file. For a card in English, start from one of the `-en` books, which already have `lang: 'en'`. For other languages, keep the Chinese interface or translate the labels in the `B.lang === 'en'` part of `src/main.js`.
+2. Write the text. Keep to the length limit in each comment. Concrete details (dates, places, numbers, things they actually said) work better than adjectives. `pages.screen.beat` and `pages.screen.stamp` must be exactly four Chinese characters, or two English words of up to five letters. `pages.launch.slides` has seven slides.
 3. Photos: put the user's files in `assets/`, point `assets.photo` (and `assets.phone` for a phone screenshot) at them, and adjust the `photoCrops` boxes so faces are not cut off. Character art is a transparent PNG or WebP with the feet on the bottom edge; the four wish-page poses must be the same size.
 4. To drop an interaction, set its field to `null` as `AGENTS.en.md` describes, for example `pages.intro.phone: null`.
 
@@ -54,11 +54,14 @@ The folder already works on any static host (GitHub Pages, Netlify Drop and so o
 
 ```
 npm install
-node tools/bake.mjs --book=<name>
-node tools/pack.mjs --book=<name>
+npm run build -- --book=<name>
 ```
 
-`npm install` downloads the two pinned build tools in `package.json` (esbuild and playwright-core); no browser is downloaded, the installed Chrome is used. The result is `build/<name>.html`, about 9 MB, which opens offline on a computer or phone.
+If they want it to open on a date or behind a passphrase, add `--open-at=2027-02-14T00:00:00Z`, `--pass="..."` and `--hint="..."`. Let the user choose the passphrase, never write it into a file, and tell them that a lost passphrase cannot be recovered. A date alone does not encrypt the card.
+
+Without Node, open `studio.html` through the local server, and use Send → Export one file.
+
+`npm install` downloads the three pinned packages in `package.json` (esbuild, playwright-core and three); no browser is downloaded, the installed Chrome is used. The result is `build/<name>.html`, about 9 to 12 MB, which opens offline on a computer or phone.
 
 ## Keep in mind
 

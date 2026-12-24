@@ -9,10 +9,12 @@
   <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
 </p>
 
-一本能在电脑和手机浏览器里翻开的 3D 立体书贺卡。翻开每一页都有立起来的纸艺机关、折叠屏日历、光影变化，还有实录加现场合成的音效和八音盒音乐。
+一本能在电脑和手机浏览器里翻开的 3D 立体书贺卡。翻开每一页都有立起来的纸艺机关、折叠屏日历、光影变化，还有实录加现场合成的音效和八音盒音乐。纸有厚度，书会被夹在里面的东西撑开，越往后翻左边越厚。
+
+**2.0 新增**：九本底板、网页里直接导出单文件、定时拆封、暗号、写回信、图片版和打印。改了什么见 [CHANGELOG.md](CHANGELOG.md)。
 
 - **在线体验（看演示视频 + 直接翻书）**：<https://writeze.github.io/digital-greeting-card/start.html?lang=zh>
-- **实时定制工坊（零代码改全书文字、放贴纸拖动定位置、切极简/圣诞/新年、一键生成可直发分享链接与手机扫码二维码）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=zh>
+- **实时定制工坊（零代码改全书文字、放贴纸拖动定位置、切极简/圣诞/新年、在网页里导出单文件，设拆封时间和暗号）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=zh>
 - **快捷入口**：[极简纯净版](https://writeze.github.io/digital-greeting-card/?theme=winter&desk=oak&minimal=1) · [圣诞限定版](https://writeze.github.io/digital-greeting-card/?theme=christmas&stickers=christmas) · [新年限定版](https://writeze.github.io/digital-greeting-card/?theme=newyear&stickers=newyear) · [English Edition](https://writeze.github.io/digital-greeting-card/?lang=en)
 - **完整演示视频**：[模板与功能总览（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [纪念日完整样片（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
@@ -30,7 +32,7 @@
 
 - **不用自己写 3D 翻页**：纸张弯曲、立体件弹起、桌面光影、鼠标/触控板/手机触摸手势、音效和八音盒都已经写在 `src/` 里。
 - **改一个配置文件就能换内容**：名字、故事、合照、人物立绘、折叠屏日历日期、配色主题、结尾八音盒曲目都集中在 `content/*.js`。
-- **能打包成单个离线 HTML**：打完包约 9 MB，字体和音效都在文件里，断网也能打开，可以直接把文件发给对方，或者免费放到静态托管上发链接。
+- **能打包成单个离线 HTML**：工坊里点一下就行，打完包约 9–12 MB，字体和音效都在文件里，断网也能打开，可以直接把文件发给对方，或者免费放到静态托管上发链接。
 
 ## 节日限定与个人概念应用
 
@@ -44,18 +46,29 @@
 - **更多贴纸包与自定义上传**：内置圣诞、新年、生日、日常、春、夏、秋、旅行 8 套手绘贴纸包（四季和旅行可以和同名配色一起用，比如 `?theme=spring&stickers=spring`），并支持上传本地贴纸（PNG/WebP/SVG）或贴入免版权素材站图片链接，自动加白色切纸边。
 - **个人概念延伸**：把内容、贴纸和互动自由组合，可以做成「情侣冷战暗号本」「异地欠债记账本」「家里宠物的年度汇报」「旅行纪念手帐」或「个人作品集小册子」。
 
-## 可以做什么
+## 九本底板
 
-- **情侣纪念日贺卡**（`content/anniversary.js`）：折叠屏纪念日历和倒数、聊天暗号、合照和参数表、年度发布会、吹蜡烛许愿、原创纪念日八音盒。
-- **生日贺卡**（`content/birthday.js`）：送给朋友、家人或恋人，包含生日倒数日历、共同老梗、生日发布会、对着麦克风或长按吹蜡烛、生日歌八音盒。
-- **其他场合的电子小书**：换掉文案和配色，也能改成毕业纪念、新年贺卡、旅行回顾或个人小册子。
+| 底板 | 写给谁 | 配色 | 八音盒 |
+|---|---|---|---|
+| `anniversary` / `anniversary-en` | 在一起一周年（中 / 英） | 圣诞松绿 | 原创纪念日小曲 |
+| `birthday` / `birthday-en` | 朋友的生日（中 / 英） | 旅行靛蓝 / 夏日湖蓝 | 生日歌 |
+| `christmas` / `christmas-en` | 圣诞节（中 / 英） | 圣诞松绿 | 平安夜 |
+| `newyear` | 回家过年，日历自动圈出下一个春节 | 新年朱红 | 友谊地久天长 |
+| `graduation` | 同桌四年，毕业了 | 春日橄榄绿 | 友谊地久天长 |
+| `thanks` | 谢谢老师 | 秋日陶土 | 见内容文件 |
 
-仓库里的两套演示用的是虚构故事和原创绘本人物，不含任何真实个人信息。
+书里的人和故事都是虚构的，人物是原创绘本插画，不含任何真实个人信息。写在 `content/` 里，每段字后面有字数上限和可以换成的写法。
 
-## 两种做法：快速套用，或者按自己想法改
+## 怎么做一本发出去
 
-- **快速套用**：从纪念日或生日里选一套，只改收件人名字、日期、1 张合照和几句短话，挑 1 套内置主题，直接打包就能发出去。
-- **慢慢定制**：先想好你们喜欢的画风和颜色（比如绘本、像素、线稿、胶片、剪纸、霓虹、和纸、漫画），放进自己的实拍合照、手机聊天截图、人物或宠物立绘，再决定每页机关留哪些、删哪些，或者继续加新玩法（比如摇一摇落雪、封底拆信封、多张拍立得墙、语音彩蛋）。
+1. 打开[定制工坊](https://writeze.github.io/digital-greeting-card/studio.html?lang=zh)，挑一本底板，改字、换照片、贴贴纸，右边马上能看到。草稿存在你自己的浏览器里，关了下次接着改。
+2. 在「寄出」里选怎么拆：
+   - **定时拆封**：到点之前只看得到信封和倒计时，到了自己打开。时间按对方设备的时钟算。
+   - **暗号**：用暗号加密整本书（PBKDF2 + AES-GCM），答对了才解得开。没有后门，暗号丢了就打不开；太短的暗号容易被人试出来。只设时间、不设暗号的书没有加密，懂技术的人能提前看到内容。
+   - **写回信**：看完最后一页，对方可以写几句话，画成一张同色的明信片存下来发给你。不想要可以关掉。
+3. 点「导出单文件」，得到一个约 9–12 MB 的 HTML，照片、音效都在里面，断网也能打开。没有传照片的话，也可以复制链接或扫码。
+
+打不开 3D 的设备会自动换成图片版；网址加 `?plain` 可以直接看图片版，也能打印成纸质小册子。
 
 用 AI 编程助手一起改时，先让它读 [AGENTS.md](AGENTS.md)。它会先问你想快速套用还是自己定制，再按场合推荐 2–3 个方向帮你往下做。风格参考词、色板、交互写法和素材网站整理在 [docs/风格与配色参考.md](docs/风格与配色参考.md)。
 
@@ -67,14 +80,14 @@
 | **照片和人物** | `assets/` + `content/*.js` | 换成自己的合照、人物或宠物立绘（许愿页支持 4 个姿势），封面圆窗支持双人 / 单人 / 合照 |
 | **折叠屏手机** | `pages.intro.phone` / `assets.phone` | 填日期就自动画月历和倒数；填了 `assets.phone` 就直接显示横屏截图；不需要可设为 `null` |
 | **配色和主题** | `theme` / `themes/index.js` | 内置 7 套：`christmas`、`newyear`、`travel`、`winter`、`spring`、`summer`、`autumn`，也可以复制一套自己调色 |
-| **声音和小曲** | `pages.finale.tune` / `src/play.js` / `assets/sfx/` | 书落桌、按钮、铃声是实录；翻页声、背景音乐、8-bit 音效、笑声和八音盒用 Web Audio 现场合成（纪念日原创曲 / 生日歌，也可自己写旋律） |
+| **声音和小曲** | `pages.finale.tune` / `src/play.js` / `assets/sfx/` | 书落桌、按钮、铃声是实录；翻页声、背景音乐、8-bit 音效、笑声和八音盒用 Web Audio 现场合成（纪念日原创曲、生日歌、友谊地久天长、平安夜，也可自己写旋律） |
 | **交互和手势** | `src/main.js` | 电脑支持鼠标、触控板与快捷键（`←`/`→` 翻页、`0`–`8` 跳页、`M`/`S` 音乐音效、`A` 自动翻页、`F` 全屏、`C` Clawd 菜单），手机支持单指滑页、双指捏合缩放与拖动，具体改法见 [docs/可替换清单.md](docs/可替换清单.md) |
 
 ![手机竖屏实测](docs/preview-mobile.jpg)
 
 ## 本地预览
 
-需要 Python 3（预览用）、Node.js 18+ 和 Chrome（打包用）。
+需要 Python 3（预览用）、Node.js 20+ 和 Chrome（命令行打包用）。只用工坊导出的话，什么都不用装。
 
 ```bash
 python3 tools/serve.py . 8791
@@ -84,20 +97,38 @@ python3 tools/serve.py . 8791
 
 | 参数 | 作用 |
 |---|---|
-| `?book=anniversary` / `?book=birthday` | 切换纪念日或生日（默认纪念日） |
+| `?book=christmas` | 换一本底板，名字见上面的表（默认 `anniversary`） |
 | `?theme=spring` | 临时看别的主题：`winter`、`christmas`、`newyear`、`spring`、`summer`、`autumn`、`travel` |
 | `?minimal=1` | 极简模式：隐藏桌面胶带、彩旗、桌宠与默认贴纸，只留书本与干净桌面 |
+| `?plain` | 图片版：一页页的图，能打印 |
 | `?slots` | 用蓝色虚线框标出每段字在内容文件里的字段名 |
 
-## 打包成单个离线 HTML
+## 用命令行打包
 
 ```bash
 npm install
-node tools/bake.mjs --book=anniversary
-node tools/pack.mjs --book=anniversary
+npm run build -- --book=christmas
 ```
 
-输出 `build/anniversary.html`（生日版把 `anniversary` 换成 `birthday`，两套一起打用 `npm run build`）。这个文件断网也能在电脑和手机浏览器里打开。
+输出 `build/christmas.html`。工坊里导出的 JSON 方案也能直接打包，并设时间和暗号：
+
+```bash
+npm run build -- --config=my-book.json --open-at=2027-02-14T00:00:00+08:00 --pass=你们的暗号 --hint=提示
+```
+
+不写参数打纪念日和生日两本，`-- --all` 打全部底板。
+
+## 改了代码以后
+
+```bash
+npm test
+```
+
+```bash
+npm run test:e2e
+```
+
+第一条检查内容文件、加密和链接格式；第二条在真的浏览器里把每本书、手机尺寸、信封和导出走一遍，要用到 Chrome。改了 `src/`、`content/` 或 `themes/` 要跑一次 `npm run player`，工坊导出用的播放器（`lib/player.js`）才会更新。
 
 ## 放到网上分享
 
