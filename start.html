@@ -165,6 +165,11 @@ footer .in { display: flex; flex-direction: column; gap: 16px; }
   <div class="in">
     <h2 id="t-ph">在手机上翻开</h2>
     <p class="sub" id="t-pd"></p>
+    <div class="vcard" style="margin-top:20px">
+      <video id="introClip" controls playsinline preload="none" poster="docs/intro-zh.jpg" src="docs/intro-zh.mp4"></video>
+      <h3 id="t-p0t">介绍短片（53 秒）</h3>
+      <p id="t-p0d"></p>
+    </div>
     <div class="videos">
       <div class="vcard">
         <video controls playsinline preload="none" poster="docs/demo-duo.jpg" src="docs/demo-duo.mp4"></video>
@@ -265,15 +270,16 @@ const I18N = {
     m1t: '快速套用', m1d: "九本底板里挑一本，改掉名字、日期和几句话，选个配色，就能发链接或导出文件。",
     m2t: '按自己想法改', m2d: '先定好喜欢的画风和配色，放进自己的照片、聊天截图或宠物立绘，再按需要保留、删掉或加上新互动。',
     m3t: '打开实时定制工坊', m3d: '在线换主题、切换圣诞/新年/生日/日常/四季/旅行贴纸包、上传自定义贴纸和照片，还能导出配置与当前页截图。',
-    ph: "在手机上翻开", pd: "英文圣诞那本换了新样子：书放在雪地和草地上，封面是磨旧的皮面。", openSnow: "翻开这一本", pn: "画面是在模拟器里录的，手机外框和 Duo 展开的动作是后期加的。",
-    p1t: "iPhone Duo（32 秒）", p1d: "先在外屏翻两页，展开以后接着在大屏上看，最后拆礼物、合上书。", p2t: "iPhone（39 秒）", p2d: "竖着翻开，转成横屏接着看，最后转回竖屏，合上书。",
+    ph: "在手机上翻开", pd: "英文圣诞那本换了新样子：书放在雪地和草地上，封面是磨旧的皮面。", openSnow: "翻开这一本", pn: "画面在模拟器里放慢三倍录，再按原速播放，所以比平常录屏顺；手机外框是后期加的。",
+    p0t: "介绍短片（53 秒）", p0d: "这本书是什么，开源以后改了哪些：第一版和现在并排放，再看 iPhone 和 iPhone Duo 上翻起来的样子。",
+    p1t: "iPhone Duo（32 秒）", p1d: "展开以后的大屏：从封面翻到封底，每翻一页换一处风景，最后拆礼物、合上书。", p2t: "iPhone（39 秒）", p2d: "竖着翻开，转成横屏接着看，最后转回竖屏，合上书。",
     nh21: "2.1 新增",
     news21: [
       ["雪山和草地", "翻到不同的页，周围会换地方：雪山的早晨、白天和傍晚，还有开花的草地。横屏、竖屏各有一套画面。"],
       ["旧皮封面", "铜包角、五道书脊棱，正面开了一个拱窗。烫金字和铜角的反光跟着光线变。"],
       ["能推着书走", "按住书一小会儿再拖，书会在雪上留下印子；手指划过雪地和草地也有痕迹。"],
       ["清透的玻璃按钮", "按钮后面的雪、草和花看得清，边缘会折射。"],
-      ["翻页更顺", "风景图在后台准备好再换上；跳好几页时，直接换到要去的那一页。"],
+      ["翻页更顺，打开更快", "每一帧跟着屏幕的节拍走，跳好几页时直接换到要去的那一页。第一次打开要下的内容从 3 MB 减到约 1 MB。"],
       ["目前只有这一本", "另外八本、工坊里的预览和导出的单文件，还是原来的桌面样子。"],
     ],
     vh: '其他书的演示',
@@ -344,15 +350,16 @@ const I18N = {
     m1t: 'Quick Path', m1d: "Pick one of nine books, change the name, date and a few lines, choose a palette, then share a link or export a file.",
     m2t: 'Custom Build', m2d: 'Start from your own style and palette, drop in real photos, phone screenshots, or pet cutouts, and keep, remove, or add interactions.',
     m3t: 'Open Live Studio', m3d: 'Mix themes, desks, falling effects & seasonal sticker packs, upload custom stickers/photos, and export config or PNG snapshots.',
-    ph: "On a phone", pd: "The English Christmas book has a new look: it lies on snow and in a meadow, in a worn leather cover.", openSnow: "Open this book", pn: "Recorded in the simulator. The phone frames and the unfolding motion were added in editing.",
-    p1t: "iPhone Duo (32s)", p1d: "Two pages on the outer screen, then unfolded onto the large one, through to the gift and the back cover.", p2t: "iPhone (39s)", p2d: "Opened upright, turned to landscape for the middle pages, then back upright to close the book.",
+    ph: "On a phone", pd: "The English Christmas book has a new look: it lies on snow and in a meadow, in a worn leather cover.", openSnow: "Open this book", pn: "Recorded in the simulator at one third speed and played back at normal speed, so motion looks smoother than in an ordinary screen recording. The phone frames were added in editing.",
+    p0t: "Introduction (53s)", p0d: "What the book is and what has changed since it went open source: version 1.0 next to today’s, then the book on an iPhone and an iPhone Duo.",
+    p1t: "iPhone Duo (32s)", p1d: "On the unfolded screen, from the front cover to the back. The scenery changes with the pages, and there is a gift to open near the end.", p2t: "iPhone (39s)", p2d: "Opened upright, turned to landscape for the middle pages, then back upright to close the book.",
     nh21: "New in 2.1",
     news21: [
       ["Snow and meadow", "The surroundings change with the page: a snowy valley in the morning, by day and at dusk, and a meadow in bloom. Portrait and landscape each have their own pictures."],
       ["Worn leather cover", "Brass corners, five raised bands on the spine and an arched window in the front. The gilt and the brass catch the light as it moves."],
       ["Push the book around", "Press and hold the book, then drag: it leaves a print in the snow. A finger across the snow or the grass leaves a trace too."],
       ["Clear glass buttons", "You can see the snow, the grass and the flowers through the bar, and its edges bend the light."],
-      ["Smoother page turns", "Scenery is prepared in the background. Jumping several pages goes straight to the last one."],
+      ["Smoother turns, faster start", "Frames follow the screen's own beat, and jumping several pages goes straight to the last one. The first download drops from 3 MB to about 1 MB."],
       ["One book for now", "The other eight books, the studio preview and exported files keep the desk look."],
     ],
     vh: 'The other books on video',
@@ -423,15 +430,16 @@ const I18N = {
     m1t: 'すばやく作る', m1d: "9 冊から 1 冊選び、名前・日付・文章と配色を変えて、リンクかファイルで送れます。",
     m2t: 'じっくりカスタマイズ', m2d: '好みの画風と配色を決め、実写写真やスマホ画面スクショ、ペットの切り抜きを入れ、仕掛けも自由に増減できます。',
     m3t: 'ライブ工房を開く', m3d: 'テーマ・机・季節ステッカー切替、自作ステッカー／写真のアップロード、設定や PNG 書き出しがブラウザで試せます。',
-    ph: "スマホでめくる", pd: "英語版クリスマスの 1 冊が新しくなりました。本は雪の上や草原に置かれ、表紙は使い込んだ革になっています。", openSnow: "この 1 冊を開く", pn: "シミュレータで録画しました。本体の枠と Duo を開く動きは編集で加えたものです。",
-    p1t: "iPhone Duo（32 秒）", p1d: "外側の画面で 2 ページめくり、開いて大きな画面へ。プレゼントを開けて本を閉じるまで。", p2t: "iPhone（39 秒）", p2d: "縦向きで開き、横向きにして続きを見て、最後は縦向きに戻して本を閉じます。",
+    ph: "スマホでめくる", pd: "英語版クリスマスの 1 冊が新しくなりました。本は雪の上や草原に置かれ、表紙は使い込んだ革になっています。", openSnow: "この 1 冊を開く", pn: "シミュレータで 3 分の 1 の速さにして録画し、元の速さで再生しています。そのため普通の画面収録よりなめらかに見えます。本体の枠は編集で加えたものです。",
+    p0t: "紹介ムービー（53 秒・英語字幕）", p0d: "どんな本なのか、公開してから何が変わったのか。最初の版と今の版を並べ、iPhone と iPhone Duo でめくる様子を見せます。",
+    p1t: "iPhone Duo（32 秒）", p1d: "開いた大きな画面で、表紙から裏表紙まで。ページごとに景色が変わり、最後にプレゼントを開けて本を閉じます。", p2t: "iPhone（39 秒）", p2d: "縦向きで開き、横向きにして続きを見て、最後は縦向きに戻して本を閉じます。",
     nh21: "2.1 の新機能",
     news21: [
       ["雪山と草原", "ページによって周りの景色が変わります。朝・昼・夕方の雪山と、花の咲く草原。縦向きと横向きで別の絵を用意しました。"],
       ["使い込んだ革の表紙", "真鍮の角、背の 5 本の帯、正面にアーチ形の窓。箔押しと真鍮の光り方は光の向きで変わります。"],
       ["本を押して動かせる", "本を少し長押ししてから動かすと、雪に跡が残ります。雪や草を指でなぞっても跡がつきます。"],
       ["透明なガラスのボタン", "ボタンの後ろの雪、草、花がはっきり見え、縁では光が屈折します。"],
-      ["めくりがなめらかに", "景色の画像は裏で準備してから切り替えます。何ページも飛ぶときは、行き先の景色へ直接変わります。"],
+      ["なめらかに、速く開く", "画面の更新に合わせて 1 コマずつ動きます。何ページも飛ぶときは、行き先の景色へ直接変わります。最初に読み込む量は 3 MB から約 1 MB に減りました。"],
       ["今はこの 1 冊だけ", "ほかの 8 冊、工房のプレビュー、書き出したファイルは、これまでの机の見た目のままです。"],
     ],
     vh: 'ほかの本のデモ動画',
@@ -502,15 +510,16 @@ const I18N = {
     m1t: '빠르게 적용', m1d: "아홉 권 중 하나를 골라 이름, 날짜, 문구와 배색을 바꾼 뒤 링크나 파일로 보냅니다.",
     m2t: '원하는 대로 커스터마이징', m2d: '원하는 화풍과 배색을 고르고 실제 사진·채팅 스크린샷·반려동물 누끼를 넣으며, 인터랙션도 자유롭게 남기거나 추가할 수 있습니다.',
     m3t: '실시간 공방 열기', m3d: '테마·책상·시즌 스티커팩 전환, 직접 만든 스티커/사진 업로드, 설정 파일과 PNG 내보내기를 바로 체험할 수 있습니다.',
-    ph: "휴대폰에서 넘겨보기", pd: "영어판 크리스마스 책이 새 모습이 되었습니다. 책이 눈밭과 풀밭 위에 놓이고, 표지는 낡은 가죽입니다.", openSnow: "이 책 펼치기", pn: "시뮬레이터에서 녹화했습니다. 휴대폰 테두리와 Duo를 펼치는 동작은 편집으로 넣었습니다.",
-    p1t: "iPhone Duo (32초)", p1d: "바깥 화면에서 두 쪽을 넘기고, 펼쳐서 큰 화면으로 이어 봅니다. 선물을 열고 책을 덮을 때까지.", p2t: "iPhone (39초)", p2d: "세로로 펼친 뒤 가로로 돌려 이어 보고, 마지막에 다시 세로로 돌려 책을 덮습니다.",
+    ph: "휴대폰에서 넘겨보기", pd: "영어판 크리스마스 책이 새 모습이 되었습니다. 책이 눈밭과 풀밭 위에 놓이고, 표지는 낡은 가죽입니다.", openSnow: "이 책 펼치기", pn: "시뮬레이터에서 3분의 1 속도로 녹화해 원래 속도로 재생합니다. 그래서 일반 화면 녹화보다 부드럽게 보입니다. 휴대폰 테두리는 편집으로 넣었습니다.",
+    p0t: "소개 영상 (53초, 영어 자막)", p0d: "어떤 책인지, 공개한 뒤 무엇이 바뀌었는지. 첫 버전과 지금 버전을 나란히 놓고, iPhone과 iPhone Duo에서 넘기는 모습을 보여 줍니다.",
+    p1t: "iPhone Duo (32초)", p1d: "펼친 큰 화면에서 앞표지부터 뒤표지까지. 쪽마다 풍경이 바뀌고, 마지막에 선물을 열고 책을 덮습니다.", p2t: "iPhone (39초)", p2d: "세로로 펼친 뒤 가로로 돌려 이어 보고, 마지막에 다시 세로로 돌려 책을 덮습니다.",
     nh21: "2.1 새 기능",
     news21: [
       ["설산과 풀밭", "쪽마다 주변 풍경이 바뀝니다. 아침, 낮, 저녁의 설산과 꽃이 핀 풀밭입니다. 세로와 가로 화면에 각각 다른 그림을 씁니다."],
       ["낡은 가죽 표지", "황동 모서리, 책등의 다섯 줄, 앞면의 아치 창. 금박과 황동의 반사가 빛을 따라 바뀝니다."],
       ["책을 밀 수 있습니다", "책을 잠시 누른 뒤 끌면 눈 위에 자국이 남습니다. 손가락으로 눈이나 풀을 훑어도 자국이 남습니다."],
       ["맑은 유리 버튼", "버튼 뒤의 눈, 풀, 꽃이 또렷하게 보이고 가장자리에서 빛이 굴절됩니다."],
-      ["더 부드러운 넘김", "풍경 그림을 백그라운드에서 준비한 뒤 바꿉니다. 여러 쪽을 건너뛰면 목적지 풍경으로 바로 바뀝니다."],
+      ["더 부드럽고 빠르게", "화면 갱신 박자에 맞춰 한 프레임씩 움직입니다. 여러 쪽을 건너뛰면 목적지 풍경으로 바로 바뀝니다. 처음 내려받는 양은 3 MB에서 약 1 MB로 줄었습니다."],
       ["지금은 이 한 권만", "다른 여덟 권, 공방 미리보기, 내보낸 파일은 예전 책상 모습 그대로입니다."],
     ],
     vh: '다른 책의 데모 영상',
@@ -590,10 +599,12 @@ function applyLang(lang, updateUrl = false) {
   document.documentElement.lang = d.htmlLang;
   document.title = d.title;
   document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
-  for (const k of ['h1','lead','ph','pd','openSnow','pn','p1t','p1d','p2t','p2d','nh21','m1t','m1d','m2t','m2d','m3t','m3d','vh','v1t','v1d','v2t','v2d','bh','nh','demoNote','thh','thd','howh','hosth','col1','col2','hostNote','credh','ccol1','ccol2','footer']) {
+  for (const k of ['h1','lead','ph','pd','openSnow','pn','p0t','p0d','p1t','p1d','p2t','p2d','nh21','m1t','m1d','m2t','m2d','m3t','m3d','vh','v1t','v1d','v2t','v2d','bh','nh','demoNote','thh','thd','howh','hosth','col1','col2','hostNote','credh','ccol1','ccol2','footer']) {
     const el = document.getElementById('t-' + k);
     if (el) el.textContent = d[k];
   }
+  const intro = document.getElementById('introClip'), iv = 'docs/intro-' + (lang === 'zh' ? 'zh' : 'en'); // 短片有中文、英文两版
+  if (intro.getAttribute('src') !== iv + '.mp4') { intro.poster = iv + '.jpg'; intro.src = iv + '.mp4'; }
   const sl = document.getElementById('studioLink'); if (sl) sl.href = 'studio.html?lang=' + lang;
   const heroLbl = document.getElementById('t-openHero'); if (heroLbl) heroLbl.textContent = d.open;
   document.getElementById('books').innerHTML = d.order.map((id) => `<div class="book"><a href="index.html?book=${id}"><div class="cover"><img src="docs/covers/${id}.webp" alt="" width="640" height="480" loading="lazy"></div><h3>${d.bk[id][0]}</h3><p>${d.bk[id][1]}</p></a><div class="links"><a href="index.html?book=${id}">${d.open}</a><a href="index.html?plain&book=${id}">${d.flat}</a><a href="studio.html?lang=${lang}&book=${id}">${d.edit}</a></div></div>`).join('');

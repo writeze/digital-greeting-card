@@ -9,21 +9,22 @@
   <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
 </p>
 
+<p align="center">
+  <a href="https://writeze.github.io/digital-greeting-card/docs/intro-zh.mp4"><img src="docs/demo-flip.gif" alt="在 iPhone Duo 上翻开英文圣诞那本" width="720" /></a>
+  <br><sub>点图看介绍短片（53 秒）</sub>
+</p>
+
 一本能在电脑和手机浏览器里翻开的 3D 立体书贺卡。翻开每一页都有立起来的纸艺机关、折叠屏日历、光影变化，还有实录加现场合成的音效和八音盒音乐。内页是厚卡纸，合上时一层层叠实，越往后翻左边越厚。
 
-**2.1 新增**：英文圣诞那本换成雪山和草地的户外场景、磨旧的皮面封面、清透的玻璃按钮，手机上翻页更顺。[翻开这一本](https://writeze.github.io/digital-greeting-card/?book=christmas-en)。
+**2.1 新增**：英文圣诞那本换成雪山和草地的户外场景、磨旧的皮面封面、清透的玻璃按钮，手机上翻页更顺，第一次打开要下的内容从 3 MB 减到约 1 MB。[翻开这一本](https://writeze.github.io/digital-greeting-card/?book=christmas-en)。
 
 **2.0 新增**：九本底板、网页里直接导出单文件、定时拆封、暗号、写回信、图片版和打印。改了什么见 [CHANGELOG.md](CHANGELOG.md)。
 
 - **在线体验（看演示视频 + 直接翻书）**：<https://writeze.github.io/digital-greeting-card/start.html?lang=zh>
 - **实时定制工坊（零代码改全书文字、放贴纸拖动定位置、切极简/圣诞/新年、在网页里导出单文件，设拆封时间和暗号）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=zh>
 - **快捷入口**：[极简纯净版](https://writeze.github.io/digital-greeting-card/?theme=winter&desk=oak&minimal=1) · [圣诞限定版](https://writeze.github.io/digital-greeting-card/?theme=christmas&stickers=christmas) · [新年限定版](https://writeze.github.io/digital-greeting-card/?theme=newyear&stickers=newyear) · [English Edition](https://writeze.github.io/digital-greeting-card/?lang=en)
-- **手机上的样子**：[iPhone Duo（32 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-duo.mp4) · [iPhone（39 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-iphone.mp4)
+- **手机上的样子**：[介绍短片（53 秒）](https://writeze.github.io/digital-greeting-card/docs/intro-zh.mp4) · [iPhone Duo（32 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-duo.mp4) · [iPhone（39 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-iphone.mp4)
 - **其他书的演示**：[模板与功能总览（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [纪念日完整样片（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
-
-<p align="center">
-  <img src="docs/demo-flip.gif" alt="在 iPhone Duo 上翻开英文圣诞那本" width="720" />
-</p>
 
 | 实时定制工坊与 Clawd 快捷菜单 | 极简纯净模式（`?minimal=1`） |
 |---|---|

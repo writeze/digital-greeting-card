@@ -10,6 +10,11 @@
 - 75 赫兹和 144 赫兹的屏幕上，画面比以前流畅。
 - **打开更快**（英文圣诞那本）：开机要下载的内容从 3 MB 减到 1 MB。图片和程序同时下载；里面几页先用一张小的缩略图装好，书出现以后再换成原图；声音也挪到后面。每秒 1.5 兆比特的慢网，从 19.6 秒降到 7.1 秒（本机模拟，不是真机）。
 
+### 展示页
+
+- 新增一条 53 秒的介绍短片，中文、英文各一版：第一版和现在并排放，再看 iPhone 和 iPhone Duo 上翻起来的样子。
+- iPhone、iPhone Duo 两段录屏重录。Duo 只录展开以后的内屏，书横着放。
+
 ---
 
 ## 2.1.1（2026-12-25）
@@ -101,6 +106,7 @@
 - Clawd crouches before a hop, and starts, stops and gets pushed aside without jumping to a new spot.
 - Smoother on 75 Hz and 144 Hz screens.
 - **Opens faster** (the English Christmas book): the first download drops from 3 MB to 1 MB. Pictures download alongside the code, the inside pages start from one small thumbnail sheet and switch to the full pictures once the book is on screen, and sounds come later. On a simulated 1.5 Mbps connection the wait went from 19.6 s to 7.1 s.
+- **Showcase page**: a 53-second introduction film in English and Chinese, and new recordings on iPhone and on the inner screen of iPhone Duo.
 
 ---
 

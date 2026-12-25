@@ -4,20 +4,21 @@
   <a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <b>한국어</b>
 </p>
 
+<p align="center">
+  <a href="https://writeze.github.io/digital-greeting-card/docs/intro-en.mp4"><img src="docs/demo-flip.gif" alt="iPhone Duo에서 펼친 영어판 크리스마스 책" width="720" /></a>
+  <br><sub>그림을 누르면 소개 영상 (53초, 영어)</sub>
+</p>
+
 PC와 모바일 브라우저에서 바로 넘겨볼 수 있는 3D 팝업북 디지털 인사장입니다. 종이 넘김 물리 효과, 페이지별 입체 장치, 폴더블 스마트폰 달력, 브라우저에서 실시간으로 합성하는 효과음과 오르골 멜로디가 들어 있습니다. 두꺼운 카드지라 덮으면 한 장씩 단단히 쌓입니다.
 
-**2.1 새 기능**: 영어판 크리스마스 책이 설산과 풀밭의 야외 풍경, 낡은 가죽 표지, 맑은 유리 버튼으로 바뀌었고, 휴대폰에서 더 부드럽게 넘어갑니다. [이 책 펼치기](https://writeze.github.io/digital-greeting-card/?book=christmas-en).
+**2.1 새 기능**: 영어판 크리스마스 책이 설산과 풀밭의 야외 풍경, 낡은 가죽 표지, 맑은 유리 버튼으로 바뀌었고, 휴대폰에서 더 부드럽게 넘어갑니다. 처음 내려받는 양은 3 MB에서 약 1 MB로 줄었습니다. [이 책 펼치기](https://writeze.github.io/digital-greeting-card/?book=christmas-en).
 
 **2.0 새 기능**: 견본 아홉 권, 브라우저에서 파일 하나로 내보내기, 개봉 시각, 암호, 답장 엽서, 그림판과 인쇄. 바뀐 점은 [CHANGELOG.md](CHANGELOG.md).
 
 - **온라인 체험 (데모 영상 시청 + 3D 책 직접 넘기기)**: <https://writeze.github.io/digital-greeting-card/start.html?lang=ko>
 - **실시간 맞춤 공방 (페이지별 문구 편집·드래그 스티커·미니멀 모드·링크 바로 공유)**: <https://writeze.github.io/digital-greeting-card/studio.html?lang=ko>
-- **휴대폰에서 본 모습**: [iPhone Duo (32초)](https://writeze.github.io/digital-greeting-card/docs/demo-duo.mp4) · [iPhone (39초)](https://writeze.github.io/digital-greeting-card/docs/demo-iphone.mp4)
+- **휴대폰에서 본 모습**: [소개 영상 (53초, 영어)](https://writeze.github.io/digital-greeting-card/docs/intro-en.mp4) · [iPhone Duo (32초)](https://writeze.github.io/digital-greeting-card/docs/demo-duo.mp4) · [iPhone (39초)](https://writeze.github.io/digital-greeting-card/docs/demo-iphone.mp4)
 - **다른 책의 데모 영상**: [템플릿 및 기능 요약 (48초)](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [기념일 전체 시연 (76초)](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
-
-<p align="center">
-  <img src="docs/demo-flip.gif" alt="iPhone Duo에서 펼친 영어판 크리스마스 책" width="720" />
-</p>
 
 | 실시간 공방 & Clawd 메뉴 | 미니멀 모드 (`?minimal=1`) |
 |---|---|
