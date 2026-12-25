@@ -1,7 +1,7 @@
 {
   "name": "digital-greeting-card",
   "displayName": "Pop-up Greeting Card",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Make a 3D pop-up book greeting card that opens in any browser, for a birthday, anniversary, Christmas, New Year, graduation or thank-you. Claude fills in your names, dates, photo and story, picks a theme, previews it locally and packs it into one offline HTML file you can send.",
   "author": {
     "name": "writeze",
