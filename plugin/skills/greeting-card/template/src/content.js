@@ -114,7 +114,14 @@ const BAKED = (typeof window !== 'undefined' && window.__BAKED) || null;
 export const ART = {}; // key -> canvas（打包时导出）
 export function art(key, w, h, draw) {
   if (BAKED && BAKED[key]) return BAKED[key];
-  const c = cv(w, h); draw(c.getContext('2d'), w, h); if (CV === 5 && /^face\d+$/.test(key) && key !== 'face0') old(c, +key.slice(4)); ART[key] = c; return c;
+  const c = cv(w, h), go = () => { draw(c.getContext('2d'), w, h); if (CV === 5 && /^face\d+$/.test(key) && key !== 'face0') old(c, +key.slice(4)); }, was = seen.now; seen.now = new Set(); go();
+  if (seen.now.size) REDO.set(c, { on: seen.now, go: () => { c.width = w; go(); } }); for (const x of was || []) seen.now.add(x); seen.now = was; ART[key] = c; return c;
+}
+// 哪些画布用到了缩略图：画的时候记下来，原图到了照原样重画一遍。直接拿缩略图当贴图用的（书脊），on 里只有它自己、没有 go，换一下图就行
+export const REDO = new Map(), seen = { now: null };
+export function watchLate(on) {
+  const P = CanvasRenderingContext2D.prototype; if (!on) { if (seen.di) P.drawImage = seen.di; seen.di = null; return; }
+  const di = seen.di = P.drawImage; P.drawImage = function (im, ...a) { if (im._late && seen.now) seen.now.add(im); return di.call(this, im, ...a); };
 }
 // 书页做旧：颜色收一点，纸发黄，四边发暗，有几块水渍
 function old(c, f) {

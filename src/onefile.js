@@ -14,6 +14,7 @@ export function onefile({ html, js, pixel, icon, sfx, data, sealed = null, title
   // 单文件旁边没有清单和图标：清单去掉，图标写进网页。分享图也去掉，免得聊天软件抓成示例书的图
   swap('<link rel="manifest" href="manifest.json">\n', ''); swap('href="assets/icon-180.png"', `href="${icon}"`);
   html = html.replace(/<link rel="modulepreload"[^>]*>\n?/g, ''); // 程序已经整个写进来了，不用再预先下载模块
+  html = html.replace(/<script>\n\/\* 这本书的内容和封面用的图[\s\S]*?<\/script>\n/, ''); // 图片也都在这一个文件里
   html = html.replace(/<meta (?:property="og:image"|name="twitter:[a-z]+")[^>]*>\n/g, '');
   // 加密的书，标题和封面也不能露出来
   const name = sealed ? (en ? 'A sealed little book' : '一本封好的小书') : title;

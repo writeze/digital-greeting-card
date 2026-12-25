@@ -12,6 +12,7 @@ The code is MIT licensed (see `LICENSE`). The sources and licenses of the non-co
 | `assets/demo/photo.jpg` | Original picture-book placeholder photo (fictional, no real person) | MIT, same as the code |
 | `assets/vista/*.webp` (snowy mountain and meadow) | Modelled procedurally and rendered in Blender for this project, with no outside models or textures | MIT, same as the code |
 | `assets/clawd/*.webp` (Clawd with a cape) | Modelled and rendered in Blender for this project; the character belongs to Anthropic, see the Clawd row below | Personal, non-commercial display only |
+| `assets/late.webp` and pictures ending in `-s` (small versions shown while the book opens) | Scaled down from the pictures listed on this page, by `tools/late.mjs` | Same as each original |
 | `assets/cover/window.webp`, `window-s.webp` (the moonlit paper-cut scene in the cover) | Made by the author with Midjourney, cropped and compressed | Free to use with this project; AI-generated pictures are not protected by copyright in some places |
 | `assets/cover/christmas-en-*.webp` | The leather, gilt lettering, brass and window frame of the cover, drawn ahead of time by `tools/skin.mjs`. The scene inside the window is the file in the row above | MIT, same as the code |
 | `assets/stickers/{christmas,newyear,birthday,cute}/*.webp` | Original holiday and theme sticker packs (Christmas, New Year, birthday, cute; 12 stickers) | MIT, same as the code |

@@ -125,12 +125,20 @@ test('工坊：草稿关了还在，复制的链接能打开，JSON 能存能读
   await p.setInputFiles('#impJsonFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...plan, introNote: '改过了', book: 'thanks' })) }); await p.waitForFunction(() => document.querySelector('[data-tk="introNote"]').value === '改过了'); assert.equal(await p.locator('[data-book="thanks"].on').count(), 1);
   await p.setInputFiles('#impJsonFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{oops') }); await p.waitForFunction(() => /读不了/.test(document.querySelector('#toast').textContent)); clean(p);
 });
+test('风景版先用小图开机，原图随后换上：提前取的都用上，每张只取一次', async () => {
+  const seen = [], p = await open('index.html?book=christmas-en', { wait: null, size: PHONE }); p.on('request', (r) => { const u = new URL(r.url()); if (/^\/assets\/(?!sfx)/.test(u.pathname)) seen.push(u.pathname); });
+  await p.reload(); await ready(p); assert.deepEqual(await p.evaluate(() => Object.keys(window.__early)), [], '提前取了却没用上');
+  await p.waitForFunction(() => performance.getEntriesByName('book:sharp').length, null, { timeout: 60000 * SLOW }); assert.deepEqual(seen.filter((u, i) => seen.indexOf(u) !== i), [], '有图片取了两次');
+  assert.ok(seen.includes('/assets/late.webp') && seen.includes('/assets/cover/christmas-en-face.webp'), '小图和原图都要取'); assert.equal(await p.evaluate(async () => { const C = await import(new URL('src/content.js', location.href)); return C.REDO.size; }), 0); clean(p);
+});
 for (const l of ['zh', 'en', 'ja', 'ko']) test(`首页和工坊 ${l}`, async () => {
   const p = await open('start.html?lang=' + l, { wait: null, size: PHONE }); await p.waitForTimeout(600); clean(p); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '手机上横着能滚');
   const bad = await p.evaluate(async () => { const out = []; for (const a of new Set([...document.querySelectorAll('a[href], img[src]')].map((x) => x.href || x.src))) { const u = new URL(a); if (u.origin !== location.origin) continue; if (!(await fetch(u)).ok) out.push(a); } return out; }); assert.deepEqual(bad, []);
   const s = await studio('?lang=' + l, { size: PHONE }); await s.click('[data-tab="send"]'); assert.ok(await s.locator('#sdFile').isVisible()); assert.ok(!/undefined/.test(await s.innerText('body'))); assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await shot(s, 'studio-' + l); clean(s);
 });
 
-const queue = tests.filter(([n]) => !only.length || only.some((o) => n.includes(o))), t0 = Date.now(); let bad = 0;
+// E2E_PART=2/4：分成四份，只跑第二份。GitHub 上四台机器同时跑，不用排队等
+const [part, parts] = (process.env.E2E_PART || '1/1').split('/').map(Number);
+const queue = tests.filter(([n], i) => (!only.length || only.some((o) => n.includes(o))) && i % parts === part - 1), t0 = Date.now(); let bad = 0;
 await Promise.all(Array.from({ length: +process.env.E2E_JOBS || 4 }, async () => { for (let t; (t = queue.shift());) { const s = Date.now(), ctxs = []; try { await mine.run(ctxs, t[1]); console.log('ok  ', t[0], ((Date.now() - s) / 1000).toFixed(1) + 's'); } catch (e) { bad++; console.log('FAIL', t[0], '\n     ', String(e.message || e).split('\n').slice(0, 12).join('\n      ')); } await Promise.all(ctxs.map((c) => c.close().catch(() => {}))); } }));
 await browser.close(); server.kill(); console.log(bad ? `${bad} 项没过` : '全部通过', ((Date.now() - t0) / 1000).toFixed(0) + 's'); process.exit(bad ? 1 : 0);

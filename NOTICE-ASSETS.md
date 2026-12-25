@@ -10,6 +10,7 @@
 | `assets/demo/photo.jpg` | 原创绘本风通用占位合照（完全虚构，无真人肖像） | 和代码一样，MIT |
 | `assets/vista/*.webp`（雪山和草地） | 本项目用 Blender 程序化建模渲染，没有用外部模型和贴图 | 和代码一样，MIT |
 | `assets/clawd/*.webp`（披风版 Clawd） | 本项目用 Blender 建模渲染；形象归 Anthropic，见下面 Clawd 那一行 | 只作非商业的个人展示 |
+| `assets/late.webp` 和名字带 `-s` 的图（开机时先用的小图） | 由 `tools/late.mjs` 从本页列出的图片缩小而来 | 和各自的原图一样 |
 | `assets/cover/window.webp`、`window-s.webp`（封面拱窗里的月夜剪纸） | 作者用 Midjourney 生成，裁切、压缩 | 可以随本项目使用；AI 生成的图在有些地区不受著作权保护 |
 | `assets/cover/christmas-en-*.webp` | `tools/skin.mjs` 把封面的皮面、烫金字、铜角和拱窗的边框预先画好存下来（拱窗里的画是上一行那张，不在里面） | 和代码一样，MIT |
 | `assets/stickers/{christmas,newyear,birthday,cute}/*.webp` | 原创节日与主题绘本贴纸包（圣诞、新年、生日、日常可爱共 12 枚） | 和代码一样，MIT |

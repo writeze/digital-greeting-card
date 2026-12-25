@@ -1,6 +1,6 @@
 {
   "name": "digital-greeting-card",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "private": true,
   "type": "module",
   "description": "一本会立起来的网页小书：生日、纪念日、圣诞、新年、毕业、感谢，改字、换图、换主题就能做成自己的。",

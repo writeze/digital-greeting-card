@@ -1,5 +1,17 @@
 # 更新记录 · Changelog
 
+## 2.1.2（2026-12-25）
+
+### 修复
+
+- **动起来更连贯**（九本书都有）：按屏幕刷新的节拍算每一帧，不再跟着浏览器报的时间忽早忽晚。翻页时每帧走的步数一样多，不会一快一慢。
+- 打开封面、合上书时，镜头慢慢起步、慢慢停下，不再一下子冲出去。
+- Clawd 起跳前先蹲一下，起步和落地有过渡；被纸推开时不会一下子换地方。
+- 75 赫兹和 144 赫兹的屏幕上，画面比以前流畅。
+- **打开更快**（英文圣诞那本）：开机要下载的内容从 3 MB 减到 1 MB。图片和程序同时下载；里面几页先用一张小的缩略图装好，书出现以后再换成原图；声音也挪到后面。每秒 1.5 兆比特的慢网，从 19.6 秒降到 7.1 秒（本机模拟，不是真机）。
+
+---
+
 ## 2.1.1（2026-12-25）
 
 ### 修复
@@ -77,6 +89,18 @@
 ### 修复
 
 - 工坊里预览还没加载完就选页，不会再跳回第 1 页。
+
+---
+
+## 2.1.2 (2026-12-25), in English
+
+### Fixed
+
+- **Steadier motion** in all nine books: each frame follows the screen's own beat instead of the browser's slightly early or late timestamps, and paper moves the same number of steps every frame.
+- The camera eases in and out when the cover opens and the book closes.
+- Clawd crouches before a hop, and starts, stops and gets pushed aside without jumping to a new spot.
+- Smoother on 75 Hz and 144 Hz screens.
+- **Opens faster** (the English Christmas book): the first download drops from 3 MB to 1 MB. Pictures download alongside the code, the inside pages start from one small thumbnail sheet and switch to the full pictures once the book is on screen, and sounds come later. On a simulated 1.5 Mbps connection the wait went from 19.6 s to 7.1 s.
 
 ---
 

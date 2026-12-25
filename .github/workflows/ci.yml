@@ -36,6 +36,10 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,9 +50,10 @@ jobs:
       - name: Every book, phone size, envelope, reply and studio export in Chrome
         env:
           E2E_JOBS: 2 # no GPU on the runner: four 3D books at once are too slow
+          E2E_PART: ${{ matrix.part }}/4 # four runners share the list
         run: npm run test:e2e -- --shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.part }}
           path: build/shots
