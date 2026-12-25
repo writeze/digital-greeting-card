@@ -45,7 +45,7 @@ const $ = (s) => document.querySelector(s);
 // ------------------------------------------------------------------ 资源
 const IMG = {};
 // 让出主线程并允许浏览器完成一帧重绘，避免加载动画卡死（烘焙/虚拟时钟模式下直接跳过）
-const breathe = () => (Q.has('bake') || window.__virt?.on ? Promise.resolve() : performance.now() - breathT < 12 ? null : new Promise((r) => requestAnimationFrame(() => setTimeout(() => { breathT = performance.now(); r(); }, 0)))); let breathT = 0; // 一帧里还有时间就接着做，不空等
+const breathe = () => (Q.has('bake') || window.__virt?.on ? Promise.resolve() : performance.now() - breathT < 12 ? null : new Promise((r) => { const go = () => { breathT = performance.now(); r(); }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); })); let breathT = 0; // 一帧里还有时间就接着做，不空等；屏幕画得慢的机器，最多等 60 毫秒
 // English books: interface text in English (the Chinese stays the default)
 const EN_UI = B.lang === 'en', tx = (zh, en) => (EN_UI ? en : zh);
 function setProg(pct, text) {
@@ -78,17 +78,21 @@ function upload(h) {
 const want = (h) => h.img || h.p || (h.p = h.src ? decode(h).then((b) => { h.img = b; }) : null); // 开始解码
 // 没传完的图：离正在看的那一页越近越先传，每帧最多传一张，所以翻页不会被打断
 const TODO = new Set(), GPU_Q = new Set(); let todoBusy = 0;
+// 送一张图进显卡慢的机器（iPhone 上一张 30 毫秒）：送完歇一会儿；画面在动的时候只送眼前这一页要用的
+let feedMs = 0, feedAt = 0;
+const hold = (sp) => feedMs > 12 && (performance.now() - feedAt < feedMs * 4 || (sp !== nTurned && (pagesMoving() || pointers.size > 0 || intro.on)));
+const timed = (f) => { feedAt = performance.now(); f(); feedAt += feedMs = performance.now() - feedAt; };
 function feed() {
   if (TODO.size) {
     const order = [...TODO].sort((a, b) => Math.abs(a.sp - nTurned) - Math.abs(b.sp - nTurned));
-    let up = false; for (const h of order) { if (h.img && !up) { up = true; TODO.delete(h); upload(h); break; } }
+    let up = false; for (const h of order) { if (h.img && !up) { if (hold(h.sp)) break; up = true; TODO.delete(h); timed(() => upload(h)); break; } }
     for (const h of order) { if (todoBusy >= 4) break; if (!h.img && !h.p) { todoBusy++; want(h).then(() => { todoBusy--; }); } }
     return;
   }
   if (GPU_Q.size) {
     let best = null, bd = 1e9;
     for (const item of GPU_Q) { const d = Math.abs(item.sp - nTurned); if (d < bd) { bd = d; best = item; } }
-    if (best) { GPU_Q.delete(best); renderer.initTexture(best.t); }
+    if (best && !hold(best.sp)) { GPU_Q.delete(best); timed(() => renderer.initTexture(best.t)); }
   }
 }
 
@@ -817,8 +821,11 @@ function flip(L, dir) {
 }
 function next() { if (nTurned < N) flip(leaves[nTurned], 1); }
 function prev() { if (nTurned > 0) flip(leaves[nTurned - 1], -1); }
+// 一次跳好几页：风景和光直接换到要去的那一页，中间经过的不换
+// 中间那几页的标题、提示、排版也不换，到了再换一次；半路被手按住停下来，就按停下的那页换
+let goalN = -1, passed = false; const sceneN = () => { if (goalN >= 0 && (goalN === nTurned || !pagesMoving())) { goalN = -1; if (passed) onSpread(nTurned); } return goalN >= 0 ? goalN : nTurned; };
 function jumpTo(target, instant = false) {
-  target = clamp(target, 0, N); queue.length = 0;
+  target = clamp(target, 0, N); queue.length = 0; goalN = instant ? -1 : target;
   if (instant) { leaves.forEach((L, i) => { L.tb = i < target ? PI : 0; L.wb = 0; L.goal = L.tb; L.drag = L.hand = null; if (L.sheet) { L.sheet.awake = false; L.sheet.settle = 0; L.key = null; } }); return; }
   let k = 0;
   if (target > nTurned) for (let i = nTurned; i < target; i++) queue.push({ at: tNow + 0.14 * k++, L: leaves[i], dir: 1 });
@@ -1213,7 +1220,7 @@ function tap(hit) {
 
 // ------------------------------------------------------------------ 各页的机关
 // 第 1 章：像素屏幕
-const scr = { c: C.cv(640, 360), t: 0, drawnT: -1, mode: 'chat', hold: 0, tex: null, mesh: null, stampDone: false };
+const scr = { c: C.cv(720, 405), t: 0, drawnT: -1, mode: 'chat', hold: 0, tex: null, mesh: null, stampDone: false };
 scr.tex = new THREE.CanvasTexture(scr.c); scr.tex.colorSpace = THREE.SRGBColorSpace;
 const LEAD = 5.2;
 function screenUpdate(dt, active) {
@@ -1225,8 +1232,9 @@ function screenUpdate(dt, active) {
     if (before < LEAD + 3.2 && scr.t >= LEAD + 3.2) { const d = decals.stamp; d.target = 1; d.slam = 1; noiseBurst(0.12, 300, 90, 0.5); sfx.flap({ size: 0.9, up: false }); }
     if (scr.t > LEAD + 4.6) { scr.hold += dt; if (scr.hold > 1.4) { scr.mode = 'chat'; scr.t = LEAD - 0.05; scr.hold = 0; } scr.t = LEAD + 4.6; }
   }
-  if (scr.t === scr.drawnT) return; scr.drawnT = scr.t; // 像素画只跟时间有关：时间没走（停在聊天那一帧）就不用再画、再上传
-  const src = window.PIX.render(scr.t), g = scr.c.getContext('2d'); g.drawImage(src, 0, 0, 640, 360); scr.tex.needsUpdate = true;
+  // 像素画每秒换 15 格就够（跳舞那段 30 格）；停在聊天那一帧以后不再画、不再上传
+  const chat = scr.mode === 'chat', step = chat && scr.t >= LEAD - 0.05 ? -2 : Math.floor(scr.t * (chat ? 15 : 30)); if (step === scr.drawnT) return; scr.drawnT = step;
+  const src = window.PIX.render(scr.t); if (scr.tex.image !== src) { scr.tex.dispose(); scr.tex.image = src; } scr.tex.needsUpdate = true;
 }
 // 第 3 章：蛋糕上的 8 根蜡烛。吹得越用力、越久，灭得越多
 let blowHold = false;
@@ -1507,6 +1515,7 @@ const aloud = Object.assign(document.createElement('div'), { id: 'aloud', classN
 const reply = Q.has('bake') ? null : setupReply($('#hintrow'), { onToggle: (on) => { lastInput = tNow; document.body.classList.toggle('replying', on); } });
 const showReply = () => { if (reply) reply.btn.style.display = nTurned === N || (nTurned === SP.finale && burstDone) ? '' : 'none'; }; // 封底，或者拆完礼物以后
 function onSpread(n) {
+  if (goalN >= 0 && n !== goalN && pagesMoving()) { passed = true; return; } passed = false;
   if (C.CV === 5) { if (!(dragState && dragState.kind === 'orbit')) recenter(); setTimeout(() => { measureUI(); desk.arrange(VW / VH < 0.8, propLift(), C.CV === 5 ? seenX() : null); }, 80); } // 怎么翻的都回正；提示换了字，重新量一次
   clearTimeout(aloudT); aloudT = setTimeout(() => { aloud.textContent = [C.SPREADS[n].title, ...spreadText(B, n), C.SPREADS[n].hint].join(tx('。', '. ')); }, 700); showReply();
   const sp = C.SPREADS[n]; $('#no').textContent = sp.no; $('#title').textContent = sp.title; $('#hint').textContent = sp.hint;
@@ -1522,7 +1531,7 @@ function onSpread(n) {
   music.set(n === SP.launch || n === SP.finale ? 'full' : 'soft'); music.duck(1);
   if (!Q.has('onescene')) desk.mood(n, n >= moodN ? 1 : -1); moodN = n; // 每页换一套景：桌面色调、光、彩旗
   if (n !== SP.laugh) lg.n = 0; if (n === SP.launch && kn.i) { kn.i = 0; kn.t = 1; keynoteDraw(); }
-  buddyOnSpread(n); pageMem?.apply(n); rotHint(); measureUI();
+  buddyOnSpread(n); pageMem?.apply(n); rotHint(); if (C.CV !== 5) measureUI(); // 风景版在上面 80 毫秒后量：字刚换完就量，浏览器要当场重排一次，翻页的第一帧会顿
   pf.side = n >= pf.from ? -1 : 1; pf.auto = n > pf.from; pf.at = tNow; pf.from = n; // 往后翻先看左页，往回翻先看右页
   if (parent !== window) try { parent.postMessage({ type: 'spread', n }, '*'); } catch (e) {}
 }
@@ -1741,6 +1750,7 @@ function say(text, dur = 2.6) {
   bud.sayAt = tNow; bud.sayUntil = tNow + dur; bud.bubble.visible = true;
 }
 function jump(vy, pose = 'happy', hold = 0.8) { if (bud.state === 'held') return; bud.v.y = Math.max(bud.v.y, vy); bud.state = 'air'; bud.sqv += 3; bud.poseHold = pose; bud.poseUntil = tNow + hold; }
+const _seen = new THREE.Vector3();
 function hop(tx, tz, h = 4) {
   const y0 = bud.p.y, y1 = surfaceY(tx, tz), top = Math.max(y0, y1) + h;
   const vy = Math.sqrt(2 * GRAV * Math.max(0.1, top - y0)), T = vy / GRAV + Math.sqrt(2 * Math.max(0.1, top - y1) / GRAV);
@@ -1898,7 +1908,7 @@ function buddyUpdate(dt) {
   // 翻页的时候纸会扫过整个书面：Clawd 先跳到书前面的桌上让开，纸都落定了再跳回去
   const moving = pagesMoving(); if (moving) bud.sweepT = tNow;
   if (moving && !bud.dodge && bud.state !== 'held' && !intro.on && onBookArea(P)) {
-    bud.dodge = true; bud.task = null; bud.returnAt = -1; hop(clamp(P.x, -W + 2, W - 2), CD / 2 + 2.3 + (C.CV === 5 ? 1.2 : 0), 1.6);
+    bud.dodge = true; bud.task = null; bud.returnAt = -1; bud.sayUntil = Math.min(bud.sayUntil, tNow); hop(clamp(P.x, -W + 2, W - 2), CD / 2 + 2.3 + (C.CV === 5 ? 1.2 : 0), 1.6);
     if (C.CV === 5) { const T = 0.32; V.set((clamp(P.x, -W + 2, W - 2) - P.x) / T, GRAV * T * 0.5 + (0 - P.y) / T, (CD / 2 + 6 - P.z) / T); } // 跳得高一点、远一点，从露出来的纸条上面过去
   }
   if (bud.dodge && !moving && tNow - bud.sweepT > 0.3 && bud.state === 'ground') { bud.dodge = false; if (bud.hopAt < 0) bud.hopAt = tNow + 0.05; }
@@ -1915,7 +1925,9 @@ function buddyUpdate(dt) {
     collideLeaves(P, V); collideDesk(P, V);
     const cx = cam.cur.tx, rx = nTurned > 0 && nTurned < N ? (C.CV === 5 ? W - 1.5 : W + 2.5) : W / 2 + (C.CV === 5 ? 5.5 : 3);
     if (!bud.arriving && (P.x < cx - rx || P.x > cx + rx)) { P.x = clamp(P.x, cx - rx, cx + rx); V.x *= -0.4; }
-    const zMax = D / 2 + (C.CV === 5 ? 6.6 : 4); if (!bud.arriving && (P.z > zMax || P.z < -D / 2 - 2)) { P.z = clamp(P.z, -D / 2 - 2, zMax); V.z *= -0.4; }
+    // 让开的时候也不能跳出画面：脚下那一点始终留在屏幕里
+    let zMax = D / 2 + (C.CV === 5 ? 6.6 : 4); const keep = C.CV === 5 && bud.dodge; if (keep) while (zMax > CD / 2 + 2.6 && _seen.set(P.x, 0, zMax).project(camera).y < -0.9) zMax -= 0.4;
+    if ((!bud.arriving || keep) && (P.z > zMax || P.z < -D / 2 - 2)) { P.z = clamp(P.z, -D / 2 - 2, zMax); V.z *= -0.4; }
     const floor = footY(P.x, P.z);
     if (P.y <= floor && V.y < 0) {
       const imp = -V.y; P.y = floor;
@@ -2076,7 +2088,7 @@ function sceneChanged() { // 返回 true：和上一次画的不一样
   SIG.n = 0; SIG.diff = false; sigObj = null; sigBase = 0;
   spV(camera.matrixWorld); spV(camera.projectionMatrix); sp(VW); sp(CH); sp(renderer.getPixelRatio()); sp(renderer.toneMappingExposure);
   for (const r of reveal) sp(r.value); for (const r of edgeReveal) sp(r.value); if (desk.uni) { spV(desk.uni.tint.value); spV(desk.uni.far.value); spV(desk.uni.edge.value); }
-  scene.traverseVisible(sigVisit); sigObj = null; if (glass) glass.sig(sp); if (desk.vista) desk.vista.sig(sp);
+  scene.traverseVisible(sigVisit); sigObj = null; sp(soak ? 1 : 0); if (glass) glass.sig(sp); if (desk.vista) desk.vista.sig(sp);
   if (SIG.n !== SIG.pn) SIG.diff = true;
   return SIG.diff;
 }
@@ -2092,7 +2104,7 @@ function sim(dt) {
   const STEP = 1 / 240; let k = 0; while (acc >= STEP && k++ < 6) { stepLeaves(STEP); acc -= STEP; } if (acc > STEP) acc = STEP;
   // 合着的时候，封面隔一会儿轻轻掀一下
   if (nTurned === 0 && !dragState && tNow - lastInput > 2.5 && Math.abs(leaves[0].wb) < 0.01 && leaves[0].tb < 0.01) { coverHint += dt; if (coverHint > 3.2) { coverHint = 0; leaves[0].wb = 2.2; } } else coverHint = 0;
-  ambUpdate(dt); if (rig) rig.update(dt, tNow, nTurned, tNow - lastInput < 12 && !CALM && !Q.has('bake'), flame.list.length ? flame.list.filter((f) => f.on).length / flame.list.length : 1, Math.hypot(haul.px, haul.pz)); else desk.light(hemi, sun); layout(dt); updatePieces(dt); for (const o of stuck) placeStuck(o, dt); scrap.update(openK); ribbonUpdate(dt); desk.update(dt, leaves[0].tb < 0.5 ? -1 : leaves[N - 1].tb > PI - 0.5 ? 1 : 0); props?.update(dt);
+  ambUpdate(dt); if (rig) rig.update(dt, tNow, sceneN(), tNow - lastInput < 12 && !CALM && !Q.has('bake'), flame.list.length ? flame.list.filter((f) => f.on).length / flame.list.length : 1, Math.hypot(haul.px, haul.pz)); else desk.light(hemi, sun); layout(dt); updatePieces(dt); for (const o of stuck) placeStuck(o, dt); scrap.update(openK); ribbonUpdate(dt); desk.update(dt, leaves[0].tb < 0.5 ? -1 : leaves[N - 1].tb > PI - 0.5 ? 1 : 0); props?.update(dt);
   screenUpdate(dt, spreadPhi(SP.screen) > 0.4 * PI); flameUpdate(dt, spreadPhi(SP.wish) > 0.5 * PI); confUpdate(dt, nTurned === SP.finale || nTurned === SP.launch); buddyUpdate(dt);
   laughUpdate(dt); phoneUpdate(dt); keynoteUpdate(dt); tray.update(dt, nTurned, tNow, cam.cur.yaw); liquid.update(dt, nTurned, tNow, ambK); liquidTouch(); sceneUpdate();
   if (desk.vista) { const s = dragState; if (s && s.kind === 'pending' && pointers.size === 1 && tNow - s.t0 > 0.36 && !intro.on && (s.hit.leaf || s.hit.tab || s.hit.ribbon) && !s.hit.piece) haulStart(s, { clientX: s.lx, clientY: s.ly }); haulUpdate(dt); }
@@ -2144,8 +2156,17 @@ function grabScreen() {
   return copyRect((x0 * 0.5 + 0.5) * BW - pad, (y0 * 0.5 + 0.5) * BH - pad, (x1 * 0.5 + 0.5) * BW + pad, (y1 * 0.5 + 0.5) * BH + pad);
 }
 // 画一帧：先画书和桌面（第 0 层），要的话再复制屏幕、叠一层水珠（第 1 层），最后画界面玻璃
-let glass = null;
+let glass = null, ground = '', floor = '', soak = null;
+// 有的着色器要到第一次真的画出来才做完：闲下来时把水珠先画一遍，紧接着就被这一帧的画面盖掉，看不出来
+function soakDraw() {
+  const ms = soak, keep = []; soak = null;
+  for (const m of ms) { for (let o = m; o; o = o.parent) { keep.push([o, o.visible]); o.visible = true; } keep.push([m, null, m.frustumCulled]); m.frustumCulled = false; }
+  const nu = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false;
+  camera.layers.set(LIQ_LAYER); renderer.render(scene, camera); camera.layers.set(0); renderer.shadowMap.needsUpdate = nu;
+  for (const [o, v, c] of keep.reverse()) if (v === null) o.frustumCulled = c; else o.visible = v;
+}
 function draw(withGlass = true) {
+  if (soak) soakDraw();
   scene.matrixWorldAutoUpdate = false; renderer.render(scene, camera);
   if (liquid && liquid.drawing()) {
     grab.on.value = grabScreen() ? 1 : 0;
@@ -2162,7 +2183,8 @@ function frame(now) {
   if (now - lastDraw < gapMin) return;
   lastDraw = now;
   const raw = (now - last) / 1000; last = now; const t0 = performance.now();
-  sim(clamp(raw, 0, 0.05)); if (glass) glass.update(clamp(raw, 0, 0.05), VW, CH, UNDER.t); const t1 = performance.now();
+  sim(clamp(raw, 0, 0.05)); if (desk.vista) { const g = desk.vista.under ? 'grass' : 'snow'; if (g !== ground) document.body.dataset.ground = ground = g; const f = desk.vista.floor; if (f !== floor) { document.documentElement.style.setProperty('--floor', floor = f); document.querySelector('meta[name=theme-color]')?.setAttribute('content', f); } } // 底色：手机转屏时画面还没铺满的地方会露出来 // 按钮条的颜色跟着后面真正看到的风景换
+  if (glass) glass.update(clamp(raw, 0, 0.05), VW, CH, UNDER.t); const t1 = performance.now();
   scene.updateMatrixWorld();
   const extSh = renderer.shadowMap.needsUpdate; if (extSh) castersAt = -9;
   const want = shadowWait || extSh || shadowsDirty(), go = want && (!quality.slow || !(odd++ & 1)); if (busyNow()) busyT = tNow;
@@ -2336,10 +2358,10 @@ export const started = (async function start() {
   if (Q.has('yaw')) cam.yaw = cam.cur.yaw = parseFloat(Q.get('yaw')); if (Q.has('pitch')) cam.pitch = cam.cur.pitch = parseFloat(Q.get('pitch'));
   layout(); desk.settle(n0 === 0 ? -1 : n0 === N ? 1 : 0); desk.mood(n0, 1, true); moodN = n0; if (rig) rig.snap(n0); else desk.light(hemi, sun); onSpread(nTurned); { const sp = homeOf(nTurned); bud.spot = nTurned; bud.hopAt = -1; bud.p.set(sp[0], surfaceY(sp[0], sp[1]), sp[1]); }
   cam.cur.tx = cam.tx = nTurned === 0 ? shutX() : nTurned === N ? -shutX() : 0; ui.shift = shiftY(); cam.cur.dist = fitDist();
+  await testBitmap(); if (desk.vista) { desk.vista.bitmap = bitmapOK; desk.vista.busy = () => pagesMoving() || pointers.size > 0; }
   mark('placed'); if (desk.vista) await Promise.race([desk.vista.ready(n0), new Promise((r) => setTimeout(r, 8000))]);
   mark('plate'); setProg(95, tx('准备翻开……', 'Almost ready…'));
   // 先只上传当前这一页（以及下一页）要用的图，其余的进书以后每帧上传一张，避免首次打开卡死
-  await testBitmap();
   { const now = [...TODO].filter((h) => h.sp === n0 || (n0 === 0 && h.sp === 1 && /^face/.test(h.key))); await Promise.all(now.map(want)); for (const h of now) { TODO.delete(h); upload(h); await breathe(); } }
   { const nowGpu = [...GPU_Q].filter((x) => Math.abs(x.sp - n0) <= 1); for (const item of nowGpu) { GPU_Q.delete(item); renderer.initTexture(item.t); await breathe(); } }
   mark('upload'); if (!Q.has('nopre')) {
@@ -2356,7 +2378,7 @@ export const started = (async function start() {
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   requestAnimationFrame((t) => { last = t; frame(t); });
   window.__book.ready = true; if (Q.has('bake')) bake();
-  { const calm = () => { if (sfx.ctx) return; if (pagesMoving() || pointers.size || tNow - lastInput < 1.2) return void setTimeout(calm, 500); try { sfx.warm(); } catch (e) { /* 等第一次点击再说 */ } }; setTimeout(calm, 1300); } // 声音设备等书出现以后、手停下来再准备：放在加载里会卡住动画，放在翻页时会顿一下
+  { const calm = () => { if (pagesMoving() || pointers.size || tNow - lastInput < 1.2) return void setTimeout(calm, 500); if (!calm.water && liquid) { calm.water = 1; const eye = camera.clone(); eye.layers.set(LIQ_LAYER); for (const m of liquid.meshes) renderer.compile(m, eye, scene); soak = liquid.meshes; return void setTimeout(calm, 300); } if ((calm.pix ??= 0) < 5 && window.PIX && nTurned !== SP.screen) { window.PIX.render([1.2, 2.4, 3.6, LEAD - 0.05, LEAD + 0.3][calm.pix++]); return void setTimeout(calm, 260); } if (!sfx.ctx) try { sfx.warm(); } catch (e) { /* 等第一次点击再说 */ } }; setTimeout(calm, 1300); } // 声音设备等书出现以后、手停下来再准备：放在加载里会卡住动画，放在翻页时会顿一下
   // 支持 studio.html 实时控制跳页、装扮开关、放置/删除贴纸、摇贴纸、导出当前页截图
   addEventListener('message', async (e) => {
     // 只听外面那一层页面（studio.html 或嵌入它的页面）的指令；别的窗口发来的不理，免得被别人遥控截图

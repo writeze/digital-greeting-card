@@ -6,14 +6,17 @@
 
 PC やスマートフォンのブラウザでそのままめくれる、3D 飛び出す絵本風のデジタルグリーティングカードです。紙のしなりや光影、折りたたみスマホ型カレンダー、リアルタイム合成の効果音とオルゴール音楽が入っています。ページは厚紙で、閉じると一枚ずつぴったり重なります。
 
+**2.1 の新機能**：英語版クリスマスの 1 冊が、雪山と草原の屋外の景色、使い込んだ革の表紙、透明なガラスのボタンに変わり、スマホでのページめくりもなめらかになりました。[この 1 冊を開く](https://writeze.github.io/digital-greeting-card/?book=christmas-en)。
+
 **2.0 の新機能**：9 冊のひな形、ブラウザだけで 1 ファイルに書き出し、開封日時、合言葉、返事のポストカード、画像版と印刷。変更点は [CHANGELOG.md](CHANGELOG.md)。
 
 - **オンライン体験（動画視聴＋そのままページをめくれます）**：<https://writeze.github.io/digital-greeting-card/start.html?lang=ja>
 - **ライブカスタム工房（ページ別文章編集・ドラッグ固定ステッカー・ミニマル切替・リンク共有）**：<https://writeze.github.io/digital-greeting-card/studio.html?lang=ja>
-- **デモ動画**：[機能とテンプレート概要（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [記念日フルデモ（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
+- **スマホでの様子**：[iPhone Duo（32 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-duo.mp4) · [iPhone（39 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-iphone.mp4)
+- **ほかの本のデモ動画**：[機能とテンプレート概要（48 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-overview.mp4) · [記念日フルデモ（76 秒）](https://writeze.github.io/digital-greeting-card/docs/demo-anniversary.mp4)
 
 <p align="center">
-  <img src="docs/demo-flip.gif" alt="3D 飛び出す絵本デモ" width="720" />
+  <img src="docs/demo-flip.gif" alt="iPhone Duo で開いた英語版クリスマスの本" width="720" />
 </p>
 
 | カスタム工房・Clawd メニュー | ミニマルモード（`?minimal=1`） |

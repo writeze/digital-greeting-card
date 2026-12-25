@@ -349,7 +349,8 @@ void main(){
       U.uC.value[NB + i].set(b.x - (v > 0.01 ? b.vx / v : 0) * r * st * 1.5, b.z - (v > 0.01 ? b.vz / v : 0) * r * st * 1.5, v > 0.4 ? r * (0.78 - st * 0.3) : 0, gw);
     });
   }
-  return {
+  return { meshes: sides.map((S) => S.m), // 主循环闲下来时先把它们的着色器准备好
+   
     drops, update, isOn: () => on,
     // 这一帧要不要画水珠层；要画的话，水珠在屏幕上大概占哪一块（世界坐标的 8 个角，主循环拿去投影）
     drawing: () => sides.some((S) => S.m.visible),

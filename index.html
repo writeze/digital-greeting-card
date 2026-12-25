@@ -290,7 +290,16 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
 #cov i { width: 48.4%; aspect-ratio: 1; margin: 13% 0 8%; border-radius: 50%; background: linear-gradient(var(--sky1, #e6f1fa), var(--sky2, #c9def0)); box-shadow: 0 0 0 calc(var(--cw) * .008) #d6a94c, 0 0 0 calc(var(--cw) * .018) var(--cloth, #f0a5b3), 0 0 0 calc(var(--cw) * .021) #d6a94c, inset 0 calc(var(--cw) * .01) calc(var(--cw) * .02) rgba(80,30,45,.25); }
 #cov b { font: italic 600 calc(var(--cw) * .16) / 1 "Iowan Old Style", "Palatino", Georgia, serif; }
 #cov span { margin-top: .8em; font: 600 calc(var(--cw) * .027) "Iowan Old Style", Georgia, serif; letter-spacing: .32em; }
+/* 风景版的按钮条、提示：清透的液态玻璃，看得清后面的雪和草。雪地上图标用深色，草地上用白色加一点柔和的影子；每一页都是胶囊形 */
+html.study, .study body { background: var(--floor, var(--desk)); transition: background-color .3s; }
+html.study.wglass #rot { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--g-ink); text-shadow: var(--g-shadow); } html.study body[data-sp] #bar, html.study body[data-sp] #hint { outline: none; }
 html.study body[data-sp] { --g-veil: rgba(253,251,247,.62); --g-tint: rgba(253,251,247,.5); --g-hint: rgba(253,251,247,.58); --g-blur: 16px; --g-ink: #2f2a26; --g-shadow: none; --g-svg: none; --g-pat: none; --g-line: rgba(47,42,38,.2); --g-edge: rgba(255,255,255,.75); --ink-on: #35261a; --mute-on: #6b563f; --red-on: #a5281a; } .study #chap { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 9px rgba(255,255,255,.9), 0 0 20px rgba(255,255,255,.85), 0 0 34px rgba(255,255,255,.7); } .study #brand { display: none; } /* 右上角那里放着书，左上角已经有书名 */
+html.study.wglass body[data-sp] { --g-veil: rgba(214,226,246,.10); --g-r: 99px; --g-hr: 99px; --g-ink: #26211d; }
+html.study.wglass body[data-ground="grass"] { --g-veil: rgba(10,34,12,.12); --g-ink: #fff; --g-shadow: 0 0 2px rgba(8,26,8,.55), 0 1px 7px rgba(8,26,8,.6); --g-svg: drop-shadow(0 0 1px rgba(8,26,8,.5)) drop-shadow(0 1px 3px rgba(8,26,8,.55)); --g-line: rgba(255,255,255,.45); }
+html.study.wglass body[data-sp] #bar button, html.study.wglass body[data-sp] #count { font-weight: 650; }
+html.study.wglass body[data-sp] #hint, html.study.wglass body[data-sp] #mic, html.study.wglass body[data-sp] #rot { font-weight: 560; }
+html.study.wglass body[data-sp] #clawdMenu { background: none; --cm-inv: #fff; --cm-fill: rgba(255,255,255,.34); --cm-fill2: rgba(255,255,255,.5); --cm-on: rgba(255,255,255,.82); --g-veil: rgba(253,251,247,.5); --g-ink: #2a2521; --g-shadow: none; --g-svg: none; --g-line: rgba(47,42,38,.2); }
+html.study.wglass body[data-ground="snow"] #clawdMenu { --g-veil: rgba(222,229,242,.55); --cm-fill: rgba(255,255,255,.42); }
 .study #chap::before { content: ''; position: absolute; inset: -22px -46px -22px -40px; z-index: -1; background: radial-gradient(closest-side, rgba(255,255,255,.7), rgba(255,255,255,.42) 55%, transparent); } /* 标题后面一团很淡的白雾，压在深色树上也看得清 */
 /* 雪山日出版的加载：背后就是打开以后的那片雪山（同一张图，不多下载），天从淡蓝慢慢变暖，太阳从山后升上来，封面拱窗外的星星一颗颗亮。只动 transform 和 opacity */
 .study #loading { background: linear-gradient(#cfdaf0, #f1e6e6 38%, #ece7ee); transition: opacity .55s ease, visibility .55s; --cw: min(50vw, 37vh); }

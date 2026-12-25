@@ -19,7 +19,7 @@ const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executab
 const SLOW = process.env.CI ? 3 : 1; // GitHub 的机器没有显卡，画 3D 慢很多，每一步都多等一会儿
 const mine = new AsyncLocalStorage(); // 每项测试自己开的页面，测完就关：没有显卡的机器上，开着的书会一直占着 CPU
 const newContext = async (o) => { const c = await browser.newContext(o); c.setDefaultTimeout(30000 * SLOW); mine.getStore()?.push(c); return c; };
-const PC = { width: 960, height: 620 }, PHONE = { width: 390, height: 844 }, tests = [], test = (name, fn) => tests.push([name, fn]);
+const PC = { width: 960, height: 620 }, PHONE = { width: 390, height: 844 }, less = ({ width, height }) => (SLOW > 1 ? { width: Math.round(width * 0.6), height: Math.round(height * 0.6) } : { width, height }), tests = [], test = (name, fn) => tests.push([name, fn]);
 
 // 开一页，记下所有报错；calm：系统设了「减少动态效果」，跳过开场动画
 async function open(url, { size = PC, wait = 'book', calm = true, touch = false, ...more } = {}) {
@@ -27,7 +27,7 @@ async function open(url, { size = PC, wait = 'book', calm = true, touch = false,
   p.on('pageerror', (e) => p.errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && p.errs.push(m.text())); p.on('requestfailed', (r) => !/^blob:/.test(r.url()) && r.failure()?.errorText !== 'net::ERR_ABORTED' && p.errs.push('没取到 ' + r.url().slice(0, 100)));
   await p.goto(/^(http|file)/.test(url) ? url : base + url); if (wait) await ready(p, wait); return p;
 }
-const ready = (p, what = 'book') => p.waitForFunction((w) => (w === 'book' ? window.__book?.ready : w === 'flat' ? document.documentElement.dataset.flat === 'ready' : document.querySelector(w)), what, { timeout: 60000 * SLOW });
+const ready = (p, what = 'book') => p.waitForFunction((w) => (w === 'book' ? window.__book?.ready : w === 'flat' ? document.documentElement.dataset.flat === 'ready' : document.querySelector(w)), what, { timeout: SLOW > 1 ? 400000 : 60000 }); // 没有显卡时，风景版要几分钟才打得开
 const shot = async (p, name) => { if (SHOTS) { mkdirSync(join(ROOT, 'build/shots'), { recursive: true }); await p.screenshot({ path: join(ROOT, `build/shots/${name}.png`) }); } };
 const clean = (p) => assert.deepEqual(p.errs, []);
 // 画布里是不是真的画了东西：不能只有一种颜色
@@ -51,14 +51,16 @@ test('书里夹着东西：封面是直的一块斜板，每张纸都不贴在�
   const th = left.map(([t, c]) => t - c); assert.ok(th[1] > th[0] + 0.14 && th[2] > th[1] + 0.21, '左边应该越翻越厚：' + th.join()); clean(p);
 });
 test('英文圣诞的风景版：横屏、竖屏都画得出来，转屏不出错，每页都能翻到', async () => {
-  for (const size of [PC, PHONE]) {
-    const p = await open('index.html?book=christmas-en&debug=1', { size, touch: size === PHONE }); assert.equal(await p.evaluate(() => window.__cv), 5); const land = (msg) => p.waitForFunction(() => window.__book.desk.vista.land.material.uniforms.uB.value.image.width > 500, null, { timeout: 15000 * SLOW }).catch(() => assert.fail(msg)); await land('风景图没有显示'); assert.ok(await painted(p) > 20, '画面是空的');
-    for (const n of size === PC ? [3, 8] : [5]) { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 * SLOW }); assert.ok(await painted(p) > 20, `第 ${n} 页是空的`); }
-    await p.setViewportSize({ width: size.height, height: size.width }); await p.evaluate(() => window.__book.step(1)); assert.ok(await painted(p) > 20, '转屏以后是空的'); await p.waitForFunction((tall) => { window.__book.step(0.1); const i = window.__book.desk.vista.land.material.uniforms.uB.value.image; return i.width > 500 && /_t\.webp/.test(i.src) === tall; }, size === PC, { timeout: 15000 * SLOW }).catch(() => assert.fail('转屏以后没换成那个方向的风景图')); await shot(p, `christmas-en-vista-${size.width}`); clean(p);
+  for (const full of [PC, PHONE]) {
+    const size = less(full), p = await open('index.html?book=christmas-en&debug=1', { size, touch: full === PHONE }); assert.equal(await p.evaluate(() => window.__cv), 5); const land = (msg) => p.waitForFunction(() => window.__book.desk.vista.land.material.uniforms.uB.value.image.width > 500, null, { timeout: 15000 * SLOW }).catch(() => assert.fail(msg)); await land('风景图没有显示'); assert.ok(await painted(p) > 20, '画面是空的');
+    for (const n of full === PC ? [3, 8] : [5]) { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 * SLOW }); assert.ok(await painted(p) > 20, `第 ${n} 页是空的`); }
+    // 一次跳好几页：只换到要去的那一页的风景，中间经过的不换、标题也不闪
+    if (full === PC) { const seen = await p.evaluate(async () => { const B = window.__book, u = B.desk.vista.land.material.uniforms.uB, pics = new Set(), names = new Set(), from = document.querySelector('#title').textContent; B.jumpTo(3); for (let i = 0; i < 400; i++) { B.step(0.05); pics.add((u.value.image.src || '').replace(/.*\/|_[tw].*/g, '')); names.add(document.querySelector('#title').textContent); if (i > 40 && !B.busyNow().pages) break; await new Promise((r) => setTimeout(r, 0)); } names.delete(from); return [[...pics], names.size]; }); assert.ok(!seen[0].includes('meadow_gold') && !seen[0].includes('snow_day'), `跳页时换过中间页的风景：${seen[0]}`); assert.equal(seen[1], 1, '跳页时标题闪过了中间页'); }
+    await p.setViewportSize({ width: size.height, height: size.width }); await p.evaluate(() => window.__book.step(1)); assert.ok(await painted(p) > 20, '转屏以后是空的'); await p.waitForFunction((tall) => { window.__book.step(0.1); const i = window.__book.desk.vista.land.material.uniforms.uB.value.image; return i.width > 500 && /_t\.webp/.test(i.src) === tall; }, full === PC, { timeout: 15000 * SLOW }).catch(() => assert.fail('转屏以后没换成那个方向的风景图')); await shot(p, `christmas-en-vista-${full.width}`); clean(p);
   }
 });
 test('风景版自己的图没下载到，书照样打得开', async () => {
-  const p = await open('about:blank', { wait: null }), bad = /assets\/(cover|clawd)\/[^?]+\.webp|assets\/vista\/snow_dawn/; await p.route(bad, (r) => r.abort()); await p.goto(base + 'index.html?book=christmas-en'); await ready(p); assert.ok(await painted(p) > 20, '画面是空的');
+  const p = await open('about:blank', { wait: null, size: less(PC) }), bad = /assets\/(cover|clawd)\/[^?]+\.webp|assets\/vista\/snow_dawn/; await p.route(bad, (r) => r.abort()); await p.goto(base + 'index.html?book=christmas-en'); await ready(p); assert.ok(await painted(p) > 20, '画面是空的');
   await p.evaluate(() => window.__book.jumpTo(3)); await p.waitForFunction(() => { window.__book.step(0.3); return !window.__book.busyNow().pages; }, null, { timeout: 40000 * SLOW }); assert.ok(await painted(p) > 20); const own = p.errs.filter((e) => !/Failed to load resource|ERR_FAILED|^没取到/.test(e)); assert.deepEqual(own, []);
 });
 test('工坊：预览还没加载好就选了页，加载好以后翻到那一页', async () => {

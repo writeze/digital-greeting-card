@@ -1,5 +1,23 @@
 # 更新记录 · Changelog
 
+## 2.1.1（2026-12-25）
+
+### 修复
+
+- **跳页更顺**：一次跳好几页时，风景直接换到要去的那一页，中间经过的不再换一遍。风景图在后台解码，翻页途中不再停顿。
+- 第 2 页的旧电脑屏幕改成每秒画 15 格，不再每帧重画、重传。
+- 第 5 页的水珠提前准备好，翻到时不再顿一下。
+- **iPhone 翻页更顺**：Safari 传一张风景图要 80 毫秒左右，正好卡在翻页里。现在在后台解成像素，再分几帧传完。
+- 手机转屏的那一下，画面还没铺满的地方是草地或雪地的颜色，不再闪一块浅色。
+- 翻页时 Clawd 不会跳出画面，说的话也会跟着收起来。
+
+### 改动
+
+- **按钮条和提示换成清透的玻璃**（英文圣诞那本）：后面的雪、草和花看得清，边缘会折射。雪地上图标用深色，草地上用白色。
+- **展示页和说明文档**放上 iPhone、iPhone Duo 上的两段带壳录屏，加了 2.1 的介绍，英文圣诞那本换了新封面图。
+
+---
+
 ## 2.1.0（2026-12-25）
 
 英文圣诞那本（`?book=christmas-en`）换了一套新样子：户外的风景、旧皮面的封面。加 `?cv=0` 就和其他八本一个样子。导出的单文件和工坊里的预览还是用普通样子。
@@ -59,6 +77,24 @@
 ### 修复
 
 - 工坊里预览还没加载完就选页，不会再跳回第 1 页。
+
+---
+
+## 2.1.1 (2026-12-25), in English
+
+### Fixed
+
+- **Smoother page jumps**: jumping over several pages goes straight to the destination's scenery instead of changing it at every page on the way. Scenery is decoded in the background, so it no longer stalls a page turn.
+- The old computer on page 2 redraws 15 times a second instead of on every frame.
+- The water drops on page 5 are prepared ahead of time, so arriving there no longer stutters.
+- **Smoother page turns on iPhone**: Safari took about 80 ms to upload one scenery picture, right in the middle of a turn. Pictures are now turned into pixels in the background and copied over several frames.
+- While a phone rotates, the area not yet covered shows the colour of the grass or snow instead of a pale flash.
+- Clawd stays inside the picture while pages turn, and the speech bubble closes with the page.
+
+### Changed
+
+- **Clear glass toolbar and hints** (English Christmas book): the snow, grass and flowers behind stay visible, and the edge refracts. Icons are dark on snow and white on grass.
+- **Showcase page and READMEs**: two framed recordings on an iPhone and an iPhone Duo, a section on 2.1, and a new cover picture for the English Christmas book.
 
 ---
 

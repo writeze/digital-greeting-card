@@ -21,6 +21,7 @@ The code is MIT licensed (see `LICENSE`). The sources and licenses of the non-co
 | `assets/sfx/triangle.mp3` | Freesound, cabled_mess <https://freesound.org/people/cabled_mess/sounds/349504/>, same processing | CC0 |
 | `assets/sfx/ding.mp3` | Freesound, LegitCheese <https://freesound.org/people/LegitCheese/sounds/571513/>, same processing | CC0 |
 | Paper sounds when pages turn, background music, music box tunes, 8-bit music on the screen page | Synthesized in the browser with Web Audio, no audio files | The anniversary and New Year tunes were written for this project. The melodies of *Happy Birthday*, *Jingle Bells*, *Silent Night* and *Auld Lang Syne* are in the public domain |
+| `docs/demo-duo.mp4`, `demo-iphone.mp4`, `demo-hero.mp4`, `demo-flip.gif` and their cover pictures | Recorded by this project in the simulator, with phone frames drawn for it. The music is the book's own music box playing Silent Night and Jingle Bells (public domain) | MIT, same as the code; for Clawd see the next row |
 | Clawd (the pixel crab) | Anthropic's mascot, redrawn here in pixels | This is an unofficial personal project, not affiliated with Anthropic. For commercial use, replace it with your own character |
 
 No handwriting font is included. LXGW WenKai, under the SIL Open Font License, is recommended. Download it, convert it to WOFF2, save it as `fonts/hand.woff2`, and turn on the `handFont: 'fonts/hand.woff2'` line in `assets` in your content file.

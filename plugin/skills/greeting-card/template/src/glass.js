@@ -14,7 +14,7 @@ import * as THREE from 'three';
 const VERT = `uniform vec4 uQuad;
 void main(){ vec2 p = uQuad.xy + position.xy * uQuad.zw; gl_Position = vec4(p, 0., 1.); }`;
 // 坐标都是画布像素，左下角为原点。uBox：玻璃的中心和半宽半高；uDrop：液滴；uK：1 个 CSS 像素是几个画布像素
-const FRAG = `uniform sampler2D uScreen; uniform vec2 uRes, uLight; uniform vec4 uBox, uDrop, uGroove, uVeil, uEdge, uDropTint; uniform float uRad, uK, uBlur, uBez, uOp, uL, uG, uGR, uMerge, uPanel, uSilk; uniform sampler2D uSoft; uniform vec4 uSR; uniform vec2 uSZ;
+const FRAG = `uniform sampler2D uScreen; uniform vec2 uRes, uLight; uniform vec4 uBox, uDrop, uGroove, uVeil, uEdge, uDropTint; uniform float uRad, uK, uBlur, uBez, uOp, uL, uG, uGR, uMerge, uPanel, uSilk, uMist; uniform sampler2D uSoft; uniform vec4 uSR; uniform vec2 uSZ;
 // 丝滑的磨砂：从逐级缩小的小图里取 18 个点，没有颗粒，动起来也不闪
 vec3 silk(vec2 fc, float rad){ vec3 s = vec3(0.); float w = 0., lod = log2(max(1., rad * .36)); for (int i = 0; i < 18; i++) { float f = (float(i) + .5) / 18., r = sqrt(f) * rad, a = float(i) * 2.39996, k = exp(-f * 1.6); vec2 p = clamp(fc + vec2(cos(a), sin(a)) * r - uSR.xy, vec2(3.), uSZ - 3.) / uSR.zw; s += textureLod(uSoft, p, lod).rgb * k; w += k; } return s / w; }
 float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
@@ -31,6 +31,10 @@ vec3 soft(vec2 fc, float rad, float rot){
   for (int i = 0; i < 12; i++) { float f = (float(i) + .5) / 12., r = sqrt(f) * rad, a = float(i) * 2.39996 + rot, k = exp(-f * 2.2); s += tap(fc + vec2(cos(a), sin(a)) * r) * k; w += k; }
   return s / w;
 }
+// 清透玻璃用的取样：只取很小一圈，去掉毛刺，不做磨砂
+vec3 clr(vec2 fc, float rad){ vec3 s = tap(fc) * 1.4; float w = 1.4; for (int i = 0; i < 8; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + 1.) / 8.) * rad; s += tap(fc + vec2(cos(a), sin(a)) * r); w += 1.; } return s / w; }
+// 凸起的玻璃边把后面的画面弯进来多少：x 是离边的距离（0 最外面，1 弧面结束）。按弧面的坡度和玻璃的折射率 1.5 算，只有最外面一圈弯得厉害
+float bend(float x){ float q = 1. - clamp(x, .015, 1.), q4 = q * q * q * q, sl = q * q * q / pow(1. - q4, .75), a = atan(sl); return tan(a - asin(sin(a) / 1.5)) * (.62 + .38 * pow(1. - q4, .25)); }
 // 大范围取样：返回模糊后的颜色，a 是这一片有多「花」（亮度的方差）。后面是字、彩纸这种花的东西就多磨砂一点，平的木纹照样全透
 vec4 busy(vec2 fc, float rad, float rot){
   vec3 s = vec3(0.); float q = 0., w = 0.;
@@ -47,7 +51,7 @@ void main(){
   float d = min(dBar, dd);
   // 影子：很淡，往下偏一点，贴着边再深一点；胶囊超出按钮条的那一截也有
   vec2 fs = fc + vec2(0., 4. * uK);
-  float shA = (.13 + .07 * uSilk) * (1. - smoothstep(-4. * uK, 18. * uK, lens ? min(sh(fs), dD(fs)) : sh(fs))) + .05 * (1. - smoothstep(0., 2. * uK, d));
+  float shA = (.13 + .03 * uSilk) * (1. - smoothstep(-4. * uK, 18. * uK, lens ? min(sh(fs), dD(fs)) : sh(fs))) + .05 * (1. - smoothstep(0., 2. * uK, d));
   float aa = clamp(.5 - d, 0., 1.);
   if (aa <= 0.) { if (shA < .002) discard; gl_FragColor = vec4(0., 0., 0., shA * uOp); return; }
   // 这一点上面是哪块玻璃：胶囊盖住的地方算胶囊，别的算按钮条
@@ -69,28 +73,33 @@ void main(){
     wD = smoothstep(1.5 * uK, -3. * uK, ddm) * Lw;
     off += -(fc - uDrop.xy) * .2 * wD - gD * bd * .36 * ed * ed * ed * wD;
   }
-  float rot = fract(sin(dot(fc, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832, bl = uBlur * (1. + .7 * e2);
   vec3 c;
-  if (e2 > .02 || wD > .02 || top) { float sp = top ? .14 : .1; c = vec3(soft(fc + off * (1. - sp), bl, rot).r, soft(fc + off, bl, rot).g, soft(fc + off * (1. + sp), bl, rot).b); } // 边上三种颜色各弯各的，胶囊边上彩边更明显
-  else c = soft(fc + off, bl, rot);
-  // 只在图标那一带磨砂，边上一圈照样透明、照样折射。旋转角用交错梯度噪声，颗粒比纯随机细，看着不脏
-  float ign = fract(52.9829189 * fract(dot(fc, vec2(.06711056, .00583715)))) * 6.2832;
-  vec4 bzv = busy(fc + off, 7. * uK + uBlur * 2., ign); float fz = (1. - uSilk) * .55 * smoothstep(.025, .08, bzv.a) * smoothstep(.9, .35, e); // 只有字这种黑白分明的才柔一半，彩纸、木纹照样清楚
-  if (fz > .01) { vec4 b2 = busy(fc + off, 7. * uK + uBlur * 2., ign + 1.9635), b3 = busy(fc + off, 5. * uK + uBlur * 2., ign + 3.927); bzv.rgb = (bzv.rgb + b2.rgb + b3.rgb) / 3.; } // 花的地方多取两轮，颗粒更细
-  if (uPanel > .5) { // 菜单这种大块的：中间磨砂，字才看得清；边上一圈照样透明、照样折射
-    vec3 p = busy(fc + off, 15. * uK, ign).rgb + busy(fc + off, 15. * uK, ign + 2.1).rgb + busy(fc + off, 9. * uK, ign + 4.2).rgb;
-    bzv.rgb = p / 3.; bzv.rgb = mix(vec3(dot(bzv.rgb, vec3(.2126, .7152, .0722))), bzv.rgb, .72); fz = 1. - .3 * smoothstep(.75, 1., e); // 只有最外面一两个像素看得到折射
+  if (uSilk > .5 && uPanel < .5) { // 风景版：清透的液态玻璃。中间看得清后面的画面，边上一圈按真玻璃的弧面折射，红绿蓝分得开一点
+    float x = s / bz0, bd = bend(x) * bz0 * 1.25, sp = .1 * smoothstep(0., .8, e); vec2 o2 = -g * bd;
+    if (top) o2 -= (fc - uDrop.xy) * .12 * Lw;
+    if (wD > 0.) o2 -= (fc - uDrop.xy) * .2 * wD;
+    float rb = mix(.7, 3.2, uMist) * uK;
+    c = clr(fc + o2, rb); if (sp > .012) { c.r = clr(fc + o2 * (1. - sp), rb).r; c.b = clr(fc + o2 * (1. + sp), rb).b; }
+    // 玻璃自己的颜色很淡（--g-veil）：草地上略深，配白图标；雪地上略冷，配深色图标。后面有白花时把最亮的地方压一点，白图标才看得清
+    float lc = dot(c, vec3(.2126, .7152, .0722)), dk = 1. - smoothstep(.15, .5, dot(uVeil.rgb, vec3(.2126, .7152, .0722)));
+    c *= 1. - dk * .28 * smoothstep(.5, .95, lc); c = mix(c, uVeil.rgb, uVeil.a) * (1. + .05 * smoothstep(.8, .3, lc));
+  } else {
+    float rot = fract(sin(dot(fc, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832, bl = uBlur * (1. + .7 * e2);
+    if (e2 > .02 || wD > .02 || top) { float sp = top ? .14 : .1; c = vec3(soft(fc + off * (1. - sp), bl, rot).r, soft(fc + off, bl, rot).g, soft(fc + off * (1. + sp), bl, rot).b); } // 边上三种颜色各弯各的，胶囊边上彩边更明显
+    else c = soft(fc + off, bl, rot);
+    // 只在图标那一带磨砂，边上一圈照样透明、照样折射。旋转角用交错梯度噪声，颗粒比纯随机细，看着不脏
+    float ign = fract(52.9829189 * fract(dot(fc, vec2(.06711056, .00583715)))) * 6.2832;
+    vec4 bzv = busy(fc + off, 7. * uK + uBlur * 2., ign); float fz = (1. - uSilk) * .55 * smoothstep(.025, .08, bzv.a) * smoothstep(.9, .35, e); // 只有字这种黑白分明的才柔一半，彩纸、木纹照样清楚
+    if (fz > .01) { vec4 b2 = busy(fc + off, 7. * uK + uBlur * 2., ign + 1.9635), b3 = busy(fc + off, 5. * uK + uBlur * 2., ign + 3.927); bzv.rgb = (bzv.rgb + b2.rgb + b3.rgb) / 3.; } // 花的地方多取两轮，颗粒更细
+    if (uPanel > .5) { // 菜单这种大块的：中间磨砂，字才看得清；边上一圈照样透明、照样折射
+      vec3 p = busy(fc + off, 15. * uK, ign).rgb + busy(fc + off, 15. * uK, ign + 2.1).rgb + busy(fc + off, 9. * uK, ign + 4.2).rgb;
+      bzv.rgb = p / 3.; bzv.rgb = mix(vec3(dot(bzv.rgb, vec3(.2126, .7152, .0722))), bzv.rgb, .72); fz = 1. - .3 * smoothstep(.75, 1., e); // 只有最外面一两个像素看得到折射
+    }
+    c = mix(c, bzv.rgb, fz);
+    // 最外面一圈还映出一点玻璃外面的画面，像弯的镜子
+    c = mix(c, tap(fc + g * (s * 2. + 2. * uK)), .14 * e2 * e * (1. - uSilk));
   }
-  c = mix(c, bzv.rgb, fz);
-  // 最外面一圈还映出一点玻璃外面的画面，像弯的镜子
-  c = mix(c, tap(fc + g * (s * 2. + 2. * uK)), .14 * e2 * e * (1. - uSilk));
-  if (uSilk > .5 && uPanel < .5) { // 一整块玻璃：从中间到边用同一种磨砂、同一层白，只有柔化的半径和折射连续地变，看不出里外两层
-    c = silk(fc + off, mix(15., 5.5, smoothstep(0., 1., e2)) * uK);
-    float ml = dot(silk(fc, 34. * uK), vec3(.2126, .7152, .0722)), cl = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(cl), c, 1.26); // 补多少白按一大片的平均亮度算，左右不会一块深一块浅
-    c = mix(c, vec3(1., .996, .988), clamp((.70 - ml) / (1.02 - ml), .05, .60) * (1. - .16 * e2)); c *= 1. - .055 * smoothstep(.68, .86, ml); // 雪地本来就亮，不再加白，反而压一点点，玻璃和雪分得开
-    c += .035 * smoothstep(-1., 1., (fc.y - uBox.y) / max(uBox.w, 1.)); // 上面比下面亮一点点，整块连续
-  }
-  float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.12) * 1.03 + .012;
+  float l = dot(c, vec3(.2126, .7152, .0722)), cg = uSilk * (1. - uPanel); c = mix(vec3(l), c, 1.12) * mix(1.03, 1., cg) + mix(.012, 0., cg);
   // 玻璃的颜色是「染」上去的：保留后面画面的明暗，只换成玻璃的颜色，深色玻璃盖在木纹上不会发灰发紫
   float lv = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, uVeil.rgb * mix(.45 + 1.1 * lv, 1., .75 * uPanel), uVeil.a * (1. - uSilk * (1. - uPanel)) * (1. - .2 * uPanel * e2 * e));
   // 胶囊：点亮的按钮（Clawd）带它自己的颜色；按钮条上紧挨着胶囊的地方暗一点，像胶囊浮在上面
@@ -101,6 +110,13 @@ void main(){
   vec2 L = length(uLight) > 1e-4 ? normalize(uLight) : vec2(-.4472, .8944);
   float lit = dot(g, L), rim = smoothstep(mix(1.05, .8, uSilk) * uK, 0., abs(ds + mix(.55, .45, uSilk) * uK)) * (top ? Lw : 1.), dir = pow(max(lit, 0.), 2.) + .5 * pow(max(-lit, 0.), 3.);
   float el = dot(uEdge.rgb, vec3(.2126, .7152, .0722)), ew = mix(1., .1 + .5 * dir, el);
+  if (uSilk > .5 && uPanel < .5) { // 清透玻璃的边：一圈细亮线，朝光和背光两头最亮；亮线里面贴着一道淡淡的暗，玻璃才有厚度，在雪地上也看得出边
+    float w1 = smoothstep(.85 * uK, 0., abs(ds + .5 * uK)), in1 = exp(-max(s - 1. * uK, 0.) / (2.6 * uK)), hi = pow(max(lit, 0.), 1.6), lo = pow(max(-lit, 0.), 2.2), tl = top ? Lw : 1.;
+    c *= 1. - tl * in1 * (.05 + .13 * lo + .05 * (1. - abs(lit)));
+    c += tl * in1 * .10 * hi + tl * e2 * .035 * hi;
+    c = mix(c, vec3(1.), tl * w1 * (.30 + .62 * hi + .42 * lo));
+    rim = 0.;
+  }
   c = mix(c, uEdge.rgb, rim * uEdge.a * ew * (.28 + .62 * (1. - el)));
   c += rim * ((top ? .12 : 0.) + .7 * pow(max(lit, 0.), 4.) + .3 * pow(max(-lit, 0.), 5.)) + e2 * e * .05 * max(lit, 0.) * (top ? Lw : 1.);
   if (wD > 0.) { // 麦克风的液滴：自己的边
@@ -134,19 +150,19 @@ function spring(o, k, target, w, z, dt) { const v = k + 'v'; o[v] += (w * w * (t
 const HOVER = 0.5; // 槽的深浅：鼠标停在按钮上 0.5，点亮的按钮（.sel）1。液滴只在按下时出现
 
 export function buildGlass({ renderer, grab, tilt, ptr }) {
-  const els = ['#bar', '#hint', '#mic', '#clawdMenu'].map((q) => document.querySelector(q)).filter(Boolean);
+  const els = ['#bar', '#hint', '#mic', '#clawdMenu'].concat(grab.silk ? ['#rot'] : []).map((q) => document.querySelector(q)).filter(Boolean);
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0.5, 0.5, 0);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const items = els.map((el) => {
-    const U = { uSoft: grab.soft, uSR: grab.sr, uSZ: grab.sz, uSilk: { value: grab.silk ? 1 : 0 }, uScreen: grab.tex, uRes: grab.res, uQuad: { value: new THREE.Vector4() }, uBox: { value: new THREE.Vector4() }, uDrop: { value: new THREE.Vector4() }, uGroove: { value: new THREE.Vector4() }, uG: { value: 0 }, uGR: { value: 10 }, uPanel: { value: el.id === 'clawdMenu' ? 1 : 0 }, uMerge: { value: el.tagName === 'BUTTON' ? 1 : 0 }, uRad: { value: 10 }, uK: { value: 1 }, uBlur: { value: 1 }, uOp: { value: 0 }, uBez: { value: 12 }, uL: { value: 0 },
+    const U = { uSoft: grab.soft, uSR: grab.sr, uSZ: grab.sz, uSilk: { value: grab.silk ? 1 : 0 }, uMist: { value: el.id === 'bar' ? 0 : 1 }, uScreen: grab.tex, uRes: grab.res, uQuad: { value: new THREE.Vector4() }, uBox: { value: new THREE.Vector4() }, uDrop: { value: new THREE.Vector4() }, uGroove: { value: new THREE.Vector4() }, uG: { value: 0 }, uGR: { value: 10 }, uPanel: { value: el.id === 'clawdMenu' ? 1 : 0 }, uMerge: { value: el.tagName === 'BUTTON' ? 1 : 0 }, uRad: { value: 10 }, uK: { value: 1 }, uBlur: { value: 1 }, uOp: { value: 0 }, uBez: { value: 12 }, uL: { value: 0 },
       uVeil: { value: new THREE.Vector4(1, 1, 1, 0.08) }, uEdge: { value: new THREE.Vector4(1, 1, 1, 0.6) }, uDropTint: { value: new THREE.Vector4(1, 1, 1, 0) }, uLight: { value: new THREE.Vector2(-0.45, 0.9) } };
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
     m.frustumCulled = false; m.visible = false; scene.add(m);
     // 液滴的状态（CSS 像素）：x、y 位置，w、h 大小，L 大小档（0 没有，HOVER 悬停，1 按下），各自带速度
     const lens = { x: 0, y: 0, xv: 0, yv: 0, w: 44, h: 44, wv: 0, hv: 0, L: 0, Lv: 0, G: 0, Gv: 0, tx: 0, ty: 0, tw: 44, th: 44, tL: 0, tG: 0 };
     const it = { el, m, U, lens, seps: el.querySelectorAll('.sep'), solo: el.tagName === 'BUTTON', down: false, pid: -1, downBtn: null, hoverBtn: null, lit: null, veil: [1, 1, 1, 0.08], edge: [1, 1, 1, 0.6], dtint: [1, 1, 1, 0], col: false, aimBtn: null, selBtn: null };
-    if (el.id === 'clawdMenu') return it; // 菜单只是一块玻璃，里面的按钮不出液滴
+    if (el.id === 'clawdMenu' || el.id === 'rot') return it; // 菜单和转屏提示只是一块玻璃，里面的按钮不出液滴
     el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !it.down) hover(it, btnAt(it, e.clientX, e.clientY)); });
     el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !it.down) hover(it, null); });
     el.addEventListener('pointerdown', (e) => {

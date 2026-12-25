@@ -1,11 +1,12 @@
-// 像素页渲染：window.PIX.render(t) 返回 1920×1080 画布。配置放 window.PIX_CFG = { lead, bubs, who, beat, caption }
+// 像素页渲染：window.PIX.render(t) 返回 720×405 画布。配置放 window.PIX_CFG = { lead, bubs, who, beat, caption }
 {
 
-// 像素页：240×135 的小画布逐帧画好，再按最近邻放大到 1920×1080。render(t) 是纯函数，可逐帧截图。
+// 像素页：240×135 的小画布逐帧画好，再按最近邻放大 3 倍。render(t) 是纯函数，可逐帧截图。
 // 时间线（秒）：0–1.5 聊天气泡；1.5 起鬼畜（和 main.js 里 playBeat 的合成音对齐，150 BPM，16 分 = 0.1 s）；4.7 盖章；到 5.9 结束
 const CFG = window.PIX_CFG || {}; const W = 240, H = 135, LEAD = CFG.lead ?? 1.5, S16 = 0.1;
-const lo = document.createElement('canvas'); lo.width = W; lo.height = H; const g = lo.getContext('2d');
-const out = document.createElement('canvas'); out.width = 1920; out.height = 1080; const o = out.getContext('2d'); o.imageSmoothingEnabled = false;
+const lo = document.createElement('canvas'); lo.width = W; lo.height = H; const g = lo.getContext('2d', { willReadFrequently: true });
+// 下面的坐标都按 1920×1080 写；实际画成 720×405（正好 3 倍），画和传都省力。放在内存里画，不和显卡来回传
+const OUT = 720 / 1920; const out = document.createElement('canvas'); out.width = 720; out.height = 405; const o = out.getContext('2d', { willReadFrequently: true }); o.imageSmoothingEnabled = false;
 const PAL = { navy: '#1d2c66', navy2: '#141f4d', navy3: '#2a3d86', snow: '#eef0f5', k: '#262838', w: '#f4f1ea', b: '#6fc3ff', p: '#f29bb0', r: '#d8402e', y: '#ffd36a', o: '#e8743b', o2: '#b8552a', g: '#8a8fa3', red: '#e2231a' };
 // 坐在雪里低头看手机的人：黑头发、灰毛衣、深色裤子，20 × 20 格
 const PERSON = [
@@ -102,14 +103,14 @@ const renderPixel = (t) => {
   if (inv) invert();
   if (u >= STAMP) stamp(u - STAMP);
   // ---- 放大到输出：平铺 / 翻转 / 缩放 / 马赛克 / 压扁 / 切片错位 / 色差 ----
-  o.setTransform(1, 0, 0, 1, 0, 0); o.fillStyle = '#000'; o.fillRect(0, 0, 1920, 1080); o.imageSmoothingEnabled = false;
+  o.setTransform(OUT, 0, 0, OUT, 0, 0); o.fillStyle = '#000'; o.fillRect(0, 0, 1920, 1080); o.imageSmoothingEnabled = false;
   let src = lo; if (mosaic > 1) { const m = document.createElement('canvas'); m.width = Math.ceil(W / mosaic); m.height = Math.ceil(H / mosaic); const mc = m.getContext('2d'); mc.imageSmoothingEnabled = false; mc.drawImage(lo, 0, 0, m.width, m.height); src = m; }
   const draw = (sx = 0, sy = 0, dx = 0) => { o.save(); o.translate(960 + shake[0] * 8 + dx, 540 + shake[1] * 8); o.scale(zoom * (flip ? -1 : 1), zoom * squash); o.translate(-960, -540);
     if (tiles > 1) { const tw = 1920 / tiles, th = 1080 / tiles; for (let j = 0; j < tiles; j++) for (let i = 0; i < tiles; i++) { o.save(); if ((i + j) % 2) { o.translate(i * tw + tw, j * th); o.scale(-1, 1); o.drawImage(src, 0, 0, tw, th); } else o.drawImage(src, i * tw, j * th, tw, th); o.restore(); } }
     else o.drawImage(src, 0, 0, 1920, 1080); o.restore(); };
   if (slices) { for (let k = 0; k < 9; k++) { const y0 = k * 120; o.save(); o.beginPath(); o.rect(0, y0, 1920, 120); o.clip(); draw(0, 0, (rnd(k + Math.floor(u * 20)) - 0.5) * 160); o.restore(); } }
   else draw();
-  if (rgb) { o.globalCompositeOperation = 'lighter'; o.globalAlpha = 0.35; o.save(); o.filter = 'none'; o.drawImage(out, rgb * 6, 0); o.restore(); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; }
+  if (rgb) { o.globalCompositeOperation = 'lighter'; o.globalAlpha = 0.35; o.save(); o.filter = 'none'; o.drawImage(out, rgb * 6, 0, 1920, 1080); o.restore(); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; }
   if (dark) { o.fillStyle = `rgba(0,0,0,${0.85 * dark})`; o.fillRect(0, 0, 1920, 1080); }
   if (squash < 0.6) { const a = (0.6 - squash) / 0.45, h = Math.max(8, 1080 * squash * 0.25); o.fillStyle = `rgba(255,246,226,${0.75 * a})`; o.fillRect(0, 540 - h / 2, 1920, h); }
   if (flash) { o.fillStyle = '#fff'; o.fillRect(0, 0, 1920, 1080); }

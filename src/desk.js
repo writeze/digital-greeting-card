@@ -386,7 +386,7 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
     c.sky.copy(a.sky).lerp(b.sky, e); c.sun.copy(a.sun).lerp(b.sun, e); c.hemi = a.hemi + (b.hemi - a.hemi) * e; c.sunI = a.sunI + (b.sunI - a.sunI) * e;
     U.tint.value.copy(lin(c.tint)); U.far.value.setRGB(far.r * c.tint[0], far.g * c.tint[1], far.b * c.tint[2]);
     // 网页的底色、手机状态栏的颜色跟着桌面远处的颜色走。只在过渡结束时改一次：改根上的变量要重算整页样式
-    if (k >= 1) { mood.cssAt = t; _c.setRGB(Math.min(1, far.r * c.tint[0]), Math.min(1, far.g * c.tint[1]), Math.min(1, far.b * c.tint[2])); const hex = '#' + _c.getHexString(THREE.LinearSRGBColorSpace); document.documentElement.style.setProperty('--desk', hex); if (k >= 1) document.querySelector('meta[name=theme-color]')?.setAttribute('content', hex); }
+    if (k >= 1) { mood.cssAt = t; _c.setRGB(Math.min(1, far.r * c.tint[0]), Math.min(1, far.g * c.tint[1]), Math.min(1, far.b * c.tint[2])); const hex = '#' + _c.getHexString(THREE.LinearSRGBColorSpace); document.documentElement.style.setProperty('--desk', hex); if (!study) document.querySelector('meta[name=theme-color]')?.setAttribute('content', hex); }
   }
   // 把现在的光交给场景里的灯
   function light(hemiL, sunL) { hemiL.color.copy(mood.cur.sky); hemiL.intensity = mood.cur.hemi; sunL.color.copy(mood.cur.sun); sunL.intensity = mood.cur.sunI; }

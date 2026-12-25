@@ -17,19 +17,45 @@ export const MOMENTS = [
 ];
 // 渲染用的镜头（和 Blender 脚本里的一样）：位置、俯角、横着看多宽
 const LENS = { w: { pos: [0, 35.35, 56.5], p: 0.54, hx: 0.95 }, t: { pos: [0, 100.04, 96.22], p: 0.80, hx: 0.27 } };
+const FLOOR = { meadow_day: '#556e40', meadow_gold: '#6f652c', snow_dawn: '#e7e0df', snow_day: '#e1e5e9', snow_dusk: '#aaaecb' }; // 每种风景近处地面的平均颜色，当网页的底色
 const AREA = { x: 48, z0: -26, z1: 46, k: 8 }; // 留痕迹的那块地：左右各 48，前后 72，每厘米 8 个点
 export function buildStage({ root, touch, renderer, dir = './assets/vista/' }) {
   const turns = matchMedia('(any-pointer: coarse)').matches; let tall = null, n = 0, ver = 0, mix = 1, first = null; const cache = new Map(), use = new Map(); let clock = 0;
   const url = (pic, front, t = tall) => `${dir}${pic}_${t ? 't' : 'w'}${front ? 'f' : ''}.webp`;
   const aimAt = (P, V, o) => { const L = LENS[o.tall ? 't' : 'w']; P.value.set(...L.pos); V.value.set(Math.sin(L.p), Math.cos(L.p), L.hx, o.a * L.hx); }; // 这张图是用哪个镜头渲染的
+  // iPhone 的浏览器内核传一张解码好的大图要 80 毫秒，正好卡在翻页里。第一张量出来慢，后面的就在后台线程里直接解成像素（已经上下翻好），主线程只拷贝，还分成几帧传
+  let job = null, jobs = 0; const wait = new Map();
+  function pixels(u, a) { // a：带透明的图，颜色先乘上透明度，放大时边上才不会发黑
+    job ??= (() => { const src = `onmessage = async (e) => { const { u, i } = e.data; try { const b = await createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none' }), w = b.width, h = b.height, g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); g.setTransform(1, 0, 0, -1, 0, h); g.drawImage(b, 0, 0); b.close(); const d = g.getImageData(0, 0, w, h).data; if (e.data.a) for (let k = 0; k < d.length; k += 4) { const a = d[k + 3] / 255; if (a < 1) { d[k] *= a; d[k + 1] *= a; d[k + 2] *= a; } } postMessage({ i, w, h, d }, [d.buffer]); } catch (x) { postMessage({ i }); } };`, a = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(a);
+      w.onmessage = ({ data: m }) => { wait.get(m.i)?.(m.d ? { raw: new Uint8Array(m.d.buffer), width: m.w, height: m.h } : null); wait.delete(m.i); }; w.onerror = () => { api.slow = false; for (const r of wait.values()) r(null); wait.clear(); }; setTimeout(() => URL.revokeObjectURL(a), 10000); return w; })();
+    return new Promise((r) => { const i = ++jobs; wait.set(i, r); setTimeout(() => { if (wait.delete(i)) r(null); }, 15000); job.postMessage({ u: new URL(u, document.baseURI).href, i, a }); });
+  }
+  // 在后台线程解码（和书页的图一样）。直接打开本地文件时取不到，就用普通图片
+  async function picture(u) {
+    if (api.slow && api.bitmap) try { const a = /f\.webp$/.test(u), r = await pixels(u, a); if (r) { r.pm = a; return r; } } catch { /* 换下面的办法 */ }
+    if (api.bitmap) try { const r = await fetch(u); if (r.ok) return await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { /* 换普通图片再试 */ }
+    const im = new Image(); im.decoding = 'async'; await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = u; }); try { await im.decode?.(); } catch { /* 画的时候再解码 */ } return im;
+  }
   function load(u) {
     use.set(u, ++clock); if (cache.has(u)) return cache.get(u);
-    const o = { u, t: null, tall: /_tf?\.webp$/.test(u) }; o.ready = new Promise((ok) => { const im = new Image(); im.decoding = 'async'; im.onload = async () => { try { await im.decode?.(); } catch {} const t = new THREE.Texture(im); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; o.t = t; o.a = im.height / im.width; ver++; ok(o); trim(); }; o.warm = () => { if (o.t && !o.hot && renderer) { o.hot = true; renderer.initTexture(o.t); } }; im.onerror = () => { if (cache.get(u) === o) cache.delete(u); ok(o); }; im.src = u; });
+    const o = { u, t: null, tall: /_tf?\.webp$/.test(u) };
+    // 送进显卡只要一两毫秒：图已经在后台线程解码好、翻好了。送完就把那份内存还回去
+    o.warm = () => { const t = o.t; if (!t || o.hot || !renderer) return; if (o.raw) { while (!o.strip()); return; } o.hot = true; const t0 = performance.now(); renderer.initTexture(t); if (o.bmp && o.bmp.width * o.bmp.height > 1e6 && performance.now() - t0 > 14) api.slow = true; if (o.bmp) { t.image = { width: o.bmp.width, height: o.bmp.height, src: u }; o.bmp.close(); o.bmp = null; } };
+    // 一次传八分之一，全部传完返回 true
+    o.strip = () => {
+      if (o.hot || !o.raw) { o.warm(); return true; }
+      const t = o.t, { raw, width: w, height: h } = o.raw, gl = renderer.getContext(), n = Math.ceil(h / 8), y = o.row || 0; if (!y) renderer.initTexture(t);
+      renderer.state.bindTexture(gl.TEXTURE_2D, renderer.properties.get(t).__webglTexture); const S = renderer.state.pixelStorei || ((k, v) => gl.pixelStorei(k, v)); S(gl.UNPACK_FLIP_Y_WEBGL, false); S(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S(gl.UNPACK_ALIGNMENT, 4);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, Math.min(n, h - y), gl.RGBA, gl.UNSIGNED_BYTE, raw, y * w * 4); renderer.state.unbindTexture(); o.row = y + n; ver++;
+      if (o.row < h) return false; t.image = { width: w, height: h, src: u }; o.raw = null; o.hot = true; return true;
+    };
+    o.drip = async () => { while (!o.strip()) await new Promise((r) => { requestAnimationFrame(() => r()); setTimeout(r, 60); }); };
+    o.ready = picture(u).then((im) => { const t = im.raw ? new THREE.FramebufferTexture(im.width, im.height) : new THREE.Texture(im); if (im.raw) { t.flipY = false; o.raw = im; o.pm = im.pm; } t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; if (im.close) { t.flipY = false; o.bmp = im; } t.needsUpdate = true; o.t = t; o.a = im.height / im.width; ver++; trim(); return o; }, () => { if (cache.get(u) === o) cache.delete(u); return o; });
     cache.set(u, o); return o;
   }
   // 显存里最多留 6 张，最久没用的先放掉
   let keep = new Set(); const inUse = (t) => t === U.uA.value || t === U.uB.value || t === FU.uF.value;
-  function trim() { const L = [...cache.keys()].filter((u) => cache.get(u).t && !keep.has(u) && !inUse(cache.get(u).t)).sort((a, b) => use.get(a) - use.get(b)); while (cache.size > 6 && L.length) { const u = L.shift(); cache.get(u).t.dispose(); cache.delete(u); use.delete(u); } }
+  function trim() { const L = [...cache.keys()].filter((u) => cache.get(u).t && !keep.has(u) && !inUse(cache.get(u).t)).sort((a, b) => use.get(a) - use.get(b)); while (cache.size > 6 && L.length) { const u = L.shift(); cache.get(u).t.dispose(); cache.get(u).bmp?.close(); cache.delete(u); use.delete(u); } }
   const blank = (() => { const c = cv(2, 2), g = c.getContext('2d'); g.fillStyle = '#e9edf4'; g.fillRect(0, 0, 2, 2); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t; })();
   // —— 痕迹：一张灰度图，越亮压得越深
   const TW = AREA.x * 2 * AREA.k, TH = (AREA.z1 - AREA.z0) * AREA.k, tc = cv(TW, TH), tg = tc.getContext('2d', { willReadFrequently: false }), tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.NoColorSpace; tt.generateMipmaps = false; tt.minFilter = THREE.LinearFilter; tt.flipY = false;
@@ -62,23 +88,24 @@ export function buildStage({ root, touch, renderer, dir = './assets/vista/' }) {
   // 影子落在地上
   const sm = new THREE.ShadowMaterial({ color: '#4a5f9c', opacity: 0.5 }), sh = new THREE.Mesh(new THREE.PlaneGeometry(150, 110).rotateX(-Math.PI / 2), sm); sh.receiveShadow = true; sh.renderOrder = -8; sh.position.y = -0.03; root.add(sh); sm.polygonOffset = true; sm.polygonOffsetFactor = -1; sm.depthWrite = false;
   // 书前沿的那一排草，只盖住封底的边，不伸到纸页前面
-  const FU = { uF: { value: blank }, uPf: { value: new THREE.Vector3() }, uLf: { value: new THREE.Vector4() }, uO: { value: 0 }, uTb: U.uTb }, fm = new THREE.ShaderMaterial({ uniforms: FU, transparent: true, depthWrite: false, vertexShader: VS, fragmentShader: `varying vec3 vP; ${PROJ} uniform sampler2D uF; uniform float uO; uniform vec3 uTb, uPf; uniform vec4 uLf; void main() { vec4 c = texture2D(uF, lens(vP, uPf, uLf)); gl_FragColor = vec4(c.rgb * uTb, c.a * uO * smoothstep(0.0, 0.5, vP.y) * smoothstep(1.7, 0.8, vP.y)); }` });
+  const FU = { uF: { value: blank }, uPf: { value: new THREE.Vector3() }, uLf: { value: new THREE.Vector4() }, uO: { value: 0 }, uPm: { value: 0 }, uTb: U.uTb }, fm = new THREE.ShaderMaterial({ uniforms: FU, transparent: true, depthWrite: false, vertexShader: VS, fragmentShader: `varying vec3 vP; ${PROJ} uniform sampler2D uF; uniform float uO, uPm; uniform vec3 uTb, uPf; uniform vec4 uLf; void main() { vec4 c = texture2D(uF, lens(vP, uPf, uLf)); if (uPm > 0.5) c.rgb /= max(c.a, 0.004); gl_FragColor = vec4(c.rgb * uTb, c.a * uO * smoothstep(0.0, 0.5, vP.y) * smoothstep(1.7, 0.8, vP.y)); }` });
   const fringe = new THREE.Mesh(new THREE.PlaneGeometry(56, 7).translate(0, 3.5, 0), fm); { const p = fringe.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 14.7); } fringe.renderOrder = 5; fringe.visible = false; fringe.frustumCulled = false; root.add(fringe);
   const shade = new THREE.Color(MOMENTS[0].shade[0]), goal = new THREE.Color(), one = [1, 1, 1], meadow = (M) => M.pic.startsWith('meadow');
   const setT = (c, v, M) => { c.setRGB(...(M.tint || one)); const f = M.veil || ['#ffffff', 0], k = new THREE.Color().setStyle(f[0], THREE.NoColorSpace); v.set(k.r, k.g, k.b, f[1]); };
-  let shown = null, pend = null, green = 0, tries = 0;
+  let shown = null, was = null, pend = null, green = 0, tries = 0;
   function show(o, M, now, turn) {
     if (now || !shown) { U.uA.value = U.uB.value = o.t; aimAt(U.uPa, U.uLa, o); setT(U.uTa.value, U.uVa.value, M); setT(U.uTb.value, U.uVb.value, M); mix = 1; }
     else { U.uA.value = U.uB.value; U.uPa.value.copy(U.uPb.value); U.uLa.value.copy(U.uLb.value); U.uTa.value.copy(U.uTb.value); U.uVa.value.copy(U.uVb.value); U.uB.value = o.t; setT(U.uTb.value, U.uVb.value, M); mix = 0; if (!turn && meadow(shown) !== meadow(M)) wipe(); }
-    aimAt(U.uPb, U.uLb, o); if (o.tall) U.uBc.value.set(0.5, 0.60, 0.405, 0.765); else U.uBc.value.set(0.576, 0.20, 0.235, 0.765); U.uFlat.value = turn ? 1 : 0; shown = M; ver++; U.uMix.value = mix;
+    aimAt(U.uPb, U.uLb, o); if (o.tall) U.uBc.value.set(0.5, 0.60, 0.405, 0.765); else U.uBc.value.set(0.576, 0.20, 0.235, 0.765); U.uFlat.value = turn ? 1 : 0; was = now || !shown ? M : shown; shown = M; ver++; U.uMix.value = mix;
   }
   async function go(k, now, turn) {
     n = k; const M = MOMENTS[k] || MOMENTS[0], me = (pend = {}), other = turns ? [url(M.pic, false, !tall)] : [], near = [1, -1].map((d) => MOMENTS[k + d]).filter(Boolean).map((N) => url(N.pic)); keep = new Set([url(M.pic), url(M.pic, true), ...near, ...other]); const o = load(url(M.pic)), f = meadow(M) ? load(url(M.pic, true)) : null; if (!o.t) await o.ready; if (pend !== me) return o; if (!o.t) { if (tries < 4) setTimeout(() => { if (pend === me) go(k, now, turn); }, 1500 * ++tries); return o; } // 没下载成功：先留着原来的画面，过一会儿再试
-    tries = 0; if (shown !== M || now || U.uB.value !== o.t) show(o, M, now, turn);
-    if (f) f.ready.then(() => { if (pend === me && f.t) { FU.uF.value = f.t; aimAt(FU.uPf, FU.uLf, f); fringe.userData.ok = true; ver++; } }); else fringe.userData.ok = false;
+    tries = 0; if (now) o.warm(); else { await o.drip(); if (pend !== me) return o; } if (shown !== M || now || U.uB.value !== o.t) show(o, M, now, turn);
+    if (f) f.ready.then(() => { if (pend !== me || !f.t) return; return f.drip(); }).then(() => { if (pend === me && f.t && f.hot) { FU.uF.value = f.t; FU.uPm.value = f.pm ? 1 : 0; aimAt(FU.uPf, FU.uLf, f); fringe.userData.ok = true; ver++; } }); else fringe.userData.ok = false;
     // 前后两页的图先取好，翻过去不用等
     // near 是前后两页；other：会转屏的设备，这一页另一个方向的图也先备好
-    setTimeout(async () => { for (const w of [near[0], ...other, near[1]]) { if (!w || pend !== me) continue; const a = load(w); await a.ready; if (pend === me) await new Promise((r) => (window.requestIdleCallback || ((q) => setTimeout(q, 60)))(() => { a.warm(); r(); }, { timeout: 900 })); } if (pend === me) trim(); }, now ? 1800 : 500); return o;
+    setTimeout(async () => { for (const w of [near[0], ...other, near[1]]) { if (!w || pend !== me) continue; const a = load(w); await a.ready; while (pend === me && api.busy()) await new Promise((r) => setTimeout(r, 120)); // 纸在动的时候先等等
+      if (pend === me) await new Promise((r) => (window.requestIdleCallback || ((q) => setTimeout(q, 60)))(() => { a.drip().then(r); }, { timeout: 900 })); } if (pend === me) trim(); }, now ? 1800 : 500); return o;
   }
   function arrange(t) { t = !!t; if (t === tall) return; const was = tall; tall = t; if (was !== null) go(n, false, true); } // 图没到之前，旧图还按它自己的镜头放着，不会变形
   // 画一笔：从 (x0,z0) 到 (x1,z1)，r 半径，k 压多深
@@ -86,7 +113,9 @@ export function buildStage({ root, touch, renderer, dir = './assets/vista/' }) {
   // 书压出的印子：边是软的。用影子的模糊来画，苹果手机上也一样
   function print(x0, x1, z0, z1, k = 0.9) { const K = AREA.k, far = 4000; tg.save(); tg.globalCompositeOperation = 'lighten'; const c = Math.round(255 * k); for (const [o, blur, a] of [[0.35, 1.5, 0.42], [0, 0.7, 1]]) { const v = Math.round(c * a); tg.shadowColor = `rgb(${v},${v},${v})`; tg.shadowBlur = blur * K; tg.shadowOffsetX = far; tg.fillStyle = '#000'; tg.beginPath(); tg.roundRect(tx(x0 - o) - far, tz(z0 - o), (x1 - x0 + 2 * o) * K, (z1 - z0 + 2 * o) * K, 1.2 * K); tg.fill(); } tg.restore(); tt.needsUpdate = true; marks = true; idle = 0; ver++; }
   const api = {
-    arrange, stroke, print, wipe, shade, land, get meadow() { return green > 0.5; }, get opacity() { return sm.opacity; },
+    bitmap: false, slow: false, busy: () => false, // 能不能在后台解码；现在是不是正在翻页（都由 main.js 填）
+    // under：屏幕中间（按钮条后面）现在看到的是不是草地；floor：近处地面的颜色
+    arrange, stroke, print, wipe, shade, land, get meadow() { return green > 0.5; }, get under() { const M = U.uMix.value > 0.5 ? shown : was; return !!M && meadow(M); }, get floor() { const M = U.uMix.value > 0.5 ? shown : was; return (M && FLOOR[M.pic]) || FLOOR.snow_day; }, get opacity() { return sm.opacity; },
     ready: (k) => { first = go(k, true); return first; },
     snap(k) { if (k !== n || !shown) go(k, true); const M = MOMENTS[k] || MOMENTS[0]; shade.set(M.shade[0]); sm.color.copy(shade); sm.opacity = M.shade[1]; green = meadow(M) ? 1 : 0; U.uK.value.x = green; U.uBow.value = M.bow || 0; },
     sig(sp) { sp(ver); sp(mix); sp(U.uBow.value); sp(FU.uO.value); sp(U.uK.value.x); },
