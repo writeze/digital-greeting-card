@@ -1,6 +1,8 @@
 // 书里的文案、每一页的画面和立体件。所有图都经过 art(key, …)：
 // 开发时现画（用本机字体）；打包时把画好的图存成图片嵌进 HTML，手机上不依赖字体。
 // 字、照片、角色说的话都在 content/book.js，这里只管怎么画。
+import { CLOTHS, SC, paintCover } from './cover-art.js';
+import { leather, paintTome, paintWindow } from './tome.js';
 import B from '../content/book.js';
 import THEMES from '../themes/index.js';
 const PG = B.pages;
@@ -12,7 +14,8 @@ const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search
 // 主题：内容文件里的 theme，开发时 ?theme= 可以临时换；?fall= 可单独换飘落物
 const BASE_TH = THEMES[QS.get('theme')] || THEMES[typeof window !== 'undefined' && window.__THEME] || THEMES[B.theme] || THEMES.winter;
 const FALL_OV = QS.get('fall') || B.fallOverride;
-export const TH = FALL_OV ? { ...BASE_TH, fall: FALL_OV } : BASE_TH;
+export const TH = FALL_OV ? { ...BASE_TH, fall: FALL_OV } : { ...BASE_TH };
+export const CV = (typeof window !== 'undefined' && window.__cv) || +QS.get('cv') || 0; if (CV) TH.cover = { ...TH.cover, cloth: CLOTHS[CV] }; // 封面定样：?cv=1|2|3
 const TP = TH.pages;
 
 // 预制节日/主题绘本贴纸包（透明 WebP，MIT 许可），支持通过 ?stickers= 或 B.stickerPack 切换，也可叠加用户上传的 B.customStickers
@@ -49,7 +52,7 @@ if (SLOTS) { const walk = (o, path) => { if (typeof o === 'string') { if (o.leng
 // '#rrggbb' + 透明度 → rgba()
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
-export const BOOK = { W: 19, D: 26, over: 0.45, tCover: 0.34 };
+export const BOOK = CV === 5 ? { W: 19, D: 26, over: 0.8, tCover: 0.38 } : { W: 19, D: 26, over: 0.45, tCover: 0.34 }; // over：硬壳比书页大一圈，翻开时四周露出皮边
 export const NLEAF = 8;
 // 每个跨页是第几个。加页、换顺序只改这里和 FACE
 export const SP = { cover: 0, toc: 1, screen: 2, laugh: 3, photo: 4, launch: 5, wish: 6, finale: 7, end: 8 };
@@ -111,7 +114,15 @@ const BAKED = (typeof window !== 'undefined' && window.__BAKED) || null;
 export const ART = {}; // key -> canvas（打包时导出）
 export function art(key, w, h, draw) {
   if (BAKED && BAKED[key]) return BAKED[key];
-  const c = cv(w, h); draw(c.getContext('2d'), w, h); ART[key] = c; return c;
+  const c = cv(w, h); draw(c.getContext('2d'), w, h); if (CV === 5 && /^face\d+$/.test(key) && key !== 'face0') old(c, +key.slice(4)); ART[key] = c; return c;
+}
+// 书页做旧：颜色收一点，纸发黄，四边发暗，有几块水渍
+function old(c, f) {
+  const g = c.getContext('2d'), w = c.width, h = c.height, cover = f === 1 || f >= 2 * NLEAF - 2, m = cover ? w * 0.052 : 0; if (f === 2 * NLEAF - 1) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(f === 1 ? m : 0, m, w - (cover ? m : 0), h - 2 * m); g.clip();
+  g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.12; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.fillStyle = '#fcf6e9'; g.fillRect(0, 0, w, h); rnd(f * 37 + 5);
+  for (let i = 0; i < 16; i++) { const x = rnd() * w, y = rnd() * h, r = 90 + rnd() * 260, a = 0.02 + rnd() * 0.035, v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, `rgba(150,100,48,${a})`); v.addColorStop(1, 'rgba(150,100,48,0)'); g.fillStyle = v; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (const [x0, y0, x1, y1] of [[0, 0, 0, 90], [0, h, 0, h - 90], [0, 0, 80, 0], [w, 0, w - 80, 0]]) { const v = g.createLinearGradient(x0, y0, x1, y1); v.addColorStop(0, 'rgba(140,92,44,.22)'); v.addColorStop(0.3, 'rgba(150,104,56,.07)'); v.addColorStop(1, 'rgba(130,82,36,0)'); g.fillStyle = v; g.fillRect(0, 0, w, h); }
+  g.restore(); grain(g, w, h, 0.1);
 }
 export function cv(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
 let rs = 1;
@@ -119,7 +130,7 @@ const rnd = (seed) => { if (seed !== undefined) rs = seed; rs = (rs * 16807) % 2
 
 // ---------------------------------------------------------------- 画图小工具
 let noise;
-function grain(g, w, h, a = 0.06) {
+export function grain(g, w, h, a = 0.06) {
   if (!noise) { noise = cv(256, 256); const n = noise.getContext('2d'), id = n.createImageData(256, 256); rnd(7); for (let i = 0; i < id.data.length; i += 4) { const v = 110 + rnd() * 140; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } n.putImageData(id, 0, 0); }
   g.save(); g.globalAlpha = a; g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(noise, 'repeat'); g.fillRect(0, 0, w, h); g.restore();
 }
@@ -219,13 +230,14 @@ function dottedHeart(g, x, y, s) {
   }
 }
 function cloth(g, w, h, base = TH.cover.cloth) {
+  if (CV === 5 && base === TH.cover.cloth) { g.drawImage(leather('', ...COVER_PX), 0, 0, w, h); return; }
   const dk = TH.cover.dark; g.fillStyle = base; g.fillRect(0, 0, w, h);
   g.globalAlpha = 0.07; for (let y = 0; y < h; y += 3) { g.fillStyle = y % 6 ? '#fff' : dk; g.fillRect(0, y, w, 1); }
   for (let x = 0; x < w; x += 3) { g.fillStyle = x % 6 ? '#fff' : dk; g.fillRect(x, 0, 1, h); }
   g.globalAlpha = 1; grain(g, w, h, 0.1);
   const v = g.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, rgba(TH.cover.dark, 0.3)); g.fillStyle = v; g.fillRect(0, 0, w, h);
 }
-function endpaper(g, w, h, spine, tone = '#f8f3ea') { cloth(g, w, h); const m = 24; g.save(); g.translate(spine === 'left' ? 4 : m, m); paper(g, w - m - 4 - (spine === 'left' ? m - 4 : 0), h - m * 2, spine, tone); g.restore(); }
+function endpaper(g, w, h, spine, tone = '#f8f3ea') { cloth(g, w, h); const m = CV === 5 ? 50 : 24; g.save(); g.translate(spine === 'left' ? 4 : m, m); paper(g, w - m - 4 - (spine === 'left' ? m - 4 : 0), h - m * 2, spine, tone); g.restore(); }
 function snowGround(g, w, h, top = 0.58, seed = 11) {
   rnd(seed); const y0 = h * top;
   for (let k = 0; k < 3; k++) {
@@ -423,7 +435,7 @@ export const LOOSE = [
 // 给装饰类贴纸编槽位号：切到节日贴纸包或用户上传贴纸时，这些位置自动换成对应贴纸图，依然支持揭起和重力滑落
 { let slot = 0; for (const o of LOOSE) if (o.kind === 'star' || o.kind === 'heart' || o.kind === 'flake') o.slot = slot++; }
 // 生日页的字占的位置（世界坐标 x0, z0, x1, z1）：落下来的贴纸围在字的四周
-export const TEXT_BOX = { [SP.finale]: [[-17.4, 1.3, -6.2, 9.5], [1.1, 5.4, 10.0, 9.3]] };
+export const TEXT_BOX = { [SP.finale]: CV === 5 ? [[-17.4, 1.3, -1.6, 9.0], [1.1, 5.4, 13.6, 9.3]] : [[-17.4, 1.3, -6.2, 9.5], [1.1, 5.4, 10.0, 9.3]] };
 export function makeStickerCanvas(im, key) {
   const S = 240;
   const draw = (g) => {
@@ -477,12 +489,24 @@ function drawKeynote(g, w, h) { g.fillStyle = '#1d1d1f'; rr(g, 0, 0, w, h, w * 0
 // 面序号：2i = 第 i 张的正面（在右边时朝上），2i+1 = 反面（翻到左边后朝上）
 // 封面上哪里是烫金：和封面同时画出来的一张遮罩，main.js 用它给金色的地方加上金属反光
 let coverFoil = null;
-export function coverMask(img) { return art('face0:m', COVER_PX[0], COVER_PX[1], (g, w, h) => { if (!coverFoil) FACE[0](cv(w, h).getContext('2d'), w, h, img); g.drawImage(coverFoil, 0, 0); }); }
+export function coverMask(img) { if (CV) { faceArt(0, img); return coverFoil; } return art('face0:m', COVER_PX[0], COVER_PX[1], (g, w, h) => { if (!coverFoil) FACE[0](cv(w, h).getContext('2d'), w, h, img); g.drawImage(coverFoil, 0, 0); }); }
 export function faceArt(f, img) {
   const [pw, ph] = PAGE_PX, [cw, ch] = COVER_PX;
+  if (CV && f === 0) return ART.face0 || designed(img);
   const isCover = f === 0 || f === 1 || f === 2 * NLEAF - 2 || f === 2 * NLEAF - 1;
   const [w, h] = isCover ? [cw, ch] : [pw, ph];
   return art('face' + f, w, h, (g) => FACE[f](g, w, h, img));
+}
+// 设计过的封面：1.5 倍精度。foil(_, 画)：画两遍，一遍进遮罩，一遍是压进纸里的金色
+function designed(img) {
+  return art('face0', COVER_PX[0] * SC, COVER_PX[1] * SC, (g) => {
+    coverFoil = cv(COVER_PX[0] * SC, COVER_PX[1] * SC); const mk = coverFoil.getContext('2d'); mk.fillStyle = '#000'; mk.fillRect(0, 0, coverFoil.width, coverFoil.height); for (const q of [g, mk]) q.scale(SC, SC);
+    if (CV === 4) return paintTome(g, mk); if (CV === 5) return paintWindow(g, mk, img);
+    const [w, h] = COVER_PX, G = g.createLinearGradient(0, 0, w, h * 0.9); [[0, '#b98a3c'], [0.25, '#ecd08a'], [0.4, '#fbe9b8'], [0.55, '#d9b35c'], [0.75, '#c39443'], [1, '#e6c67c']].forEach(([t, c]) => G.addColorStop(t, c));
+    const foil = (_, run) => { for (const [q, c, dy] of [[mk, '#ff0000', 0], [g, rgba(TH.cover.dark, 0.45), 1.6], [g, 'rgba(255,248,225,0.22)', -1], [g, G, 0]]) { q.save(); q.translate(0, dy); q.fillStyle = q.strokeStyle = c; run(q); q.restore(); } };
+    foil.cut = (run, c) => { for (const [q, col] of [[mk, '#000'], [g, c]]) { q.save(); q.fillStyle = q.strokeStyle = col; run(q); q.restore(); } };
+    paintCover(CV, g, img, foil, () => cloth(g, w, h));
+  });
 }
 const FACE = [
   // 0 封面：布面精装，烫金。双线框和四角小花，手写英文，中间圆窗里是角色或合照，下面烫名字，最下面一只烫金的像素 Clawd
@@ -779,12 +803,20 @@ function drawClawdPose(g, w, h, pose) {
 }
 export const CLAWD_POSES = ['c', 'l', 'r', 'blink', 'happy', 'up', 'wow', 'squint', 'love', 'sleep'];
 // Clawd 每一页的小装扮：也是剪下来的卡纸，戴在头上（墨镜挂在眼睛前面）。[宽, 高]，厘米
-export const CLAWD_WEAR = { phones: [4.9, 2.5], beanie: [3.5, 1.7], shades: [3.7, 0.86], party: [1.9, 2.5], nightcap: [3.3, 2.3] };
+export const CLAWD_WEAR = { phones: [4.9, 2.5], beanie: [3.5, 1.7], shades: [3.7, 0.86], party: [1.9, 2.5], nightcap: [3.3, 2.3], cape: [4.7, 1.66] };
+const CAPE_BACK = [6.5, 4.05]; // 披风分两片：身后一大片，身前两道衣襟和一枚星扣
 export function wearArt(kind) {
-  const [wcm, hcm] = CLAWD_WEAR[kind], PI = Math.PI;
+  const [wcm, hcm] = kind === 'capeback' ? CAPE_BACK : CLAWD_WEAR[kind], PI = Math.PI, gold = '#dcae5a', velvet = (y0, y1) => { const v = g0.createLinearGradient(0, y0, 0, y1); v.addColorStop(0, '#7566c4'); v.addColorStop(1, '#43378a'); return v; }, spark = (x, y, r) => { g0.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 2, q = i % 2 ? r * 0.3 : r; g0.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g0.closePath(); g0.fill(); }; let g0 = null;
   return pieceArt('wear_' + kind, wcm, hcm, (g, w, h) => {
-    g.lineJoin = 'round'; g.lineCap = 'round';
-    if (kind === 'phones') { // 头戴耳机：一根弧形头梁，两边是耳罩
+    g.lineJoin = 'round'; g.lineCap = 'round'; g0 = g;
+    if (kind === 'capeback') { // 立领、两肩、散开的下摆，下摆一道金边
+      const P = (m) => { g.beginPath(); g.moveTo(w * 0.2 + m, h * 0.02 + m); g.quadraticCurveTo(w * 0.3, h * 0.16 + m, w * 0.36, h * 0.2 + m); g.lineTo(w * 0.64, h * 0.2 + m); g.quadraticCurveTo(w * 0.7, h * 0.16 + m, w * 0.8 - m, h * 0.02 + m); g.quadraticCurveTo(w * 0.83 - m, h * 0.3, w * 0.86 - m, h * 0.42); g.quadraticCurveTo(w * 0.92 - m, h * 0.7, w - m, h * 0.93 - m); for (let i = 0; i < 5; i++) { const x0 = w - m - (w - 2 * m) * i / 5, x1 = w - m - (w - 2 * m) * (i + 1) / 5; g.quadraticCurveTo((x0 + x1) / 2, h * 1.05 - m, x1, h * 0.93 - m); } g.quadraticCurveTo(w * 0.08 + m, h * 0.7, w * 0.14 + m, h * 0.42); g.quadraticCurveTo(w * 0.17 + m, h * 0.3, w * 0.2 + m, h * 0.02 + m); g.closePath(); };
+      P(0); g.fillStyle = velvet(0, h); g.fill(); g.save(); g.clip(); for (const x of [0.1, 0.22, 0.78, 0.9]) { const v = g.createLinearGradient(w * (x - 0.05), 0, w * (x + 0.05), 0); v.addColorStop(0, 'rgba(8,6,26,0)'); v.addColorStop(0.5, 'rgba(8,6,26,.42)'); v.addColorStop(1, 'rgba(150,140,220,.16)'); g.fillStyle = v; g.beginPath(); g.moveTo(w * (0.5 + (x - 0.5) * 0.62) - w * 0.02, h * 0.2); g.lineTo(w * (x - 0.05), h); g.lineTo(w * (x + 0.05), h); g.fill(); }
+      g.fillStyle = gold; [[0.13, 0.8, 0.055], [0.19, 0.56, 0.035], [0.87, 0.8, 0.055], [0.81, 0.56, 0.035], [0.24, 0.24, 0.03], [0.76, 0.24, 0.03], [0.08, 0.93, 0.02], [0.92, 0.92, 0.02], [0.9, 0.62, 0.018], [0.1, 0.65, 0.018]].forEach(([x, y, r]) => spark(w * x, h * y, h * r)); g.restore(); P(h * 0.022); g.strokeStyle = gold; g.lineWidth = h * 0.018; g.stroke();
+    } else if (kind === 'cape') { // 身前：衣襟只搭在两边，不挡脸；中间一条链子、一枚星扣
+      for (const q of [0, 1]) { g.save(); if (q) { g.translate(w, 0); g.scale(-1, 1); } g.beginPath(); g.moveTo(w * 0.07, h * 0.05); g.quadraticCurveTo(w * 0.14, -h * 0.02, w * 0.215, h * 0.07); g.quadraticCurveTo(w * 0.2, h * 0.5, w * 0.15, h * 0.98); g.lineTo(w * 0.005, h * 0.98); g.quadraticCurveTo(w * 0.01, h * 0.4, w * 0.07, h * 0.05); g.closePath(); g.fillStyle = velvet(0, h); g.fill(); g.strokeStyle = gold; g.lineWidth = h * 0.05; g.beginPath(); g.moveTo(w * 0.205, h * 0.09); g.quadraticCurveTo(w * 0.192, h * 0.5, w * 0.142, h * 0.95); g.stroke(); g.fillStyle = gold; spark(w * 0.095, h * 0.42, h * 0.085); spark(w * 0.07, h * 0.76, h * 0.06); g.restore(); }
+      g.strokeStyle = gold; g.lineWidth = h * 0.06; g.beginPath(); g.moveTo(w * 0.2, h * 0.14); g.quadraticCurveTo(w * 0.5, h * 0.42, w * 0.8, h * 0.14); g.stroke(); g.fillStyle = '#a87a2c'; spark(w * 0.5, h * 0.3, h * 0.27); g.fillStyle = '#ffe2a0'; spark(w * 0.5, h * 0.29, h * 0.2);
+    } else if (kind === 'phones') { // 头戴耳机：一根弧形头梁，两边是耳罩
       g.strokeStyle = '#3a3f4a'; g.lineWidth = h * 0.12; g.beginPath(); g.ellipse(w / 2, h * 0.62, w * 0.4, h * 0.5, 0, PI, 0); g.stroke();
       for (const x of [w * 0.02, w * 0.8]) { g.fillStyle = '#e8584a'; rr(g, x, h * 0.48, w * 0.18, h * 0.52, w * 0.05); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x + w * 0.03, h * 0.55, w * 0.04, h * 0.3); }
     } else if (kind === 'beanie') { // 毛线帽：半圆帽身、翻边、顶上一个毛球
@@ -810,6 +842,14 @@ export function wearArt(kind) {
 }
 export const CLAWD_SIZE = [5.6, 5.6 * 10 / 18];
 export function clawdArt(pose) { return pieceArt('clawd_' + pose, CLAWD_SIZE[0], CLAWD_SIZE[1], (g, w, h) => drawClawdPose(g, w, h, pose), { border: 7 }); }
+// 细做的 Clawd：Blender 里建的立体模型，十个表情排成 5×2 一张图。1 格 = 画面 23 格宽里的一格，和像素版的一格一样大
+const CK = { u: 5.6 / 18, cols: 5, w: 23, h: 14, lift: { cape: 0.36, plain: 0.98 }, hw: { cape: 2.55, plain: 1.95 } };
+export function clawdPic(sheet, kind, pose) {
+  const i = CLAWD_POSES.indexOf(pose), sw = sheet.width / CK.cols, sh = sheet.height / 2, pad = 6, put = (a) => a.drawImage(sheet, (i % CK.cols) * sw, Math.floor(i / CK.cols) * sh, sw, sh, pad, pad, sw, sh), W2 = Math.round(sw) + pad * 2, H2 = Math.round(sh) + pad * 2, k = CK.w * CK.u / sw;
+  const front = art(`clawd3_${kind}_${pose}:f`, W2, H2, (g) => { const A = cv(W2, H2); put(A.getContext('2d')); g.drawImage(silhouette(A, 3.5, '#fdfbf6'), 0, 0); g.drawImage(A, 0, 0); });
+  const back = art(`clawd3_${kind}_${pose}:b`, W2, H2, (g) => { const A = cv(W2, H2); put(A.getContext('2d')); g.drawImage(silhouette(A, 3.5, '#cbc4b7'), 0, 0); g.globalCompositeOperation = 'source-atop'; grain(g, W2, H2, 0.2); });
+  return { front, back, wcm: W2 * k, hcm: H2 * k, padcm: pad * k + CK.lift[kind] * CK.u - 0.02, hw: CK.hw[kind] };
+}
 // Clawd 头上的对话气泡。side 决定小尾巴在左、中、右，靠近屏幕边时气泡往里让
 export const TAIL = { l: 0.2, c: 0.5, r: 0.8 };
 export function sayArt(text, side = 'c') {
@@ -1041,7 +1081,7 @@ export function buildStuck(img) {
     { id: 'detail', face: 7, x: 1.3, z: 22.4, rot: -0.07, ...photoCard('stuck:detail', P, B.photoCrops.detail, { w: 4.8, h: 3.9, pad: 0.25, padB: 0.25, tapeKind: '#ffd36a', tapeSeed: 22, tapeRot: 0.05 }) },
     // 两条没裁的纸胶带头
     { id: 'tapeA', face: 4, x: 15.9, z: 0.3, rot: -0.95, ...tapeStrip('stuck:tapeA', '#a9d8c0', 4.6, 1.25, 23) },
-    { id: 'tapeB', face: 13, x: 0.7, z: 25.0, rot: -0.2, ...tapeStrip('stuck:tapeB', '#f2b8c6', 4.4, 1.2, 24) },
+    { id: 'tapeB', face: 13, x: CV === 5 ? 2.0 : 0.7, z: CV === 5 ? 24.6 : 25.0, rot: -0.2, ...tapeStrip('stuck:tapeB', '#f2b8c6', 4.4, 1.2, 24) },
   ];
 }
 // 书签带的纹理：竖着的细棱，尾巴剪成燕尾

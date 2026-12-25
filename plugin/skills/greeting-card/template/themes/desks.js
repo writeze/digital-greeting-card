@@ -7,6 +7,7 @@ export const DESKS = {
   linen: { kind: 'gingham', a: '#f3f7ee', b: '#e2eedb', c: '#c8dfbd', far: '#d6e6cc', ink: '#2a3324', mute: '#56654c', red: '#c7331f', shadow: '#3e5a30' },
   aqua: { kind: 'gingham', a: '#eef8fb', b: '#cfeaf3', c: '#9fd3e6', far: '#b8e0ec', ink: '#16323c', mute: '#3f6470', red: '#e0503a', shadow: '#1f4c5c' },
   map: { kind: 'mat', a: '#3d5f7a', line: 'rgba(238,244,248,0.34)', fine: 'rgba(238,244,248,0.13)', far: '#36566f', ink: '#fdf8ea', mute: '#e4edf3', red: '#ffd58a', shadow: '#10202c' },
+  study: { kind: 'study', a: '#f3ece8', far: '#a9c4e4', ink: '#2c2a3a', mute: '#5a5870', red: '#b8301f', shadow: '#3a4468' },
   butter: { kind: 'gingham', a: '#fdf6e2', b: '#f8e8bd', c: '#f0d58f', far: '#f0dca8', ink: '#2f281c', mute: '#6b5c3c', red: '#c7331f', shadow: '#6a4a1e' },
 };
 // 定样：木桌上铺一块纹饰桌布（花边、刺绣边框、菱格里印主题图案）；木桌上散着拍立得、车票、便签（照片和字从内容里取）

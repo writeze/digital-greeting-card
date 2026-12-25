@@ -25,7 +25,7 @@ export function buildProps({ desk, texOf, recast = () => {}, sound = () => {}, o
   }
   // 贴纸背面：白色底纸，只借正面的轮廓
   function backMat(kind) { const m = new THREE.MeshLambertMaterial({ map: laserMat(kind).map, color: '#f3eee2', side: THREE.BackSide, transparent: true, alphaTest: 0.3 }); m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = diffuse;'); }; return m; }
-  const list = [];
+  const list = [], OLD = desk.P.kind === 'study', aged = (g, col) => { if (OLD) g.traverse((m) => { if (m.isMesh && m.material.isMeshLambertMaterial && m.material.map && !m.material.transparent) m.material.color.set(col); }); };
   // 纸很薄，投不出影子：下面垫一圈画好的软影子
   const shade = (() => { const c = C.cv(128, 128), q = c.getContext('2d'); q.fillStyle = '#fff'; q.shadowColor = '#fff'; q.shadowBlur = 18; q.shadowOffsetX = 200; q.fillRect(-200 + 22, 22, 84, 84); return texOf(c, false, 0); })();
   function under(g, w, h, a = 0.42) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 128 / 84, h * 128 / 84).rotateX(-HALF), new THREE.MeshBasicMaterial({ map: shade, color: desk.P.shadow, transparent: true, opacity: a, depthWrite: false })); m.position.set(0.28, 0.02, 0.22); g.add(m); return m; }
@@ -75,15 +75,16 @@ export function buildProps({ desk, texOf, recast = () => {}, sound = () => {}, o
       hinge.rotation.x = -th; seal.position.set(0, (puff(0, SZ - h / 2) + 0.05) * flat - wave * (SZ / fh) ** 2 + 0.02, SZ); seal.rotation.set(wave * 0.42, 0.22, 0);
       letter.position.set(0, 0.085 + l * 0.3, 0.1 - l * 4.2); letter.rotation.x = l * 0.095;
     }
-    pose();
+    if (OLD) { sf.visible = sb.visible = false; const wax = cast(new THREE.Mesh(new THREE.LatheGeometry([[1.24, 0], [1.2, 0.2], [1.02, 0.32], [0.8, 0.3], [0.72, 0.2], [0, 0.2]].map(([x, y]) => new THREE.Vector2(x, y)), 40), new THREE.MeshPhongMaterial({ color: '#7a1c16', specular: '#ffb9a0', shininess: 40 }))); seal.add(wax); const sg = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 0.17 : 0.56; sg[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const st = new THREE.Mesh(new THREE.ShapeGeometry(sg).rotateX(-HALF), new THREE.MeshPhongMaterial({ color: '#9c2f24', specular: '#ffb9a0', shininess: 40 })); st.position.y = 0.215; seal.add(st); }
+    pose(); aged(g, '#f4e8d0');
     o.poke = () => { o.open = !o.open; o.v = 5; sound({ size: 0.34, up: o.open }); setTimeout(() => sound({ size: 0.26, up: !o.open }), 380); };
     o.step = (dt) => {
       const to = o.open ? 1 : 0; if (o.u !== to) { o.u = clamp(o.u + Math.sign(to - o.u) * dt / o.dur, 0, 1); pose(); o.moving = true; } else o.moving = false;
       if (o.v || o.y) { o.v -= 46 * dt; o.y += o.v * dt; if (o.y <= 0) { o.y = 0; o.v = 0; } g.position.y = o.y; }
     };
     g.traverse((m) => { if (m.isMesh) { m.userData.desk = o; clickable.push(m); } });
-    o.spots = [[-24.5, -4.6, 0.2], [-8.8, 22.8, 0.14]]; o.lay = (tall) => g.scale.setScalar(tall ? 1.12 : 1);
-    o.low = true; mover(o, (q, dx, dz) => { q.g.position.x = q.x + dx; q.g.position.z = q.z + dz; }, 5); list.push(o); return o;
+    o.spots = [OLD ? [-23.8, 8, 0.2] : [-24.5, -4.6, 0.2], [-8.8, 22.8, 0.14]]; o.lay = (tall) => { if (tall || !o.wide) g.scale.setScalar(tall ? 1.12 : 1); };
+    o.low = true; o.wide = 5.4; o.deep = 4.2; o.slim = [-3.5, 1.42, 3.9, 5.0]; mover(o, (q, dx, dz) => { q.g.position.x = q.x + dx; q.g.position.z = q.z + dz; }, 5); list.push(o); return o;
   })();
 
   // ================================================================ 贴纸张
@@ -113,6 +114,7 @@ export function buildProps({ desk, texOf, recast = () => {}, sound = () => {}, o
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), q = Math.max(0, (x - f.w / 2) + (z - f.h / 2) + 2.3); p.setY(i, 0.09 + 0.17 * q * q); } geo.computeVertexNormals(); // 右下角翘起来一点
       const m = cast(new THREE.Mesh(geo, lam({ map: texOf(f.map, false, 0), alphaTest: 0.5, side: THREE.DoubleSide }))); m.visible = k === 0; m.add(under(m, f.w, f.h, 0.34)); g.add(m); return m;
     });
+    aged(g, '#fbf4e6');
     const o = { kind: 'prop', id: 'sheet', g, form: 0, y: 0, v: 0 }; paper.forEach((m) => { m.userData.desk = o; clickable.push(m); });
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-HALF), bent = new THREE.PlaneGeometry(1, 1, 10, 10).rotateX(-HALF), b0 = bent.attributes.position.array.slice(), dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.5 });
     const home = (i, k = o.form) => { const c = k ? 4 : 2, f = forms[k]; return [PAD + (i % c + 0.5) * PITCH - f.w / 2, 0.14, HEAD + (Math.floor(i / c) + 0.5) * PITCH - f.h / 2]; };
@@ -154,7 +156,7 @@ export function buildProps({ desk, texOf, recast = () => {}, sound = () => {}, o
       if (u >= 1) finish(it);
     };
     o.its = its; Object.assign(o, { tap, grab, drag, drop, cur });
-    o.spots = [[24.5, -4.7, -0.06], [7.9, 24.2, -0.05]]; o.low = true; mover(o, (q, dx, dz) => { q.g.position.x = q.x + dx; q.g.position.z = q.z + dz; }, 5); list.push(o); return o;
+    o.spots = [[24.5, -4.7, -0.06], [7.9, 24.2, -0.05]]; o.low = true; o.wide = 4.4; o.deep = 7.4; o.slim = [-6, -0.06, 4.0, 7.4]; mover(o, (q, dx, dz) => { q.g.position.x = q.x + dx; q.g.position.z = q.z + dz; }, 5); list.push(o); return o;
   })();
 
   return {

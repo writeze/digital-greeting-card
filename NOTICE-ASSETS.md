@@ -8,6 +8,10 @@
 | `assets/props/*.webp`（蛋糕、礼物、两个气球、彩球） | StockSnap.io 上的照片，抠图后缩小 | CC0。原始页面链接没有记录 |
 | `assets/characters/boy.webp`、`assets/characters/girl/*.webp` | 原创绘本风通用男生/女生占位立绘（完全虚构，无真人肖像） | 和代码一样，MIT |
 | `assets/demo/photo.jpg` | 原创绘本风通用占位合照（完全虚构，无真人肖像） | 和代码一样，MIT |
+| `assets/vista/*.webp`（雪山和草地） | 本项目用 Blender 程序化建模渲染，没有用外部模型和贴图 | 和代码一样，MIT |
+| `assets/clawd/*.webp`（披风版 Clawd） | 本项目用 Blender 建模渲染；形象归 Anthropic，见下面 Clawd 那一行 | 只作非商业的个人展示 |
+| `assets/cover/window.webp`、`window-s.webp`（封面拱窗里的月夜剪纸） | 作者用 Midjourney 生成，裁切、压缩 | 可以随本项目使用；AI 生成的图在有些地区不受著作权保护 |
+| `assets/cover/christmas-en-*.webp` | `tools/skin.mjs` 把封面的皮面、烫金字、铜角和拱窗的边框预先画好存下来（拱窗里的画是上一行那张，不在里面） | 和代码一样，MIT |
 | `assets/stickers/{christmas,newyear,birthday,cute}/*.webp` | 原创节日与主题绘本贴纸包（圣诞、新年、生日、日常可爱共 12 枚） | 和代码一样，MIT |
 | `assets/stickers/{spring,summer,autumn,travel}/*.webp` | 四季和旅行贴纸包共 12 枚。2026 年 12 月用 OpenAI 的图像生成（通过 Codex）按上面那 12 枚的画风生成，逐张挑选后去背景、缩小到 256 像素 | 和代码一样，MIT |
 | `assets/sfx/thump-*.mp3`、`land-*.mp3` | Kenney「Impact Sounds」<https://kenney.nl/assets/impact-sounds>，裁短、统一音量、转成 MP3 | CC0 |

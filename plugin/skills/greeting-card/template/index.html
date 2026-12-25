@@ -290,6 +290,44 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
 #cov i { width: 48.4%; aspect-ratio: 1; margin: 13% 0 8%; border-radius: 50%; background: linear-gradient(var(--sky1, #e6f1fa), var(--sky2, #c9def0)); box-shadow: 0 0 0 calc(var(--cw) * .008) #d6a94c, 0 0 0 calc(var(--cw) * .018) var(--cloth, #f0a5b3), 0 0 0 calc(var(--cw) * .021) #d6a94c, inset 0 calc(var(--cw) * .01) calc(var(--cw) * .02) rgba(80,30,45,.25); }
 #cov b { font: italic 600 calc(var(--cw) * .16) / 1 "Iowan Old Style", "Palatino", Georgia, serif; }
 #cov span { margin-top: .8em; font: 600 calc(var(--cw) * .027) "Iowan Old Style", Georgia, serif; letter-spacing: .32em; }
+html.study body[data-sp] { --g-veil: rgba(253,251,247,.62); --g-tint: rgba(253,251,247,.5); --g-hint: rgba(253,251,247,.58); --g-blur: 16px; --g-ink: #2f2a26; --g-shadow: none; --g-svg: none; --g-pat: none; --g-line: rgba(47,42,38,.2); --g-edge: rgba(255,255,255,.75); --ink-on: #35261a; --mute-on: #6b563f; --red-on: #a5281a; } .study #chap { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 9px rgba(255,255,255,.9), 0 0 20px rgba(255,255,255,.85), 0 0 34px rgba(255,255,255,.7); } .study #brand { display: none; } /* 右上角那里放着书，左上角已经有书名 */
+.study #chap::before { content: ''; position: absolute; inset: -22px -46px -22px -40px; z-index: -1; background: radial-gradient(closest-side, rgba(255,255,255,.7), rgba(255,255,255,.42) 55%, transparent); } /* 标题后面一团很淡的白雾，压在深色树上也看得清 */
+/* 雪山日出版的加载：背后就是打开以后的那片雪山（同一张图，不多下载），天从淡蓝慢慢变暖，太阳从山后升上来，封面拱窗外的星星一颗颗亮。只动 transform 和 opacity */
+.study #loading { background: linear-gradient(#cfdaf0, #f1e6e6 38%, #ece7ee); transition: opacity .55s ease, visibility .55s; --cw: min(50vw, 37vh); }
+.study #loading > * { position: absolute; }
+.study #loading .wd { inset: 0; background: url(assets/vista/snow_dawn_w.webp) 50% 0 / cover no-repeat; } @media (max-aspect-ratio: 4/5) { .study #loading .wd { background: url(assets/vista/snow_dawn_t.webp) 50% 60% / cover no-repeat; } .study #loading .wl { left: 30%; top: 8%; } }
+/* 太阳：从山脊后面升上来，越升越亮 */
+.study #loading .wl { left: 31%; top: 3%; width: 0; height: 0; opacity: calc(.15 + var(--l, 0) * .85); transform: translateY(calc((1 - var(--l, 0)) * 15vh)); transition: opacity .7s, transform .9s ease-out; } .study #loading .wl i { position: absolute; width: 90vmax; height: 90vmax; margin: -45vmax; background: radial-gradient(closest-side, rgba(255,250,232,.98), rgba(255,232,190,.72) 7%, rgba(255,214,170,.34) 22%, rgba(255,206,170,.12) 52%, transparent); }
+/* 天还没全亮：一层很淡的灰蓝，慢慢退掉 */
+.study #loading .dk { inset: 0; background: linear-gradient(rgba(118,140,196,.62), rgba(150,164,210,.42)); transition: opacity .7s; }
+/* iPhone 的 Safari：雪景一直铺到状态栏、工具栏后面，上下不断开 */
+.study.under #loading { overflow: visible; background: none; box-shadow: none; } .study.under #loading .wd, .study.under #loading .dk { top: calc(-1 * var(--ut, 0px)); bottom: calc(-1 * var(--ub, 0px)); }
+.study #tm { left: 50%; top: 46%; width: 1em; height: 1.4em; margin: -.7em 0 0 -.5em; font-size: var(--cw); perspective: 5.5em; }
+.study #tm .t3 { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(34deg); } .study #tm .t3 > div { position: absolute; inset: 0; }
+.study #tm .sh0 { background: radial-gradient(closest-side, rgba(58,76,130,.55), rgba(58,76,130,.3) 66%, transparent); transform: translate3d(.05em, .1em, 0) scale(1.3, 1.18); }
+.study #tm .bd { border-radius: .07em .02em .02em .07em; background: #16281c; transform: translateZ(.01em); }
+.study #tm .fe { top: 100% !important; bottom: auto !important; height: .17em; left: .03em !important; right: .03em !important; transform-origin: 50% 0; transform: translate3d(0, -.03em, .17em) rotateX(-90deg); background: repeating-linear-gradient(#dcc698 0 .012em, #a98d5e .012em .018em); }
+.study #tm .cv { transform: translateZ(.18em); border-radius: .07em .02em .02em .07em; overflow: hidden; box-shadow: 0 .03em 0 #0c1810, inset 0 0 0 .008em rgba(150,104,58,.55), inset 0 0 .09em rgba(0,0,0,.55);
+  background: linear-gradient(90deg, rgba(0,0,0,.4), rgba(255,255,255,.07) 3%, rgba(0,0,0,.42) 5.2%, transparent 8%), repeating-linear-gradient(0deg, transparent 0 15.6%, rgba(255,255,255,.05) 15.8% 16.4%, rgba(0,0,0,.2) 17.4%, transparent 18.4% 20%) 0 0 / 14% 100% no-repeat, radial-gradient(circle at 36% 24%, #2c4a37, #1b3024 62%, #132419); }
+.study #tm .cv::before { content: ""; position: absolute; inset: 3.6% 4.6% 3.6% 9%; border: 1px solid rgba(0,0,0,.45); box-shadow: 0 1px 0 rgba(255,255,255,.05); }
+.study #tm .wn { position: absolute; left: 23.6%; top: 6.6%; width: 61.6%; height: 63.8%; border-radius: 50% 50% 0 0 / 30.6% 30.6% 0 0; overflow: hidden; background: #0e1f17; box-shadow: inset 0 0 .05em rgba(0,0,0,.8); }
+.study #tm .wn img { position: absolute; left: -13.7%; top: -10.4%; width: 126%; height: auto; opacity: 0; transition: opacity .5s; } .study #tm .wn img.on { opacity: 1; }
+.study #tm .ar { position: absolute; left: 21%; top: 4.7%; width: 66.8%; height: 67.6%; border: .0045em solid #b98a3c; border-radius: 50% 50% 0 0 / 31.5% 31.5% 0 0; }
+.study #tm .cr { position: absolute; width: 19%; height: 13.6%; background: linear-gradient(135deg, #d6ae62, #8b6428 55%, #b98c44); right: -1px; } .study #tm .cr.a { top: -1px; clip-path: polygon(0 0, 100% 0, 100% 100%, 82% 62%, 52% 48%, 34% 18%); } .study #tm .cr.b { bottom: -1px; clip-path: polygon(0 100%, 100% 100%, 100% 0, 82% 38%, 52% 52%, 34% 82%); }
+.study #tm .lb { position: absolute; left: 9%; right: 0; top: 74.5%; display: flex; flex-direction: column; align-items: center; color: #d9b26a; text-transform: uppercase; font-family: "Iowan Old Style", Baskerville, "Songti SC", Georgia, serif; white-space: nowrap; }
+.study #tm .lb b { font-size: .098em; font-weight: 400; letter-spacing: .12em; line-height: 1; } .study #tm .lb em { font-size: .028em; font-style: normal; letter-spacing: .36em; margin-top: 1.2em; } .study #tm .lb span { font-size: .021em; letter-spacing: .3em; margin-top: 1.1em; opacity: .85; }
+/* 拱窗外面的一圈星：加载到哪，亮到哪 */
+.study #tm .sr0 { position: absolute; width: .062em; height: .062em; margin: -.031em; opacity: 0; transform: scale(.2) rotate(-50deg); transition: opacity .45s var(--d, 0ms), transform .6s var(--d, 0ms) cubic-bezier(.2,1.5,.4,1); background: radial-gradient(closest-side, rgba(255,214,130,.55), transparent); }
+.study #tm .sr0::before { content: ""; position: absolute; inset: 12%; background: #ffe0a0; clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); } .study #tm .sr0.on { opacity: 1; transform: none; }
+.study #loading p { left: 0; right: 0; top: auto; bottom: max(9vh, 60px); color: #4a4a66; text-shadow: 0 0 8px rgba(255,255,255,.9); } .study #loading #prog { display: none; }
+/* 开场一直有东西在动：雪慢慢落，太阳光轻轻起伏，书微微浮着，一道光隔一会儿扫过封面。都只用位移和透明度，页面正忙的时候也不会停 */
+.study #loading .fl { inset: 0; overflow: hidden; pointer-events: none; } .study #loading .fl i { position: absolute; left: -10%; right: -10%; top: -340px; bottom: 0; opacity: var(--o); animation: fall var(--t) linear infinite; will-change: transform; background-image: radial-gradient(circle at 24px 40px, #fff 0, rgba(255,255,255,0) var(--r)), radial-gradient(circle at 158px 126px, #fff 0, rgba(255,255,255,0) var(--r)), radial-gradient(circle at 262px 236px, #fff 0, rgba(255,255,255,0) var(--r)), radial-gradient(circle at 96px 292px, #fff 0, rgba(255,255,255,0) var(--r)); background-size: 340px 340px; }
+@keyframes fall { to { transform: translate3d(-34px, 340px, 0); } } @keyframes bob { 50% { transform: translateY(-.018em); } } @keyframes glow { 50% { transform: scale(1.09); } } @keyframes sweep { 0% { transform: translateX(-130%) skewX(-16deg); } 45%, 100% { transform: translateX(230%) skewX(-16deg); } } @keyframes tw { 50% { opacity: .62; } }
+.study #tm .t3b { position: absolute; inset: 0; transform-style: preserve-3d; animation: bob 3.4s ease-in-out infinite; } .study #loading .wl i { animation: glow 4.2s ease-in-out infinite; } .study #tm .sr0.on::before { animation: tw 2.2s ease-in-out var(--d, 0ms) infinite; }
+.study #tm .sw { position: absolute; top: -5%; bottom: -5%; left: 0; width: 42%; background: linear-gradient(90deg, transparent, rgba(255,240,206,.26), transparent); animation: sweep 2.9s ease-in-out infinite; }
+.study #loading .late { left: 0; right: 0; bottom: max(5.4vh, 34px); text-align: center; font-size: 13px; color: #5d5c78; opacity: 0; transition: opacity .6s; text-shadow: 0 0 8px rgba(255,255,255,.9); } .study #loading .late.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .study #loading .fl i, .study #tm .t3b, .study #tm .sw, .study #loading .wl i, .study #tm .sr0.on::before { animation: none; } }
+.study .done #tm { transition: transform .5s cubic-bezier(.4,0,.7,.6); transform: translateY(-.16em) scale(1.07); }
 #loading p { position: absolute; left: 0; right: 0; top: calc(46% + var(--cw) * .69 + 18px); margin: 0; text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--ink-on); }
 /* 进度：一根针带着线往前缝。--x 是 0 到 1；线用两层反方向的位移露出来，只动 transform */
 #prog { position: absolute; left: 50%; top: calc(46% + var(--cw) * .69 + 46px); --w: min(200px, 50vw); width: var(--w); height: 14px; margin-left: calc(var(--w) / -2); }
@@ -318,6 +356,7 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
 #lbClose { font-size: 12px; color: var(--mute); }
 #rot { position: absolute; left: 50%; bottom: 100%; margin-bottom: 8px; white-space: nowrap; pointer-events: auto; font-size: 12px; color: var(--ink); background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 99px; padding: 6px 12px 6px 10px;
   box-shadow: 0 0 0 .5px rgba(60,40,20,.14), 0 6px 18px rgba(60,40,20,.1); display: flex; align-items: center; gap: 6px; opacity: 0; transform: translate(-50%, 6px); transition: opacity .4s, transform .4s, visibility .4s; visibility: hidden; }
+body:not(.ready) #rot { display: none; }
 #rot.show { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
 #rot svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 600px) { #bar { max-width: calc(100vw - 16px); } #bar button { min-width: 38px; padding: 0 7px; } #count { padding: 0 5px; font-size: 13px; } #title { font-size: 18px; } #brand { display: none; } #hint { font-size: 12px; } #hintrow { gap: 8px; padding: 0 10px; } #mic { white-space: nowrap; } }
@@ -363,6 +402,7 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
     <button type="button" class="cm-chip" data-w="shades">墨镜</button>
     <button type="button" class="cm-chip" data-w="party">派对帽</button>
     <button type="button" class="cm-chip" data-w="nightcap">睡帽</button>
+    <button type="button" class="cm-chip" data-w="cape">魔法披风</button>
     <button type="button" class="cm-chip" data-w="none">不戴</button>
   </div>
   <div class="cm-togs">
@@ -381,6 +421,22 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
 (function () {
   if (/[?&]studio(=|&|$)/.test(location.search)) document.documentElement.classList.add('studio-view');
   var el = document.getElementById('loading');
+  var cv = /[?&]cv=(\d)/.exec(location.search); window.__cv = cv ? +cv[1] : /[?&]book=christmas-en(&|$)/.test(location.search) && !/[?&](desk|theme|bake|studio|plain|laser|slots)(=|&|$)/.test(location.search) ? 5 : 0; // 英文圣诞那本用风景版；?cv=0 换回原来的样子
+  if (window.__cv === 5) { // 风景版：天慢慢亮起来，加载到多少亮多少
+    window.__study = true; document.documentElement.classList.add('study'); document.documentElement.style.setProperty('--desk0', '#e6e3ee');
+    var ST = [[14, 63], [15.5, 49], [18, 36], [21, 24], [28, 12.5], [38, 5.6], [54.4, 2.6], [71, 5.6], [81, 12.5], [88, 24], [91, 36], [93, 49], [94, 63]], sb = '', j; for (j = 0; j < ST.length; j++) sb += '<i class="sr0" style="left:' + ST[j][0] + '%;top:' + ST[j][1] + '%"></i>';
+    el.innerHTML = '<div class="wd"></div><div class="wl"><i></i></div><div class="dk"></div><div class="fl"><i style="--t:26s;--r:2.2px;--o:.75"></i><i style="--t:17s;--r:3.4px;--o:.8;margin-left:-90px"></i><i style="--t:11s;--r:5px;--o:.6;margin-left:-190px"></i></div><div id="tm"><div class="t3b"><div class="t3"><div class="sh0"></div><div class="bd"></div><div class="fe"></div><div class="cv"><div class="wn"><img alt="" src="assets/cover/window-s.webp" onload="this.className=\'on\'"></div><div class="ar"></div>' + sb + '<div class="lb"><b></b><em></em><span></span></div><div class="cr a"></div><div class="cr b"></div><div class="sw"></div></div></div></div></div>'
+      + '<p>正在准备……</p><div class="late"></div><div id="prog"></div>';
+    // 网慢、等得久时补一句话，免得以为坏了
+    var late = el.querySelector('.late'), say = function (zh, en) { if (!document.body.classList.contains('ready')) { late.textContent = document.documentElement.lang === 'en' ? en : zh; late.classList.add('on'); } };
+    setTimeout(say, 7000, '图片还在路上，马上就好', 'Still loading the pictures, nearly there'); setTimeout(say, 18000, '网络有点慢，不用重新打开', 'The connection is slow. No need to reload');
+    var ss = el.querySelectorAll('.sr0'), dk = el.querySelector('.dk'), wn = el.querySelector('.wl'), lit = 0, stop = 0, un = function (a, b, x) { return Math.max(0, Math.min(1, (x - a) / (b - a))); };
+    window.__bind = function (pct) { // 4 到 100
+      var now = performance.now(), want = Math.round(un(24, 97, pct) * ST.length), q = 0; dk.style.opacity = 1 - un(6, 92, pct); wn.style.setProperty('--l', un(20, 100, pct).toFixed(2));
+      for (; lit < want; lit++) { ss[lit].style.setProperty('--d', q + 'ms'); ss[lit].classList.add('on'); q += 45; } stop = Math.max(stop, now + q + 420); return Math.max(0, stop - now);
+    };
+    window.__bindRush = function (max) { return Math.min(max, Math.max(0, stop - performance.now())); }; __bind(6); return;
+  }
   var w = innerWidth, h = innerHeight, tall = w / h < 0.8, p = tall ? 1.0 : 0.8, tv = Math.tan((tall ? 38 : 30) * Math.PI / 360), W = 19, D = 26, CW = 19.45, CD = 26.9;
   var t = document.getElementById('chap').getBoundingClientRect(), f = document.getElementById('foot').getBoundingClientRect(), short = h < 520 && w / h > 1.5;
   var top = short ? 8 : Math.min(h * 0.2, t.bottom + 6), bot = Math.min(h * 0.3, h - f.top + 6);
@@ -440,6 +496,8 @@ body:not(.ready) #bar, body:not(.ready) #clawdMenu { pointer-events: none; } /* 
 <script>window.PIX_CFG = { lead: 5.2, caption: null }; /* 聊天和鬼畜字由 main.js 从 content/book.js 填进来 */</script>
 <script src="src/pixel.js"></script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+<!-- 模块一次全下载，不用一层等一层。名单由 tests 核对，要和实际引用的一样 -->
+<link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="src/paper-sound.js"><link rel="modulepreload" href="src/foley.js"><link rel="modulepreload" href="src/content.js"><link rel="modulepreload" href="src/cover-art.js"><link rel="modulepreload" href="content/book.js"><link rel="modulepreload" href="content/names.js"><link rel="modulepreload" href="content/apply.js"><link rel="modulepreload" href="src/share-time.js"><link rel="modulepreload" href="content/presets.js"><link rel="modulepreload" href="src/share.js"><link rel="modulepreload" href="src/surface.js"><link rel="modulepreload" href="src/tome.js"><link rel="modulepreload" href="themes/index.js"><link rel="modulepreload" href="src/desk.js"><link rel="modulepreload" href="themes/desks.js"><link rel="modulepreload" href="src/stage.js"><link rel="modulepreload" href="src/props.js"><link rel="modulepreload" href="src/foil.js"><link rel="modulepreload" href="src/foil-art.js"><link rel="modulepreload" href="src/rig.js"><link rel="modulepreload" href="src/sheet.js"><link rel="modulepreload" href="src/scrap.js"><link rel="modulepreload" href="src/play.js"><link rel="modulepreload" href="src/glass.js"><link rel="modulepreload" href="src/shade.js"><link rel="modulepreload" href="src/assets.js"><link rel="modulepreload" href="assets/cover/skins.js"><link rel="modulepreload" href="src/reply.js"><link rel="modulepreload" href="src/spread-text.js">
 <script type="module" src="src/boot.js"></script>
 </body>
 </html>

@@ -1,5 +1,27 @@
 # 更新记录 · Changelog
 
+## 2.1.0（2026-12-25）
+
+英文圣诞那本（`?book=christmas-en`）换了一套新样子：户外的风景、旧皮面的封面。加 `?cv=0` 就和其他八本一个样子。导出的单文件和工坊里的预览还是用普通样子。
+
+### 新增
+
+- **风景**：书放在户外，翻到不同的页会换地方：雪山的早晨、白天和傍晚，开花的草地。横屏、竖屏各有一套画面。
+- **封面**：旧皮面、铜包角、五道书脊棱，正面开了一个拱窗。阴影、铜角和烫金字跟着光线变。
+- **能推着书走**：按住书一小会儿再拖，书会在雪上留下印子；手指划过雪地和草地也有痕迹。手机倾斜时画面跟着偏一点。
+- **Clawd 的魔法披风**，是立体模型渲染的图。
+- **玻璃按钮条**更透明，后面的画面看得清。
+
+### 改动
+
+- 开机更快：在一台 Apple 芯片的 Mac 上、用本地服务器、Chrome 第一次打开，从 7.0 秒缩短到 1.8 秒。手机上会慢一些，模拟器里的 iPhone 是 5–8 秒。等待时有一段动画，网络慢时会多一行说明。
+- 转屏时画面直接对齐到新方向，不再拉伸变形。
+- 旧手机画得慢时，会更早地降低清晰度，让翻页保持流畅。
+- 背景音乐改在后台线程计算；浏览器不支持时还是在前台算。这一项九本书都有。
+- 九本书里都夹了照片、票根和纸条，合上时从书口露出来。书脊那边订紧，书口那边撑开；纸比 2.0 薄，叠起来的张数和真的页数一样。
+
+---
+
 ## 2.0.0（2026-12-24）
 
 ### 新增
@@ -33,6 +55,36 @@
 ### 从 1.x 升级
 
 以前发出去的 `#c=` 链接和已经打包好的 HTML 都照样能打开。自己加过底板的话，把 `content/book.js` 里那一行挪到 `content/presets.js`。
+
+### 修复
+
+- 工坊里预览还没加载完就选页，不会再跳回第 1 页。
+
+---
+
+## 2.1.0 (2026-12-25), in English
+
+The English Christmas book (`?book=christmas-en`) has a new look: outdoor scenery and a worn leather cover. Add `?cv=0` to give it the same look as the other eight. Single-file exports and the studio preview still use the ordinary look.
+
+### Added
+
+- **Landscapes**: the book lies outdoors and the place changes as you turn: a snowy mountain at dawn, by day and at dusk, and a meadow in flower. Portrait and landscape screens each have their own pictures.
+- **Cover**: worn leather, brass corners, five raised bands and an arched window. Shadows, brass and gilt lettering follow the light.
+- **Push the book**: press it for a moment, then drag. It leaves a trail in the snow, and so does your finger. The view shifts a little as you tilt the phone.
+- **A magic cape for Clawd**, rendered from a 3D model.
+- **Glass toolbar**: clearer, so you can see the scene behind it.
+
+### Changed
+
+- Faster start: from 7.0 to 1.8 seconds on a Mac with Apple silicon (first visit, Chrome, local server). Phones take longer: 5–8 seconds on a simulated iPhone. An animation plays while you wait, and a line of text appears when the connection is slow.
+- Rotating the phone snaps to the new layout without stretching the picture.
+- Slow phones lower the resolution sooner, so page turns stay smooth.
+- Background music is computed in a background thread where the browser supports it, in all nine books.
+- All nine books now have photos, ticket stubs and notes tucked inside that peek out when closed. Pages are tight at the spine and open up at the edge. The paper is thinner than in 2.0, and the stack matches the real number of pages.
+
+### Fixed
+
+- Picking a page in the studio before the preview has loaded no longer jumps back to page 1.
 
 ---
 

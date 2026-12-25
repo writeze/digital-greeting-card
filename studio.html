@@ -789,6 +789,7 @@ let lang = UI[qs.get('lang')] ? qs.get('lang') : ((navigator.language || 'zh').t
 // English-only copy (the Claude plugin sets data-en-only on <html>): always English, no language menu, no overview page
 const EN_ONLY = document.documentElement.hasAttribute('data-en-only');
 if (EN_ONLY) lang = 'en';
+let asked = -1; // 刚选的页。预览还没加载好时选的，等它好了再翻过去，不能反过来被它带回第 1 页
 let curSpread = qs.has('n') ? Math.max(0, Math.min(8, +qs.get('n') || 0)) : 1;
 let activeTab = 'mood';
 let stkSeq = 1;
@@ -1167,7 +1168,7 @@ function renderUI() {
 
   $('pageMenu').innerHTML = u.jumps.map((label, i) => `<button type="button" class="${curSpread === i ? 'on' : ''}" data-n="${i}"><span>${label}</span><span class="sub">${i}/8</span></button>`).join('');
   $('pageMenu').querySelectorAll('button').forEach((b) => b.onclick = () => {
-    curSpread = +b.dataset.n;
+    curSpread = asked = +b.dataset.n;
     closeMenus();
     updatePageLabel();
     renderPlacedList();
@@ -1372,6 +1373,7 @@ $('shotBtn').onclick = () => { closeMenus(); sendFrame({ type: 'shot' }); };
 addEventListener('message', (e) => {
   if (e.source !== $('frame').contentWindow) return; // 只听预览里那本书的消息
   const d = e.data; if (!d || typeof d !== 'object') return;
+  if (d.type === 'spread' && asked >= 0) { if (d.n === asked) asked = -1; else { sendFrame({ type: 'jump', n: asked }); return; } }
   if (d.type === 'spread' && typeof d.n === 'number' && d.n !== curSpread) {
     curSpread = d.n; updatePageLabel(); renderPlacedList(); renderPageFields();
   }

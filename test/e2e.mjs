@@ -42,14 +42,28 @@ for (const [id, n, size] of [['christmas', 0, PC], ['newyear', 1, PHONE], ['grad
   const p = await open(`index.html?book=${id}&n=${n}&shot`, { size, touch: size === PHONE }); assert.ok(await painted(p) > 20, '画面是空的'); clean(p);
   assert.ok((await p.textContent('#aloud', { timeout: 3000 }).catch(() => '')).length >= 0); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await shot(p, `${id}-${n}`);
 });
-test('纸是厚卡纸，合上是平的，翻过去的那边越来越厚', async () => {
-  const p = await open('index.html?book=anniversary&shot'), at = () => p.evaluate(() => { const L = window.__book.leaves, h = (l, s) => l.at(s * l.width, 0).y; window.__book.step(0.5); return { cover: [h(L[0], 0.05), h(L[0], 1)], edge: L.slice(1, 7).map((l) => h(l, 0.98)), mid: L.slice(1, 7).map((l) => h(l, 0.6)) }; });
-  const c = await at(); assert.ok(Math.abs(c.cover[1] - c.cover[0]) < 0.15, '封面斜了，像鼓起来'); assert.ok(c.cover[0] > 3, '整本太薄');
-  for (let i = 0; i < 6; i++) assert.ok(Math.abs(c.mid[i] - c.edge[i]) < 0.06, `第 ${i + 1} 张不平`);
-  for (const k of ['edge', 'mid']) for (let i = 1; i < 6; i++) assert.ok(c[k][i - 1] - c[k][i] > 0.42, `${k} 第 ${i} 张和下一张贴在一起了`);
-  assert.ok(c.cover[1] > c.edge[0] + 0.2, '封面压进了纸里');
-  const left = []; for (const n of [2, 4, 7]) { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 * SLOW }); left.push(await p.evaluate((n) => { window.__book.step(2); return window.__book.leaves[n - 1].at(11, 0).y; }, n)); }
-  assert.ok(left[1] - left[0] > 0.84 && left[2] - left[1] > 1.26, '每张至少 0.42 厘米：' + left.join()); clean(p);
+test('书里夹着东西：封面是直的一块斜板，每张纸都不贴在一起，翻过去的那边越来越厚', async () => {
+  const p = await open('index.html?book=anniversary&shot'), at = () => p.evaluate(() => { const L = window.__book.leaves, h = (l, s) => l.at(s * l.width, 0).y; window.__book.step(0.5); return { cover: [h(L[0], 0.05), h(L[0], 0.525), h(L[0], 1)], out: L.slice(1).map((l) => h(l, 0.98)), mid: L.slice(1).map((l) => h(l, 0.6)), inn: L.slice(1).map((l) => h(l, 0.1)) }; });
+  const c = await at(), [a, m, b] = c.cover; assert.ok(Math.abs(m - (a + b) / 2) < 0.05, `封面中间鼓起来了：${c.cover}`); assert.ok(b > a && b - a < 2.6, `封面斜得太多：${c.cover}`);
+  for (const k of ['out', 'mid', 'inn']) for (let i = 1; i < c[k].length; i++) assert.ok(c[k][i - 1] - c[k][i] > 0.14, `${k} 第 ${i} 张和下一张贴在一起了：${c[k]}`); // 纸厚 0.07 厘米
+  assert.ok(b > c.out[0] + 0.2 && a > c.inn[0], '封面压进了纸里');
+  const left = []; for (const n of [2, 4, 7]) { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 * SLOW }); left.push(await p.evaluate((n) => { window.__book.step(2); return [window.__book.leaves[n - 1].at(11, 0).y, window.__book.leaves[0].at(11, 0).y]; }, n)); }
+  const th = left.map(([t, c]) => t - c); assert.ok(th[1] > th[0] + 0.14 && th[2] > th[1] + 0.21, '左边应该越翻越厚：' + th.join()); clean(p);
+});
+test('英文圣诞的风景版：横屏、竖屏都画得出来，转屏不出错，每页都能翻到', async () => {
+  for (const size of [PC, PHONE]) {
+    const p = await open('index.html?book=christmas-en&debug=1', { size, touch: size === PHONE }); assert.equal(await p.evaluate(() => window.__cv), 5); const land = (msg) => p.waitForFunction(() => window.__book.desk.vista.land.material.uniforms.uB.value.image.width > 500, null, { timeout: 15000 * SLOW }).catch(() => assert.fail(msg)); await land('风景图没有显示'); assert.ok(await painted(p) > 20, '画面是空的');
+    for (const n of size === PC ? [3, 8] : [5]) { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 * SLOW }); assert.ok(await painted(p) > 20, `第 ${n} 页是空的`); }
+    await p.setViewportSize({ width: size.height, height: size.width }); await p.evaluate(() => window.__book.step(1)); assert.ok(await painted(p) > 20, '转屏以后是空的'); await p.waitForFunction((tall) => { window.__book.step(0.1); const i = window.__book.desk.vista.land.material.uniforms.uB.value.image; return i.width > 500 && /_t\.webp/.test(i.src) === tall; }, size === PC, { timeout: 15000 * SLOW }).catch(() => assert.fail('转屏以后没换成那个方向的风景图')); await shot(p, `christmas-en-vista-${size.width}`); clean(p);
+  }
+});
+test('风景版自己的图没下载到，书照样打得开', async () => {
+  const p = await open('about:blank', { wait: null }), bad = /assets\/(cover|clawd)\/[^?]+\.webp|assets\/vista\/snow_dawn/; await p.route(bad, (r) => r.abort()); await p.goto(base + 'index.html?book=christmas-en'); await ready(p); assert.ok(await painted(p) > 20, '画面是空的');
+  await p.evaluate(() => window.__book.jumpTo(3)); await p.waitForFunction(() => { window.__book.step(0.3); return !window.__book.busyNow().pages; }, null, { timeout: 40000 * SLOW }); assert.ok(await painted(p) > 20); const own = p.errs.filter((e) => !/Failed to load resource|ERR_FAILED|^没取到/.test(e)); assert.deepEqual(own, []);
+});
+test('工坊：预览还没加载好就选了页，加载好以后翻到那一页', async () => {
+  const p = await studio(); await p.click('[data-tab="content"]'); for (const n of [3, 6]) { await p.click('#pageBtn'); await p.click(`#pageMenu [data-n="${n}"]`); } await frameReady(p);
+  await p.waitForFunction(() => { const w = document.getElementById('frame').contentWindow, b = w.__book; b.step(0.2); return !b.busyNow().pages && w.document.querySelector('#cn').textContent === '6'; }, null, { timeout: 40000 * SLOW }); assert.ok(await p.locator('#pageMenu [data-n="6"].on').count()); clean(p);
 });
 test('贴纸和水珠都在纸面上面，不会被纸盖住', async () => {
   const p = await open('index.html?book=christmas&n=2&shot'), go = async (n) => { await p.evaluate((n) => window.__book.jumpTo(n), n); await p.waitForFunction((n) => { window.__book.step(0.3); return !window.__book.busyNow().pages && document.querySelector('#cn').textContent === String(n); }, n, { timeout: 40000 * SLOW }); };

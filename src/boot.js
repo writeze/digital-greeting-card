@@ -7,7 +7,7 @@ import { DESKS } from '../themes/desks.js';
   document.title = B.meta.title; set('#loading .lb em', B.cover.script); set('#loading .lb b', B.cover.name); set('#loading .lb span', B.cover.vol.replace(/\s+/g, ' ')); set('#title', B.bookName);
   const T = THEMES[new URLSearchParams(location.search).get('theme')] || THEMES[window.__THEME] || THEMES[B.theme] || THEMES.winter, st = document.documentElement.style;
   // 加载页、网页底色、状态栏一开始就用这本书的桌面颜色：以前写死米黄色，换了主题，Safari 上下两条就和页面接不上
-  { const D = DESKS[new URLSearchParams(location.search).get('desk') || B.deskOverride || T.desk] || DESKS.oak; st.setProperty('--desk0', D.a); st.setProperty('--desk', D.far); st.setProperty('--ink-on', D.ink); st.setProperty('--mute-on', D.mute); st.setProperty('--red-on', D.red); q('meta[name=theme-color]')?.setAttribute('content', D.far); }
+  { const D = DESKS[new URLSearchParams(location.search).get('desk') || (window.__study ? 'study' : B.deskOverride || T.desk)] || DESKS.oak; st.setProperty('--desk0', D.a); st.setProperty('--desk', D.far); st.setProperty('--ink-on', D.ink); st.setProperty('--mute-on', D.mute); st.setProperty('--red-on', D.red); q('meta[name=theme-color]')?.setAttribute('content', D.far); }
   // 装订动画里的七张书页：从最下面一张（最后一页）到最上面一张，颜色就是这本书各页的颜色
   { const g = T.pages, L = [g.finale, g.wish, g.launch, g.photo, g.laugh, g.screen, g.intro]; L.forEach((p, i) => { st.setProperty('--p' + i, p.paper); st.setProperty('--b' + i, p.band || p.night || (p.ray && p.ray[0]) || T.tabs[5 - i] || p.paper); if (i < 6) st.setProperty('--t' + i, T.tabs[5 - i]); }); }
   st.setProperty('--cloth', T.cover.cloth); st.setProperty('--sky1', T.cover.sky[0]); st.setProperty('--sky2', T.cover.sky[1]);
@@ -21,7 +21,7 @@ import { DESKS } from '../themes/desks.js';
     set('#loading p', 'Binding the book…'); set('#hint', 'Tap the cover to open'); set('#mic', 'Blow with mic'); set('#lbClose', 'Tap to close');
     const rot = q('#rot'); if (rot && rot.lastChild) rot.lastChild.textContent = 'Rotate for a larger book';
     set('#cmPoke', 'Demo page'); set('#cmMascot', 'Mascot'); set('#cmMinimal', 'Minimal desk'); set('#cmAuto', 'Auto-flip'); set('#cmFull', 'Fullscreen'); set('#clawdMenu .cm-lbl', 'Accessory');
-    const wear = { '': 'Auto', phones: 'Phones', beanie: 'Beanie', shades: 'Shades', party: 'Party', nightcap: 'Cap', none: 'None' };
+    const wear = { '': 'Auto', phones: 'Phones', beanie: 'Beanie', shades: 'Shades', party: 'Party', nightcap: 'Cap', cape: 'Magic cape', none: 'None' };
     document.querySelectorAll('#cmWears button').forEach((b) => { if (wear[b.dataset.w]) b.textContent = wear[b.dataset.w]; });
   }
   const br = q('#brand'); if (br) br.replaceChildren(String(B.bookName), document.createElement('br'), (B.lang === 'en' ? 'VOL. 1 · ' : '第一册 · ') + (B.year || new Date().getFullYear()));

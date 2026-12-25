@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { cv, TH, motifParts } from './content.js';
 import { DESKS } from '../themes/desks.js';
+import { buildStage } from './stage.js';
 
 const PI = Math.PI, HALF = PI / 2;
 let rs = 1; const rnd = (seed) => { if (seed !== undefined) rs = seed; rs = (rs * 16807) % 2147483647; return rs / 2147483647; };
@@ -212,15 +213,16 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   const add = (geo, mat, parent = root, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; };
 
   // ---- 桌面：一整块，远处过渡成纯色（和网页背景同一个颜色，所以看不到边）
+  let study = null; const STUDY = P.kind === 'study'; if (STUDY) flagsGroup.visible = false;
   const [tile, cm] = P.kind === 'mat' ? matTile(P) : P.kind === 'wood' ? woodTile(P) : ginghamTile(P), SIZE = 520, gt = tex(tile); gt.repeat.set(SIZE / cm, SIZE / cm); gt.anisotropy = 16;
   const gm = lam({ map: gt });
   gm.onBeforeCompile = (sh) => {
     sh.uniforms.uFar = U.far; sh.uniforms.uTint = U.tint; sh.uniforms.uEdge = U.edge;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDesk;').replace('#include <project_vertex>', '#include <project_vertex>\nvDesk = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDesk; uniform vec3 uFar; uniform vec3 uTint; uniform vec2 uEdge;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= uTint;')
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat dr = length(vDesk - vec2(0., 2.)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uFar, smoothstep(34., 105., dr)); ' + EDGE);
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>\nfloat dr = length(vDesk - vec2(0., 2.)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uFar, smoothstep(34., 105., dr)); ` + EDGE);
   };
-  const ground = add(new THREE.PlaneGeometry(SIZE, SIZE), gm, root, false); ground.rotation.x = -HALF; ground.rotation.z = P.kind === 'gingham' ? 0.1 : 0.06; ground.position.y = -0.005;
+  const ground = add(new THREE.PlaneGeometry(SIZE, SIZE), gm, root, false); ground.rotation.x = -HALF; ground.rotation.z = P.kind === 'gingham' ? 0.1 : 0.06; ground.position.y = STUDY ? -0.05 : -0.005;
   const flat = (o) => lam({ ...o, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); // 平铺在桌上的布、照片：往前挪一点，不和桌面打架
   if (P.cloth) { const CW = 72, CH = 52, m = add(new THREE.PlaneGeometry(CW, CH).rotateX(-HALF), flat({ map: tex(clothArt(CW, CH), false), alphaTest: 0.5 }), root, false); m.position.set(0, 0.006, 1.2); m.rotation.y = 0.035; m.material.map.anisotropy = 16; }
   const memGroup = new THREE.Group(); root.add(memGroup);
@@ -321,18 +323,29 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   // 竖着看，书的上面、下面这些跟着镜头一起挪到书的正前方
   const movers = [], SHIFT = 10.5, TALL = 9.5; let tallNow = null, upNow = 0, closed = 0;
   function mover(o, set, k) { const m = { o, set, k: k || 4 + rnd() * 5, dx: 0, dz: 0 }; o.dx = 0; movers.push(m); if (tallNow !== null) lay(m); return o; }
-  const goalX = (m) => { const [x, z] = m.o.spots[tallNow ? 1 : 0]; if (!tallNow && m.o.shut) return m.o.shut[closed] || 0; if (tallNow) return Math.abs(z) > D / 2 + 2 && closed ? -closed * TALL : 0; return Math.abs(x) > 20.5 && Math.abs(z) < 16.5 && Math.sign(x) === closed ? -closed * SHIFT : 0; };
-  const goalZ = (m) => (tallNow && !closed && m.o.low ? -upNow : 0); // 平板竖着、书翻开时，书下面那两样往上挪
+  const goalX = (m) => { const [x, z] = away(m.o); if (seen && closed && m.o.wide && Math.sign(x) === -closed) return -closed * Math.max(0, 25.8 + m.o.half[0] - Math.abs(x)); /* 合着时纸条从这一侧伸出来，再让开一点 */ if (!tallNow && m.o.shut) return m.o.shut[closed] || 0; if (tallNow) return Math.abs(z) > D / 2 + 2 && closed ? -closed * TALL : 0; return Math.abs(x) > 20.5 && Math.abs(z) < 16.5 && Math.sign(x) === closed ? -closed * SHIFT : 0; };
+  const goalZ = (m) => (tallNow && closed && m.o.low && P.kind === 'study' ? 17 : tallNow && !closed && m.o.low ? -upNow : 0); // 平板竖着、书翻开时，书下面那两样往上挪
   const put = (m) => m.set(m.o, m.dx, m.dz);
   for (const o of rolls) mover(o, (q, dx) => { q.g.position.x = q.x + dx; q.g.position.z = q.z; });
   for (const o of bits) mover(o, (q, dx) => { q.dx = dx; q.m.position.set(q.x + dx, q.y, q.z); });
-  function lay(m) { const o = m.o, [x, z, ry] = o.spots[tallNow ? 1 : 0]; o.x = o.hx = x; o.z = o.hz = z; if (ry !== undefined && o.g) o.g.rotation.y = ry; o.lay?.(tallNow); m.dx = goalX(m); m.dz = goalZ(m); put(m); }
+  const away = (o) => { const [x, z, ry] = o.spots[tallNow ? 1 : 0]; if (tallNow || o.away) return [x, z, ry]; if (seen && o.wide && Math.abs(x) > 20.4) return beside(o, x, z, ry); return Math.abs(x) > 20.4 ? [x + Math.sign(x) * 4.2, z, ry] : Math.abs(z) > 14 && z > 0 ? [x, z + 3.4, ry] : [x, z, ry]; };
+  // 横着看时信封、贴纸板放在书两边：离书、离屏幕边都留空。位置不够就竖过来、往远处放，再不够就缩小一点
+  const BOOK_X = 21.6;
+  function beside(o, x, z, ry) {
+    const s = Math.sign(x), X = Math.min(Math.abs(x) + 4.2, seen(z) - o.wide); if (X - o.wide > BOOK_X + 0.4) { o.fit = 1; o.half = [o.wide, o.deep]; return [s * X, z, ry]; }
+    const [z2, r2, w2] = o.slim, end = seen(z2); o.fit = Math.max(0.7, Math.min(1, (end - BOOK_X) / (2 * w2))); o.half = [w2 * o.fit, o.slim[3] * o.fit]; return [s * Math.max(BOOK_X + w2 * o.fit, Math.min(Math.abs(x) + 4.2, (BOOK_X + end) / 2)), z2, r2];
+  }
+  function lay(m) { m.o.fit = 1; if (m.o.wide) m.o.half = [m.o.wide, m.o.deep]; const o = m.o, [x, z, ry] = away(o); o.x = o.hx = x; o.z = o.hz = z; if (ry !== undefined && o.g) o.g.rotation.y = ry; if (o.wide) o.g.scale.setScalar(o.fit); o.lay?.(tallNow); m.dx = goalX(m); m.dz = goalZ(m); put(m); }
   // 换成横着或竖着的摆法（屏幕比例变了才动）
   // up：平板竖着时书下面的地方矮，书翻开以后信封和贴纸张往书那边挪这么多厘米，不压在底栏下面
-  function arrange(tall, up = 0) { if (tall === tallNow && Math.abs(up - upNow) < 0.05) return; tallNow = tall; upNow = up; movers.forEach(lay); }
+  // see(z)：横着看时，离书脊多远还在屏幕里。信封和贴纸板按它往里收，不贴着屏幕边
+  let seen = null, seen0 = 0;
+  function arrange(tall, up = 0, see = null) { const s0 = see ? see(0) : 0; if (tall === tallNow && Math.abs(up - upNow) < 0.05 && Math.abs(s0 - seen0) < 0.1) return; tallNow = tall; upNow = up; seen = tall ? null : see; seen0 = s0; study?.arrange(tall); movers.forEach(lay); }
   function settle(c) { closed = c; for (const m of movers) { m.dx = goalX(m); m.dz = goalZ(m); put(m); } }
 
   // ---- 风、戳一下
+  if (STUDY) { for (const o of rolls) o.g.visible = false; for (const o of bits) o.m.visible = false; clickable.length = 0; study = buildStage({ root, touch, renderer }); ground.visible = false; }
+
   let t = 0;
   const clear = (o) => Math.abs(o.x + o.dx) > W + 1.6 || Math.abs(o.z) > D / 2 + 1.6;
   function toss(o, vy, dx, dz) { o.rest = false; o.vy = vy / o.mass; o.vx = dx / o.mass; o.vz = dz / o.mass; o.wr = (rnd() - 0.5) * 9 / o.mass; o.tx = (rnd() - 0.5) * 5; o.tz = (rnd() - 0.5) * 5; }
@@ -382,9 +395,9 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   const ready = new Set(), prep = [];
   function prepOne() { if (!prep.length || busy() || t - mood.at < 2.5) return; const k = prep.shift(); flagMat(k, true); flagMat(k, false); }
   // 胶带卷：Clawd 撞上会被弹开，也能站在卷的顶上。返回现在的位置（隐藏周边装扮时返回空）
-  const solids = () => (propsGroup.visible ? rolls.filter((o) => !o.pencil).map((o) => ({ o, x: o.g.position.x, z: o.g.position.z, R: o.R, top: o.g.position.y + o.h })).sort((a, b) => b.top - a.top) : []);
+  const solids = () => (propsGroup.visible ? rolls.filter((o) => !o.pencil && o.g.visible).map((o) => ({ o, x: o.g.position.x, z: o.g.position.z, R: o.R, top: o.g.position.y + o.h })).sort((a, b) => b.top - a.top) : []);
   function setDecor({ flags: f, props: p } = {}) {
-    if (typeof f === 'boolean') flagsGroup.visible = f;
+    if (typeof f === 'boolean') flagsGroup.visible = f && !STUDY;
     if (typeof p === 'boolean') propsGroup.visible = p;
   }
   function bump(o, k) { o.v = Math.max(o.v, 3 + 5 * k); o.spin += (rnd() - 0.5) * 3 * k; if (o.on) o.on.v = Math.max(o.on.v, 4 + 6 * k); }
@@ -428,5 +441,5 @@ export function buildDesk({ scene, name = 'oak', touch = false, W, D, sound, ren
   // 界面颜色跟着桌面走
   const st = document.documentElement.style; st.setProperty('--desk', P.far); st.setProperty('--ink-on', P.ink); st.setProperty('--mute-on', P.mute); st.setProperty('--red-on', P.red);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', P.far);
-  return { P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, setMemories, setEdge, arrange, kit: { group: propsGroup, lam, clickable, mover }, propsVisible: () => propsGroup.visible, uni: U }; // uni：主循环判断「画面变没变」时要看桌面着色器的两个颜色
+  return { vista: study, root, P, update, settle, wind, poke, clickable, stomp, solids, bump, mood: setMood, light, busy, setDecor, setMemories, setEdge, arrange, kit: { group: propsGroup, lam, clickable, mover }, propsVisible: () => propsGroup.visible, uni: U }; // uni：主循环判断「画面变没变」时要看桌面着色器的两个颜色
 }

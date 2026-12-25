@@ -14,7 +14,9 @@ import * as THREE from 'three';
 const VERT = `uniform vec4 uQuad;
 void main(){ vec2 p = uQuad.xy + position.xy * uQuad.zw; gl_Position = vec4(p, 0., 1.); }`;
 // 坐标都是画布像素，左下角为原点。uBox：玻璃的中心和半宽半高；uDrop：液滴；uK：1 个 CSS 像素是几个画布像素
-const FRAG = `uniform sampler2D uScreen; uniform vec2 uRes, uLight; uniform vec4 uBox, uDrop, uGroove, uVeil, uEdge, uDropTint; uniform float uRad, uK, uBlur, uBez, uOp, uL, uG, uGR, uMerge, uPanel;
+const FRAG = `uniform sampler2D uScreen; uniform vec2 uRes, uLight; uniform vec4 uBox, uDrop, uGroove, uVeil, uEdge, uDropTint; uniform float uRad, uK, uBlur, uBez, uOp, uL, uG, uGR, uMerge, uPanel, uSilk; uniform sampler2D uSoft; uniform vec4 uSR; uniform vec2 uSZ;
+// 丝滑的磨砂：从逐级缩小的小图里取 18 个点，没有颗粒，动起来也不闪
+vec3 silk(vec2 fc, float rad){ vec3 s = vec3(0.); float w = 0., lod = log2(max(1., rad * .36)); for (int i = 0; i < 18; i++) { float f = (float(i) + .5) / 18., r = sqrt(f) * rad, a = float(i) * 2.39996, k = exp(-f * 1.6); vec2 p = clamp(fc + vec2(cos(a), sin(a)) * r - uSR.xy, vec2(3.), uSZ - 3.) / uSR.zw; s += textureLod(uSoft, p, lod).rgb * k; w += k; } return s / w; }
 float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
 float dB(vec2 p){ return box(p - uBox.xy, uBox.zw, min(uRad, min(uBox.z, uBox.w))); }
@@ -45,7 +47,7 @@ void main(){
   float d = min(dBar, dd);
   // 影子：很淡，往下偏一点，贴着边再深一点；胶囊超出按钮条的那一截也有
   vec2 fs = fc + vec2(0., 4. * uK);
-  float shA = .13 * (1. - smoothstep(-4. * uK, 18. * uK, lens ? min(sh(fs), dD(fs)) : sh(fs))) + .05 * (1. - smoothstep(0., 2. * uK, d));
+  float shA = (.13 + .07 * uSilk) * (1. - smoothstep(-4. * uK, 18. * uK, lens ? min(sh(fs), dD(fs)) : sh(fs))) + .05 * (1. - smoothstep(0., 2. * uK, d));
   float aa = clamp(.5 - d, 0., 1.);
   if (aa <= 0.) { if (shA < .002) discard; gl_FragColor = vec4(0., 0., 0., shA * uOp); return; }
   // 这一点上面是哪块玻璃：胶囊盖住的地方算胶囊，别的算按钮条
@@ -57,7 +59,7 @@ void main(){
   float bz0 = top ? max(.5 * uK, min(uDrop.z, uDrop.w) * .5 * Lw) : uBez;
   float s = max(-ds, 0.), e = 1. - clamp(s / bz0, 0., 1.), e2 = e * e;
   // 折射：边上的画面往里弯，越靠边越厉害（弧面越陡）；胶囊中间再放大一点
-  vec2 off = -g * bz0 * (.95 * e2 * e + .22 * e2) * (1. - .55 * uPanel); // 菜单弯得轻一点，不然边角会把后面的丝带拉成一块色斑
+  vec2 off = -g * bz0 * mix(.95 * e2 * e + .22 * e2, 1.15 * e2 * e2 + .25 * e2, uSilk) * (1. - .55 * uPanel); // 菜单弯得轻一点，不然边角会把后面的丝带拉成一块色斑
   if (top) off += -(fc - uDrop.xy) * .12 * Lw;
   // 麦克风：液滴和按钮融在一起，里面放大，边上也有一圈弯
   float wD = 0.; vec2 gD = vec2(0., 1.); float ddm = 1e4;
@@ -73,7 +75,7 @@ void main(){
   else c = soft(fc + off, bl, rot);
   // 只在图标那一带磨砂，边上一圈照样透明、照样折射。旋转角用交错梯度噪声，颗粒比纯随机细，看着不脏
   float ign = fract(52.9829189 * fract(dot(fc, vec2(.06711056, .00583715)))) * 6.2832;
-  vec4 bzv = busy(fc + off, 7. * uK + uBlur * 2., ign); float fz = .55 * smoothstep(.025, .08, bzv.a) * smoothstep(.9, .35, e); // 只有字这种黑白分明的才柔一半，彩纸、木纹照样清楚
+  vec4 bzv = busy(fc + off, 7. * uK + uBlur * 2., ign); float fz = (1. - uSilk) * .55 * smoothstep(.025, .08, bzv.a) * smoothstep(.9, .35, e); // 只有字这种黑白分明的才柔一半，彩纸、木纹照样清楚
   if (fz > .01) { vec4 b2 = busy(fc + off, 7. * uK + uBlur * 2., ign + 1.9635), b3 = busy(fc + off, 5. * uK + uBlur * 2., ign + 3.927); bzv.rgb = (bzv.rgb + b2.rgb + b3.rgb) / 3.; } // 花的地方多取两轮，颗粒更细
   if (uPanel > .5) { // 菜单这种大块的：中间磨砂，字才看得清；边上一圈照样透明、照样折射
     vec3 p = busy(fc + off, 15. * uK, ign).rgb + busy(fc + off, 15. * uK, ign + 2.1).rgb + busy(fc + off, 9. * uK, ign + 4.2).rgb;
@@ -81,17 +83,23 @@ void main(){
   }
   c = mix(c, bzv.rgb, fz);
   // 最外面一圈还映出一点玻璃外面的画面，像弯的镜子
-  c = mix(c, tap(fc + g * (s * 2. + 2. * uK)), .14 * e2 * e);
+  c = mix(c, tap(fc + g * (s * 2. + 2. * uK)), .14 * e2 * e * (1. - uSilk));
+  if (uSilk > .5 && uPanel < .5) { // 一整块玻璃：从中间到边用同一种磨砂、同一层白，只有柔化的半径和折射连续地变，看不出里外两层
+    c = silk(fc + off, mix(15., 5.5, smoothstep(0., 1., e2)) * uK);
+    float ml = dot(silk(fc, 34. * uK), vec3(.2126, .7152, .0722)), cl = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(cl), c, 1.26); // 补多少白按一大片的平均亮度算，左右不会一块深一块浅
+    c = mix(c, vec3(1., .996, .988), clamp((.70 - ml) / (1.02 - ml), .05, .60) * (1. - .16 * e2)); c *= 1. - .055 * smoothstep(.68, .86, ml); // 雪地本来就亮，不再加白，反而压一点点，玻璃和雪分得开
+    c += .035 * smoothstep(-1., 1., (fc.y - uBox.y) / max(uBox.w, 1.)); // 上面比下面亮一点点，整块连续
+  }
   float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.12) * 1.03 + .012;
   // 玻璃的颜色是「染」上去的：保留后面画面的明暗，只换成玻璃的颜色，深色玻璃盖在木纹上不会发灰发紫
-  float lv = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, uVeil.rgb * mix(.45 + 1.1 * lv, 1., .75 * uPanel), uVeil.a * (1. - .2 * uPanel * e2 * e));
+  float lv = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, uVeil.rgb * mix(.45 + 1.1 * lv, 1., .75 * uPanel), uVeil.a * (1. - uSilk * (1. - uPanel)) * (1. - .2 * uPanel * e2 * e));
   // 胶囊：点亮的按钮（Clawd）带它自己的颜色；按钮条上紧挨着胶囊的地方暗一点，像胶囊浮在上面
   if (top) c = mix(c, uDropTint.rgb, uDropTint.a * Lw);
   else if (lens) c *= 1. - .1 * Lw * (1. - smoothstep(0., 6. * uK, dd));
   // 高光：贴边一条细线（1 个 CSS 像素左右）。只有朝光的一段和正对面一小段亮，其余几乎看不见，不是一整圈发亮的描边。
   // 深色的边（漫画页的黑描边）是画出来的线，不看光，一整圈都在。胶囊的边再加一圈很淡的亮线，叠在按钮条上也分得出来
   vec2 L = length(uLight) > 1e-4 ? normalize(uLight) : vec2(-.4472, .8944);
-  float lit = dot(g, L), rim = smoothstep(1.05 * uK, 0., abs(ds + .55 * uK)) * (top ? Lw : 1.), dir = pow(max(lit, 0.), 2.) + .5 * pow(max(-lit, 0.), 3.);
+  float lit = dot(g, L), rim = smoothstep(mix(1.05, .8, uSilk) * uK, 0., abs(ds + mix(.55, .45, uSilk) * uK)) * (top ? Lw : 1.), dir = pow(max(lit, 0.), 2.) + .5 * pow(max(-lit, 0.), 3.);
   float el = dot(uEdge.rgb, vec3(.2126, .7152, .0722)), ew = mix(1., .1 + .5 * dir, el);
   c = mix(c, uEdge.rgb, rim * uEdge.a * ew * (.28 + .62 * (1. - el)));
   c += rim * ((top ? .12 : 0.) + .7 * pow(max(lit, 0.), 4.) + .3 * pow(max(-lit, 0.), 5.)) + e2 * e * .05 * max(lit, 0.) * (top ? Lw : 1.);
@@ -131,7 +139,7 @@ export function buildGlass({ renderer, grab, tilt, ptr }) {
   const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0.5, 0.5, 0);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const items = els.map((el) => {
-    const U = { uScreen: grab.tex, uRes: grab.res, uQuad: { value: new THREE.Vector4() }, uBox: { value: new THREE.Vector4() }, uDrop: { value: new THREE.Vector4() }, uGroove: { value: new THREE.Vector4() }, uG: { value: 0 }, uGR: { value: 10 }, uPanel: { value: el.id === 'clawdMenu' ? 1 : 0 }, uMerge: { value: el.tagName === 'BUTTON' ? 1 : 0 }, uRad: { value: 10 }, uK: { value: 1 }, uBlur: { value: 1 }, uOp: { value: 0 }, uBez: { value: 12 }, uL: { value: 0 },
+    const U = { uSoft: grab.soft, uSR: grab.sr, uSZ: grab.sz, uSilk: { value: grab.silk ? 1 : 0 }, uScreen: grab.tex, uRes: grab.res, uQuad: { value: new THREE.Vector4() }, uBox: { value: new THREE.Vector4() }, uDrop: { value: new THREE.Vector4() }, uGroove: { value: new THREE.Vector4() }, uG: { value: 0 }, uGR: { value: 10 }, uPanel: { value: el.id === 'clawdMenu' ? 1 : 0 }, uMerge: { value: el.tagName === 'BUTTON' ? 1 : 0 }, uRad: { value: 10 }, uK: { value: 1 }, uBlur: { value: 1 }, uOp: { value: 0 }, uBez: { value: 12 }, uL: { value: 0 },
       uVeil: { value: new THREE.Vector4(1, 1, 1, 0.08) }, uEdge: { value: new THREE.Vector4(1, 1, 1, 0.6) }, uDropTint: { value: new THREE.Vector4(1, 1, 1, 0) }, uLight: { value: new THREE.Vector2(-0.45, 0.9) } };
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
     m.frustumCulled = false; m.visible = false; scene.add(m);
@@ -278,10 +286,10 @@ export function buildGlass({ renderer, grab, tilt, ptr }) {
   function draw(copy) {
     if (!on) return;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const it of items) { if (!it.m.visible || !it.px) continue; const p = it.px, pad = it.U.uBlur.value * 3 + it.U.uBez.value + 4; x0 = Math.min(x0, p[0] - pad); y0 = Math.min(y0, p[1] - pad); x1 = Math.max(x1, p[2] + pad); y1 = Math.max(y1, p[3] + pad); }
+    for (const it of items) { if (!it.m.visible || !it.px) continue; const p = it.px, pad = it.U.uBlur.value * 3 + it.U.uBez.value + 4 + (grab.silk ? 16 * it.U.uK.value : 0); x0 = Math.min(x0, p[0] - pad); y0 = Math.min(y0, p[1] - pad); x1 = Math.max(x1, p[2] + pad); y1 = Math.max(y1, p[3] + pad); }
     if (x1 <= x0) return;
     rect = [x0, y0, x1, y1];
-    if (!copy(x0, y0, x1, y1)) { setOn(false); return; }
+    if (!copy(x0, y0, x1, y1, grab.silk)) { setOn(false); return; }
     const ac = renderer.autoClear; renderer.autoClear = false; renderer.shadowMap.needsUpdate = false; renderer.render(scene, cam); renderer.autoClear = ac;
   }
   function setOn(v) { on = v; document.documentElement.classList.toggle('wglass', v); if (!v) for (const it of items) { it.m.visible = false; light(it, null); } }

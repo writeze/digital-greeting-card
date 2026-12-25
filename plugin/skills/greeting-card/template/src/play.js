@@ -392,17 +392,29 @@ const SONG = {
   soft: { bpm: 72, bars: 8, chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'Dm', 'G'], mel: [[0, 'E5', 2], [2, 'G5', 1], [3, 'E5', 1], [4, 'C5', 3], [8, 'A4', 2], [10, 'C5', 1], [11, 'E5', 1], [12, 'D5', 4], [16, 'F5', 2], [18, 'E5', 1], [19, 'D5', 1], [20, 'C5', 3], [24, 'D5', 2], [26, 'B4', 2], [28, 'G4', 4], [32, 'E5', 2], [34, 'G5', 1], [35, 'C6', 1], [36, 'B5', 3], [40, 'A5', 2], [42, 'G5', 1], [43, 'E5', 1], [44, 'F5', 4], [48, 'D5', 2], [50, 'F5', 1], [51, 'A5', 1], [52, 'G5', 2], [54, 'F5', 2], [56, 'D5', 3], [59, 'B4', 1], [60, 'C5', 4]] },
   full: { bpm: 120, bars: 16, chords: ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'C', 'G', 'Am', 'F', 'Dm', 'G', 'C', 'C'], mel: [[0, 'G5', 1], [1, 'E5', 1], [2, 'G5', 1], [3, 'C6', 1], [4, 'B5', 2], [6, 'G5', 2], [8, 'A5', 1], [9, 'C6', 1], [10, 'A5', 1], [11, 'E5', 1], [12, 'F5', 2], [14, 'A5', 2], [16, 'G5', 1], [17, 'E5', 1], [18, 'C5', 1], [19, 'E5', 1], [20, 'D5', 2], [22, 'B4', 2], [24, 'C5', 1], [25, 'D5', 1], [26, 'E5', 1], [27, 'F5', 1], [28, 'G5', 4], [32, 'E6', 1], [33, 'D6', 1], [34, 'C6', 1], [35, 'G5', 1], [36, 'B5', 2], [38, 'D6', 2], [40, 'C6', 1], [41, 'A5', 1], [42, 'E5', 1], [43, 'A5', 1], [44, 'F5', 2], [46, 'C6', 2], [48, 'D6', 2], [50, 'A5', 2], [52, 'B5', 2], [54, 'D6', 2], [56, 'C6', 4], [60, 'G5', 2], [62, 'C6', 2]] },
 };
-const CHORD = { C: ['C3', 'E4', 'G4', 'C5'], Am: ['A2', 'E4', 'A4', 'C5'], F: ['F2', 'F4', 'A4', 'C5'], G: ['G2', 'D4', 'G4', 'B4'], Dm: ['D3', 'F4', 'A4', 'D5'] };
 const hz = (n) => { const m = /^([A-G])(#?)(\d)$/.exec(n), k = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0); return 440 * 2 ** ((k + (+m[3] + 1) * 12 - 69) / 12); };
-function renderSong(ctx, { bpm, bars, chords, mel }) {
-  const beat = 60 / bpm, len = bars * 4 * beat, sr = ctx.sampleRate, N = Math.ceil((len + 0.5 + 3) * sr), L = new Float32Array(N), Rr = new Float32Array(N);
-  // 八音盒的一个音：基音加几个泛音，泛音衰减得快；左右声道略微错开
-  const box = (t, f, v, pan = 0) => { const i0 = Math.floor((0.5 + t) * sr), dec = 1.9; for (const [m, a, k] of [[1, 1, dec], [2.005, 0.22, dec * 0.5], [4.2, 0.1, 0.22], [6.9, 0.04, 0.1]]) { const w = 2 * Math.PI * f * m / sr, n = Math.min(N - i0, Math.floor(k * 4 * sr)); for (let j = 0; j < n; j++) { const e = v * a * Math.exp(-j / (k * sr)) * Math.min(1, j / 40), x = Math.sin(w * j) * e; L[i0 + j] += x * (1 - pan); Rr[i0 + j] += x * (1 + pan); } } };
+// 只做算术，不碰页面上的任何东西：整段放进后台线程里跑（见 renderSong）。里面不能用外面的变量
+function songPCM(sr, { bpm, bars, chords, mel }) {
+  const CHORD = { C: ['C3', 'E4', 'G4', 'C5'], Am: ['A2', 'E4', 'A4', 'C5'], F: ['F2', 'F4', 'A4', 'C5'], G: ['G2', 'D4', 'G4', 'B4'], Dm: ['D3', 'F4', 'A4', 'D5'] };
+  const hz = (n) => { const m = /^([A-G])(#?)(\d)$/.exec(n), k = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0); return 440 * 2 ** ((k + (+m[3] + 1) * 12 - 69) / 12); };
+  const beat = 60 / bpm, len = bars * 4 * beat, N = Math.ceil((len + 0.5 + 3) * sr), L = new Float32Array(N), R = new Float32Array(N);
+  // 八音盒的一个音：基音加几个泛音，泛音衰减得快；左右声道略微错开。衰减的正弦用递推算，不用每个点都算一次 sin 和 exp
+  const box = (t, f, v, pan = 0) => { const i0 = Math.floor((0.5 + t) * sr), dec = 1.9; for (const [m, a, k] of [[1, 1, dec], [2.005, 0.22, dec * 0.5], [4.2, 0.1, 0.22], [6.9, 0.04, 0.1]]) { const w = 2 * Math.PI * f * m / sr, n = Math.min(N - i0, Math.floor(k * 4 * sr)), r = Math.exp(-1 / (k * sr)), c1 = 2 * r * Math.cos(w), c2 = r * r, gl = v * a * (1 - pan), gr = v * a * (1 + pan); let y0 = 0, y1 = r * Math.sin(w); for (let j = 0; j < n; j++) { const x = j < 40 ? y0 * j / 40 : y0; L[i0 + j] += x * gl; R[i0 + j] += x * gr; const y2 = c1 * y1 - c2 * y0; y0 = y1; y1 = y2; } } };
   chords.forEach((c, b) => { const [bass, ...up] = CHORD[c].map(hz); box(b * 4 * beat, bass, 0.2, -0.2); [0, 1, 2, 3].forEach((q) => box((b * 4 + q + 0.5) * beat, up[q % 3], 0.07, q % 2 ? 0.25 : -0.25)); });
-  for (const [s16, n, d] of mel) box(s16 * beat * (bars * 4 / 64), hz(n), 0.16, 0.1);
+  for (const [s16, n] of mel) box(s16 * beat * (bars * 4 / 64), hz(n), 0.16, 0.1);
   // 循环接缝：尾巴上的余音叠回开头，循环听不出断点
-  const loopN = Math.floor(len * sr), o = Math.floor(0.5 * sr); for (let j = o + loopN; j < N; j++) { L[j - loopN] += L[j]; Rr[j - loopN] += Rr[j]; }
-  const buf = ctx.createBuffer(2, o + loopN + 1, sr); buf.getChannelData(0).set(L.subarray(0, o + loopN + 1)); buf.getChannelData(1).set(Rr.subarray(0, o + loopN + 1)); return { buf, len };
+  const loopN = Math.floor(len * sr), o = Math.floor(0.5 * sr); for (let j = o + loopN; j < N; j++) { L[j - loopN] += L[j]; R[j - loopN] += R[j]; }
+  return { L: L.slice(0, o + loopN + 1), R: R.slice(0, o + loopN + 1), len };
+}
+// 在后台线程里算；开不了后台线程（个别内置浏览器、本地文件）就在这里算
+let songJob = null;
+function songOff(sr, song) {
+  if (!songJob) { const u = URL.createObjectURL(new Blob([`const f = ${songPCM.toString()}; onmessage = (e) => { const r = f(e.data.sr, e.data.song); postMessage({ id: e.data.id, r }, [r.L.buffer, r.R.buffer]); };`], { type: 'text/javascript' })), w = (() => { try { return new Worker(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 10000); } })(), wait = new Map(); let id = 0; w.onmessage = (e) => { wait.get(e.data.id)?.[0](e.data.r); wait.delete(e.data.id); if (!wait.size) { w.terminate(); songJob = null; } }; w.onerror = (e) => { e.preventDefault?.(); songJob = { bad: true, run: () => Promise.reject(new Error('worker')) }; for (const [, no] of wait.values()) no(new Error('worker')); wait.clear(); }; songJob = { run: (sr, song) => new Promise((ok, no) => { wait.set(++id, [ok, no]); w.postMessage({ id, sr, song }); }) }; }
+  return songJob.run(sr, song);
+}
+async function renderSong(ctx, song) {
+  const sr = ctx.sampleRate; let r; try { r = await songOff(sr, song); } catch (e) { r = songPCM(sr, song); }
+  const buf = ctx.createBuffer(2, r.L.length, sr); buf.getChannelData(0).set(r.L); buf.getChannelData(1).set(r.R); return { buf, len: r.len };
 }
 // 最后一页的八音盒小曲。melody：[音名, 几拍]，音名带八度（C5 是中央 C 上面那个 C），null 是休止；chords：[从第几拍开始, 三个音]
 // 想加一首：照着格式写一个，在内容文件的 pages.finale.tune 里写它的名字
@@ -482,8 +494,8 @@ export class Music {
   async load(ctx) {
     if (this.busy || !ctx) return; this.busy = true; this.ctx = ctx;
     this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(ctx.destination);
-    await new Promise((r) => setTimeout(r, 0)); const t = ctx.currentTime + 0.1; this.g = {};
-    for (const k of ['soft', 'full']) { const { buf, len } = renderSong(ctx, SONG[k]), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; s.loopStart = 0.5; s.loopEnd = 0.5 + len; g.gain.value = 0; s.connect(g); g.connect(this.out); s.start(t); this.g[k] = g; }
+    const keys = ['soft', 'full'], songs = await Promise.all(keys.map((k) => renderSong(ctx, SONG[k]))), t = ctx.currentTime + 0.1; this.g = {}; // 两段都算好了再一起开始，拍子对得上
+    for (const [i, k] of keys.entries()) { const { buf, len } = songs[i], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; s.loopStart = 0.5; s.loopEnd = 0.5 + len; g.gain.value = 0; s.connect(g); g.connect(this.out); s.start(t); this.g[k] = g; }
     this.apply(1.6);
   }
   get playing() { return !!this.g && !this.muted && !this.off && !this.tune; } // 真的在出声：按钮条上的音符跟着晃

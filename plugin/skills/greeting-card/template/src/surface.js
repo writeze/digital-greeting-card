@@ -68,23 +68,34 @@ export function plyEdge(w = 256, h = 32, seed = 5) {
   return c;
 }
 
+// 一批画布先缩小拼到一张图上，像素一次读回来。一张一张读，每张都要等显卡，几十张要一秒多
+const SMALL = new WeakMap(), MASK = new WeakMap();
+export function readSmall(list, res = 160) {
+  const L = [...new Set(list)].filter((c) => c && !c.baked && !SMALL.has(c) && c.height < c.width * 8); if (!L.length) return;
+  if (L.length > 60) { for (let i = 0; i < L.length; i += 60) readSmall(L.slice(i, i + 60), res); return; } // 一次最多拼 60 张，图不会太高
+  const at = [], AW = (res + 64) * 6; let x = 0, y = 0, row = 0; for (const c of L) { const h = Math.max(8, Math.round(res * c.height / c.width)), rh = Math.max(h, 64); if (x + res + 64 > AW) { x = 0; y += row; row = 0; } at.push([x, y, h]); x += res + 64; row = Math.max(row, rh); }
+  const s = cv(AW, y + row), g = s.getContext('2d'); L.forEach((c, i) => { const [a, b, h] = at[i]; g.drawImage(c, a, b, res, h); g.drawImage(c, a + res, b, 64, 64); });
+  const px = g.getImageData(0, 0, AW, y + row).data, cut = (a, b, w, h) => { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) d.set(px.subarray(((b + j) * AW + a) * 4, ((b + j) * AW + a + w) * 4), j * w * 4); return d; };
+  L.forEach((c, i) => { const [a, b, h] = at[i]; SMALL.set(c, { w: res, h, d: cut(a, b, res, h) }); const q = cut(a + res, b, 64, 64), m = new Uint8Array(4096); for (let k = 0; k < 4096; k++) m[k] = q[k * 4 + 3]; MASK.set(c, m); });
+}
+export const maskOf = (c) => MASK.get(c);
+
 // 从图片透明度描出外轮廓（行进方块法），返回若干闭合折线，坐标 0..1，y 向下。只要外轮廓，不要里面的洞
 export function outlines(img, res = 128, thr = 0.5) {
   if (img.loops) return img.loops;
-  const W = res, H = Math.max(8, Math.round(res * img.height / img.width));
-  const c = cv(W, H), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
-  const d = g.getImageData(0, 0, W, H).data;
+  const W = res, H = Math.max(8, Math.round(res * img.height / img.width)), kept = SMALL.get(img);
+  let d; if (kept && kept.w === W && kept.h === H) d = kept.d; else { const c = cv(W, H), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H); d = g.getImageData(0, 0, W, H).data; }
   const A = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3] / 255);
-  const pos = new Map(), nb = new Map();
-  const pt = (key, x, y) => { if (!pos.has(key)) pos.set(key, [x, y]); return key; };
+  const pos = new Map(), nb = new Map(), key = (i, j, v) => ((j + 2) * (W + 4) + i + 2) * 2 + v; // 每条格子边一个整数编号
+  const pt = (k, x, y) => { if (!pos.has(k)) pos.set(k, [x, y]); return k; };
   const link = (a, b) => { (nb.get(a) || nb.set(a, []).get(a)).push(b); (nb.get(b) || nb.set(b, []).get(b)).push(a); };
   const lerpT = (a, b) => (Math.abs(b - a) < 1e-6 ? 0.5 : (thr - a) / (b - a));
   for (let j = -1; j < H; j++) for (let i = -1; i < W; i++) {
     const tl = A(i, j), tr = A(i + 1, j), br = A(i + 1, j + 1), bl = A(i, j + 1);
     const cs = (tl > thr ? 8 : 0) | (tr > thr ? 4 : 0) | (br > thr ? 2 : 0) | (bl > thr ? 1 : 0);
     if (cs === 0 || cs === 15) continue;
-    const T = () => pt(`h${i},${j}`, i + 0.5 + lerpT(tl, tr), j + 0.5), B = () => pt(`h${i},${j + 1}`, i + 0.5 + lerpT(bl, br), j + 1.5);
-    const L = () => pt(`v${i},${j}`, i + 0.5, j + 0.5 + lerpT(tl, bl)), R = () => pt(`v${i + 1},${j}`, i + 1.5, j + 0.5 + lerpT(tr, br));
+    const T = () => pt(key(i, j, 0), i + 0.5 + lerpT(tl, tr), j + 0.5), B = () => pt(key(i, j + 1, 0), i + 0.5 + lerpT(bl, br), j + 1.5);
+    const L = () => pt(key(i, j, 1), i + 0.5, j + 0.5 + lerpT(tl, bl)), R = () => pt(key(i + 1, j, 1), i + 1.5, j + 0.5 + lerpT(tr, br));
     const mid = (tl + tr + br + bl) / 4 > thr;
     switch (cs) {
       case 1: case 14: link(L(), B()); break;

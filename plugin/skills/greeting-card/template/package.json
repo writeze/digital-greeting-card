@@ -1,6 +1,6 @@
 {
   "name": "digital-greeting-card",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "A 3D pop-up book greeting card template: birthday, anniversary, Christmas, New Year, graduation and thank-you.",

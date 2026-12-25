@@ -23,7 +23,7 @@ const sprite = (rows, x, y, s = 1, flip = false, map = SPR) => rows.forEach((row
 const glyphCache = new Map();
 const pixText = (txt, x, y, px, col, { align = 'left', weight = 900 } = {}) => {
   const key = txt + px + weight; let m = glyphCache.get(key);
-  if (!m) { const c = document.createElement('canvas'), cx = c.getContext('2d'); cx.font = `${weight} ${px}px "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif`; const w = Math.ceil(cx.measureText(txt).width) + 2; c.width = w; c.height = px + 4;
+  if (!m) { const c = document.createElement('canvas'), cx = c.getContext('2d', { willReadFrequently: true }); cx.font = `${weight} ${px}px "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif`; const w = Math.ceil(cx.measureText(txt).width) + 2; c.width = w; c.height = px + 4;
     cx.font = `${weight} ${px}px "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif`; cx.textBaseline = 'top'; cx.fillStyle = '#fff'; cx.fillText(txt, 1, 1); const d = cx.getImageData(0, 0, w, px + 4).data; const pts = [];
     for (let j = 0; j < px + 4; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 110) pts.push([i, j]); m = { w, pts }; glyphCache.set(key, m); }
   const x0 = align === 'center' ? x - m.w / 2 : align === 'right' ? x - m.w : x; g.fillStyle = col; for (const [i, j] of m.pts) g.fillRect(Math.round(x0 + i), Math.round(y + j), 1, 1); return m.w; };

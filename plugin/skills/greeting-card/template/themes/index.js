@@ -16,7 +16,7 @@ export const APPLE_RAINBOW = ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#963d
 // 经典冬日：原来那本书的样子，豆沙玫瑰布面，浅木桌
 const winter = {
   label: '冬日',
-  cover: { cloth: '#a96878', dark: '#331e23', foil: 'gold', sky: ['#e6f1fa', '#c9def0'], ground: '#f7fbff', dots: 'rgba(255,255,255,0.85)', motif: 'spark', eye: '#4d2d35', backInk: '#3a2a2e' },
+  cover: { cloth: '#a96878', dark: '#331e23', foil: 'gold', sky: ['#e6f1fa', '#c9def0'], ground: '#f7fbff', dots: 'rgba(255,255,255,0.85)', motif: 'spark', eye: '#4d2d35', backInk: '#3a2a2e', wear: { stickers: 'christmas', seal: '#8f2f3a', check: ['#a8505f', '#4d6b5a'], sprig: ['pine', ['#4a6f58', '#5b8068', '#3d5f4b'], '#b8323a'] } },
   fall: 'snow', motif: 'flake', motifColor: '#6fa8d8',
   tabs: ['#f2b8c6', '#8fd8d0', '#9fc8ee', '#d9d9de', '#ffd36a', '#f4a37a'],
   pages: {
@@ -37,7 +37,7 @@ const winter = {
 // 圣诞：松绿布面配金，冬青和雪花，深木桌，红绿彩旗
 const christmas = {
   label: '圣诞',
-  cover: { cloth: '#3e6b55', dark: '#1e3329', foil: 'gold', sky: ['#22346e', '#3b5196'], ground: '#f3f7fb', dots: 'rgba(255,255,255,0.9)', motif: 'tree', eye: '#2e4d3e', backInk: '#fbe9d0' },
+  cover: { cloth: '#3e6b55', dark: '#1e3329', foil: 'gold', sky: ['#22346e', '#3b5196'], ground: '#f3f7fb', dots: 'rgba(255,255,255,0.9)', motif: 'tree', eye: '#2e4d3e', backInk: '#fbe9d0', wear: { stickers: 'christmas', seal: '#8f1d22', check: ['#b23a35', '#2f6b4c'], sprig: ['pine', ['#2f5b3a', '#3f7349', '#274d33', '#56875a'], '#c4262e'] } },
   fall: 'snow', motif: 'holly', motifColor: '#2f6b4f',
   tabs: ['#c8323a', '#2f6b4f', '#9fc8ee', '#e0b050', '#f2b8c6', '#fdf7ea'],
   pages: {
@@ -58,7 +58,7 @@ const christmas = {
 // 春：橄榄绿布面，樱花，绿格布，花瓣
 const spring = {
   label: '春',
-  cover: { cloth: '#87985a', dark: '#2d331f', foil: 'gold', sky: ['#fdeef2', '#f6d3de'], ground: '#eaf5e4', dots: 'rgba(255,255,255,0.9)', motif: 'blossom', eye: '#444c2e', backInk: '#26351f' },
+  cover: { cloth: '#87985a', dark: '#2d331f', foil: 'gold', sky: ['#fdeef2', '#f6d3de'], ground: '#eaf5e4', dots: 'rgba(255,255,255,0.9)', motif: 'blossom', eye: '#444c2e', backInk: '#26351f', wear: { stickers: 'spring', seal: '#b8607a', check: ['#d98aa0', '#7c9a5a'], sprig: ['leaf', ['#8aa86a', '#a3bd84', '#74925a'], '#f3a6b8'] } },
   fall: 'petal', motif: 'blossom', motifColor: '#f39ab0',
   tabs: ['#f5aebd', '#bfe3a8', '#fde7a0', '#d9d9de', '#ffd36a', '#f7c6a5'],
   pages: {
@@ -79,7 +79,7 @@ const spring = {
 // 夏：湖蓝布面，太阳和海星，蓝格布，泡泡
 const summer = {
   label: '夏',
-  cover: { cloth: '#4c93a6', dark: '#1a3137', foil: 'gold', sky: ['#bfe8ff', '#8fd3f5'], ground: '#f6e3b4', dots: 'rgba(255,255,255,0.7)', motif: 'sun', eye: '#284a53', backInk: '#f6fbff' },
+  cover: { cloth: '#4c93a6', dark: '#1a3137', foil: 'gold', sky: ['#bfe8ff', '#8fd3f5'], ground: '#f6e3b4', dots: 'rgba(255,255,255,0.7)', motif: 'sun', eye: '#284a53', backInk: '#f6fbff', wear: { stickers: 'summer', seal: '#c4623c', check: ['#4c93a6', '#e0a050'], sprig: ['leaf', ['#4f8f7a', '#6aa58f', '#3f7a68'], '#f0b45a'] } },
   fall: 'bubble', motif: 'shell', motifColor: '#f08a5d',
   tabs: ['#ffd36a', '#4fc1c9', '#f08a5d', '#d9d9de', '#ffe09a', '#ff9f8a'],
   pages: {
@@ -100,7 +100,7 @@ const summer = {
 // 秋：陶土色布面，枫叶，深木桌，落叶
 const autumn = {
   label: '秋',
-  cover: { cloth: '#b0694a', dark: '#392319', foil: 'gold', sky: ['#fde8cc', '#f5cf9f'], ground: '#f0d9b0', dots: 'rgba(255,250,240,0.8)', motif: 'leaf', eye: '#553425', backInk: '#fff1de' },
+  cover: { cloth: '#b0694a', dark: '#392319', foil: 'gold', sky: ['#fde8cc', '#f5cf9f'], ground: '#f0d9b0', dots: 'rgba(255,250,240,0.8)', motif: 'leaf', eye: '#553425', backInk: '#fff1de', wear: { stickers: 'autumn', seal: '#8a3a20', check: ['#b5562e', '#8a7a3a'], sprig: ['leaf', ['#b0693a', '#c98a4a', '#94592f'], '#a8321f'] } },
   fall: 'leaf', motif: 'leaf', motifColor: '#d9662f',
   tabs: ['#e8955a', '#c9b45a', '#a9c48a', '#d9d9de', '#f2c14e', '#d9662f'],
   pages: {
@@ -121,7 +121,7 @@ const autumn = {
 // 旅行：靛蓝布面配纸飞机，深蓝切割垫像一张航图，车票和邮票
 const travel = {
   label: '旅行',
-  cover: { cloth: '#3f5a86', dark: '#1b2537', foil: 'gold', sky: ['#e9f4f8', '#c4e0ec'], ground: '#f4ead8', dots: 'rgba(255,255,255,0.95)', motif: 'plane', eye: '#283852', backInk: '#f6efe0' },
+  cover: { cloth: '#3f5a86', dark: '#1b2537', foil: 'gold', sky: ['#e9f4f8', '#c4e0ec'], ground: '#f4ead8', dots: 'rgba(255,255,255,0.95)', motif: 'plane', eye: '#283852', backInk: '#f6efe0', wear: { stickers: 'travel', seal: '#b5482e', check: ['#3f5a86', '#c9853c'], sprig: ['leaf', ['#5d8073', '#76998a', '#4b6d61'], '#d9a441'] } },
   fall: 'star', motif: 'plane', motifColor: '#e07a4a',
   tabs: ['#e07a4a', '#7fc6c0', '#f2c14e', '#d9d9de', '#f6d58e', '#d9533a'],
   pages: {
@@ -142,7 +142,7 @@ const travel = {
 // 新年：朱红布面配暖金，灯笼红与暖金彩条，深木桌，金星飘落
 const newyear = {
   label: '新年',
-  cover: { cloth: '#c4473a', dark: '#3e1814', foil: 'gold', sky: ['#2e1624', '#5c2030'], ground: '#f8ebd6', dots: 'rgba(255,232,168,0.9)', motif: 'spark', eye: '#5d241e', backInk: '#fff1d6' },
+  cover: { cloth: '#c4473a', dark: '#3e1814', foil: 'gold', sky: ['#2e1624', '#5c2030'], ground: '#f8ebd6', dots: 'rgba(255,232,168,0.9)', motif: 'spark', eye: '#5d241e', backInk: '#fff1d6', wear: { stickers: 'newyear', seal: '#7d1a14', check: ['#b8342b', '#c98f2e'], sprig: ['leaf', ['#b98a2e', '#d1a544', '#a07425'], '#c42b2b'] } },
   fall: 'star', motif: 'spark', motifColor: '#e5a93c',
   tabs: ['#c42b2b', '#e5a93c', '#f4a37a', '#d9533a', '#ffd36a', '#fdf2dc'],
   pages: {

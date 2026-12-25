@@ -6,10 +6,11 @@ export const NU = 20, NV = 8, R = NU + 1, K = NV + 1, NP = R * K;
 const G = -430, IT = 3;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-// 纸和纸之间的缝有多宽：厚卡纸不会鼓，离开书脊一点点就到头，然后一直平到书口。t 是离书脊的比例
-const BOW = 0.7, ss = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+// 纸和纸之间的缝有多宽：书脊那边订死了，缝窄；夹的东西都在书口，越往外撑得越开，像一把扇子。t 是离书脊的比例
+export const BOW = 0.5;
+const ss = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 let PW = 19;
-export const bow = (t) => BOW + (1 - BOW) * ss(t / 0.3);
+export const bow = (t) => BOW + (1 - BOW) * ss(t / 0.8);
 // 书页表面的高度：离书脊 x 厘米处。F 撑得最高的地方，b 其中多少是夹着的东西撑起来的，g 书脊沟底的高度，xc 沟有多宽
 export function surf(p, x) { const y = p.b ? p.F - p.b * (1 - bow(x / PW)) : p.F; if (x >= p.xc) return y; const u = x / p.xc; return y - p.dg * (1 - u) * (1 - u); }
 export function setSurf(p, F, g, dip, b = 0) { const F0 = F - b * (1 - BOW); p.F = F; p.b = b; p.dg = (F0 - g) * dip; p.g = F0 - p.dg; p.xc = 1.2 + 1.5 * Math.abs(p.dg); return p; }
